@@ -15,7 +15,7 @@
 .planet { position: absolute; width: 33%; right: 3%; top: 50%; translate: 0 -50%; transition: transform .24s; z-index: -1; }
 .card:hover .planet, .card:focus-visible .planet { transform: rotate(9deg) scale(1.05); }
 .status { display: inline-flex; gap: 6px; align-items: center; color: #fff; background: #080808; padding: 7px 11px; justify-self: start; border-radius: 24px; font-size: 12px; font-weight: 750; margin-top: 11px; }
-.back, .restore, .link, .shortcuts a, .primary, .artists { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; min-height: 44px; text-decoration: none; color: inherit; }
+.back, .restore, .link, .shortcuts a, .primary { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; min-height: 44px; text-decoration: none; color: inherit; }
 .restore, .link, .primary { background: var(--surface); width: 100%; padding: 14px 15px; border-radius: 14px; border: none; margin-top: 10px; }
 .link svg:last-child, .primary svg:last-child, .shortcuts svg:last-child { margin-left: auto; }
 .restore { justify-content: center; }
@@ -25,7 +25,7 @@
 .shortcuts a + a { border-top: 1px solid var(--line); }
 .shortcuts span { display: grid; gap: 3px; font-weight: 500; font-size: 12px; color: var(--text-2); }
 .shortcuts b { color: var(--text); font-size: 15px; font-weight: 800; }
-.artists { margin: -4px 0; font-size: 13px; overflow-wrap: anywhere; }
+.artists { overflow-wrap: anywhere; }
 @media (max-width: 355px) {
   .card { padding: 15px 12px; }
   .planet { right: 2%; width: 30%; }

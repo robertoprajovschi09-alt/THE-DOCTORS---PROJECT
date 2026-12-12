@@ -120,11 +120,11 @@ export default function Profile() {
 
       </>}
       <Section title="secTickets" rows={[
-        { key: 'passport', Icon: BookOpen, to: '/pasaport' },
         { key: 'myTickets', Icon: Tickets, to: '/tickets' },
         { key: 'orders', Icon: FileText },
         { key: 'rates', Icon: Receipt },
         { key: 'vouchers', Icon: Wine },
+        ...(!activeDemo ? [{ key: 'passport' as const, Icon: BookOpen, to: '/pasaport' }] : []),
       ]} />
       <Section title="secAccount" rows={[
         { key: 'myData', Icon: UserRound },

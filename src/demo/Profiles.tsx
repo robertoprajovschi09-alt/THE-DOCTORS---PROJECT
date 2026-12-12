@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, ArrowUpRight, Check, ChevronRight, Coins, Gift, Orbit, Route, Store, UsersRound } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronRight, Coins, Gift, Orbit, Route, Store, UsersRound } from 'lucide-react'
+import { usePrefs, useT } from '../ui/prefs'
 import { byId } from '../adventures/quests'
 import { usePassport } from '../passport/progress'
 import { useSavedPlan } from '../planner/storage'
@@ -82,6 +83,8 @@ export function ProfileLink() {
 }
 
 export function DemoSummary({ person }: { person: DemoPerson }) {
+  const t = useT()
+  const { lang } = usePrefs()
   const { progress, error, refresh } = usePassport()
   const plan = useSavedPlan()
   const artists = readAnswers(person).artisti
@@ -100,7 +103,14 @@ export function DemoSummary({ person }: { person: DemoPerson }) {
       <Link to="/adventures"><Orbit size={21} /><span><b>Quests</b>{mission ? byId(mission)?.title : 'Misiunile tale'}</span><ChevronRight size={18}/></Link>
       <Link to="/shop"><Store size={21}/><span><b>Weekly Shop</b>Oferte {person.restaurant}</span><ChevronRight size={18}/></Link>
       <Link to="/profile/vouchers"><Gift size={21}/><span><b>Vouchere</b>{progress?.purchases.filter(p => !p.usedAt).length ?? 0} din shop nefolosite</span><ChevronRight size={18}/></Link>
+      <Link to="/pasaport">
+        <BookOpen size={21}/>
+        <span className={s.artists}>
+          <b>{t('passport')}</b>
+          {!!artists.length && <>{lang === 'en' ? 'Favorite artists' : 'Artiști preferați'} · {artists.join(', ')}</>}
+        </span>
+        <ChevronRight size={18}/>
+      </Link>
     </nav>
-    {!!artists.length && <Link className={s.artists} to="/pasaport">Artiști preferați · {artists.join(', ')} <ChevronRight size={15}/></Link>}
   </section>
 }
