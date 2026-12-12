@@ -1,93 +1,134 @@
-import { useEffect, useState } from 'react'
-import { CircleCheck, CircleAlert, LoaderCircle, RefreshCw } from 'lucide-react'
-import styles from './Home.module.css'
+import { useState } from 'react'
+import { IcBell as Bell, IcCart as ShoppingCart, IcUser as User, IcSearch as Search, IcZap as Zap, IcCalendar as CalendarDays, IcInfo as Info, IcMic as Mic, IcChevronDown as ChevronDown, IcChevronRight as ChevronRight, IcArrowRight as ArrowRight, IcPadel, Logo } from '../ui/icons'
+import { Button } from '../ui/Button'
+import { Poster } from '../ui/Poster'
+import { festivals, beerEvents, actions, locations, faqs } from './homeData'
+import s from './Home.module.css'
 
-type Status = 'checking' | 'online' | 'failed'
+const icons = { zap: Zap, calendar: CalendarDays, info: Info, mic: Mic }
+// rata din aplicație: (preț − 10) × ~1.102 / 9  (539 → 64.77, 469 → 56.21)
+const rate = (price: number) => ((price - 10) * 1.102 / 9).toFixed(2)
 
 export default function Home() {
-  const [attempt, setAttempt] = useState(0)
-  const [status, setStatus] = useState<Status>('checking')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let active = true
-    const timeout = window.setTimeout(() => controller.abort(), 8000)
-
-    async function check() {
-      try {
-        const response = await fetch('/api/health', {
-          cache: 'no-store',
-          signal: controller.signal,
-        })
-        if (!response.ok) throw new Error('HTTP ' + response.status)
-        const data = await response.json()
-        const valid = data?.ok === true && data.service === 'the-doctors'
-          && typeof data.time === 'string' && Number.isFinite(Date.parse(data.time))
-        if (active) setStatus(valid ? 'online' : 'failed')
-      } catch {
-        if (active) setStatus('failed')
-      } finally {
-        window.clearTimeout(timeout)
-      }
-    }
-
-    void check()
-    return () => {
-      active = false
-      window.clearTimeout(timeout)
-      controller.abort()
-    }
-  }, [attempt])
-
-  const busy = status === 'checking'
-  const online = status === 'online'
-  const Icon = busy ? LoaderCircle : online ? CircleCheck : CircleAlert
+  const [allBeer, setAllBeer] = useState(false)
 
   return (
-    <main className={styles.page}>
-      <div className={styles.wrap}>
-        <header className={styles.brand}>
-          <div className={styles.team}>
-            <span className={styles.cross} aria-hidden="true" />
-            The Doctors
-          </div>
-          <span className={styles.meta}>Hackstage 2026</span>
-        </header>
-        <section className={styles.ticket} aria-label="Demo Pașaport">
-          <div className={styles.art}>
-            <div className={styles.line}>
-              <span>Demo</span>
-              <span>Test 01</span>
-            </div>
-            <h1>Pașaport</h1>
-            <svg viewBox="0 0 360 142" aria-hidden="true" className={styles.orbit}>
-              <g transform="translate(180 71) rotate(-13)" fill="none" stroke="currentColor">
-                {Array.from({ length: 14 }, (_, i) => (
-                  <ellipse key={i} rx={144 - i * 6} ry={41 + i * 1.65} strokeWidth="1.25" />
-                ))}
-                <circle r="42" fill="currentColor" />
-                <circle r="7" cx="105" cy="-27" fill="currentColor" />
-              </g>
-            </svg>
-          </div>
-          <div className={styles.stub}>
-            <div role="status" aria-live="polite" aria-atomic="true" className={styles.status}>
-              <Icon size={28} aria-hidden="true" className={busy ? styles.spin : online ? styles.good : styles.bad} />
+    <div className={s.page}>
+      <header className={s.header}>
+        <Logo />
+        <label className={s.search}>
+          <Search size={17} />
+          <input placeholder="Caută festival, artist,..." />
+        </label>
+        <button className={s.iconBtn} aria-label="Notificări"><Bell size={17} fill="currentColor" /></button>
+        <button className={s.iconBtn} aria-label="Coș"><ShoppingCart size={17} /></button>
+        <button className={s.iconBtn} aria-label="Profil"><User size={17} /></button>
+      </header>
+
+      <section className={s.section}>
+        <h1 className={s.h1}><span className={s.pinkText}>Festivaluri</span> 2027</h1>
+        <p className={s.lead}>Cumperi din timp, prinzi cel mai bun preț! Plătești 10 lei acum și blochezi prețul, restul în rate lunare.</p>
+        {festivals.map(f => (
+          <article key={f.id} className={s.festCard}>
+            <div className={s.festTop}>
+              <Poster title={f.name} hue={f.hue} className={s.festPoster} />
               <div>
-                <h2>{busy ? 'Verificăm conexiunea' : online ? 'Conexiune activă' : 'Conexiune eșuată'}</h2>
-                <p>{busy ? 'Așteptăm răspunsul serverului.' : online ? 'Aplicația comunică cu serverul.' : 'Verifică internetul și încearcă din nou.'}</p>
+                <h3 className={s.festName}>{f.name}</h3>
+                <p className={s.festMeta}>{f.dates} · Nibiru Arena</p>
               </div>
             </div>
-            <button type="button" disabled={busy} onClick={() => {
-              setStatus('checking')
-              setAttempt(n => n + 1)
-            }}>
-              <RefreshCw size={17} aria-hidden="true" />
-              {busy ? 'Se verifică…' : online ? 'Verifică din nou' : 'Reîncearcă'}
-            </button>
-          </div>
-        </section>
-      </div>
-    </main>
+            <div className={s.priceRow}>
+              <div>
+                <div className={s.price}>{f.price} RON</div>
+                <div className={s.priceLabel}>Preț întreg</div>
+              </div>
+              <div>
+                <div className={s.rateLabel}>În rate</div>
+                <div className={s.ratePrice}>10 RON acum</div>
+                <div className={s.rateNote}>apoi 9 rate de {rate(f.price)} RON/ lună</div>
+              </div>
+            </div>
+            <Button>Cumpără bilet</Button>
+          </article>
+        ))}
+      </section>
+
+      <section className={s.section}>
+        <h2 className={s.caps}>Evenimente Berăria Nibiru</h2>
+        <div className={s.grid}>
+          {(allBeer ? beerEvents : beerEvents.slice(0, 4)).map(e => (
+            <article key={e.id} className={s.beerCard}>
+              <Poster title={e.artist} hue={e.hue} className={s.beerPoster} />
+              <div className={s.beerBody}>
+                <h3>{e.artist} @ Berăria Nibiru</h3>
+                <p>{e.date}</p>
+                <strong>de la 79 RON</strong>
+              </div>
+            </article>
+          ))}
+        </div>
+        {!allBeer && (
+          <button className={s.moreBtn} onClick={() => setAllBeer(true)}>Vezi toate <ChevronDown size={14} /></button>
+        )}
+      </section>
+
+      <section className={s.section}>
+        <div className={s.notice}>
+          <h3>Am scos limita de vârstă la evenimentele Nibiru!*</h3>
+          <p className={s.small}>*cu excepția Beach, Please! Party</p>
+          <p>În continuare, minorii sub 15 ani trebuie să fie însoțiți de părinte sau tutore legal.</p>
+        </div>
+        {actions.map(a => {
+          const Icon = icons[a.icon]
+          return (
+            <article key={a.id} className={s.action} style={{ borderColor: `var(--${a.color})` }}>
+              <div className={s.actionHead}>
+                <h3>{a.title}</h3>
+                <span className={s.actionIcon} style={{ color: `var(--${a.color})`, borderColor: `var(--${a.color})` }}><Icon size={20} /></span>
+              </div>
+              <p>{a.text}</p>
+              <Button color={a.color} size="sm" arrow>{a.cta}</Button>
+            </article>
+          )
+        })}
+      </section>
+
+      <section className={s.section}>
+        <h2 className={s.h2}>Vendorul zilei</h2>
+        <Poster title="Vendorul zilei · ofertă demo" hue={0} className={s.banner} />
+      </section>
+
+      <section className={s.section}>
+        <div className={s.rowHead}>
+          <h2 className={s.h2}>Locațiile Nibiru</h2>
+          <a className={s.seeAll} href="#/locations">Vezi toate <ArrowRight size={13} /></a>
+        </div>
+        <div className={s.grid}>
+          {locations.map(l => (
+            <a key={l.id} href={`#/locations/${l.id}`} className={`${s.locCard} ${l.wide ? s.wide : ''}`}>
+              <Poster title="" hue={l.hue} className={s.locImg} />
+              <div className={s.locBody}><h3>{l.name}</h3><p>{l.sub}</p></div>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section className={s.section}>
+        <h2 className={s.h2Big}>Programează activitățile tale în Nibiru</h2>
+        <p className={s.lead}>Rezervă-ți locul înainte să ajungi.</p>
+        <button className={s.padel}><IcPadel size={30} />Padel</button>
+      </section>
+
+      <section className={s.section}>
+        <div className={s.rowHead}>
+          <h2 className={s.h2Big}>Întrebări frecvente</h2>
+          <a className={s.seeAll} href="#/faq">Vezi toate <ArrowRight size={13} /></a>
+        </div>
+        <p className={s.lead}>Raspunsuri rapide la cele mai comune intrebari.</p>
+        <ul className={s.faq}>
+          {faqs.map(q => <li key={q}><span>{q}</span><ChevronRight size={14} /></li>)}
+        </ul>
+      </section>
+    </div>
   )
 }

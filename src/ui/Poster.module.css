@@ -1,0 +1,19 @@
+.poster {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  object-fit: cover;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.poster span {
+  padding: 8px;
+  color: #fff;
+  font: 900 min(15px, 13cqw)/1.05 var(--font);
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+  text-transform: uppercase;
+  text-align: center;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.6);
+}

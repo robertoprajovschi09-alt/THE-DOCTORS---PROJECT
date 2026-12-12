@@ -1,0 +1,14 @@
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  color: var(--on-accent);
+  font: 700 16px/1 var(--font);
+  cursor: pointer;
+}
+.btn:active { filter: brightness(0.9); }
+.lg { height: 42px; border-radius: 21px; }
+.sm { height: 34px; border-radius: 17px; font-size: 14px; }

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pașaportul Nibiru · mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000; --paper: #121015; --paper-2: #1a1720; --line: #2a2530;
+    --text: #fff; --muted: #a39fa8;
+    --pink: #ff95cc; --yellow: #ffcc5e; --blue: #a3deff; --purple: #966fe6;
+    --foil: linear-gradient(100deg, #ffb3da 0%, #ff95cc 30%, #fff1f8 46%, #ff95cc 60%, #c98bff 100%);
+    --w: min(340px, 86vw);
+    --h: calc(var(--w) / 0.704);           /* proporția unui pașaport real (88 × 125 mm) */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(60% 40% at 50% 18%, rgb(255 149 204 / .16), transparent 70%),
+      radial-gradient(50% 40% at 80% 90%, rgb(150 111 230 / .18), transparent 70%),
+      var(--bg);
+    color: var(--text);
+    font-family: Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  main { width: 100%; max-width: 420px; display: grid; justify-items: center; gap: 22px; }
+  .kicker { margin: 0; color: var(--pink); font-size: 12px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }
+  h1.title { margin: -14px 0 0; font-size: 28px; font-weight: 900; letter-spacing: -.5px; text-align: center; }
+
+  /* ---------- Cartea ---------- */
+  .book {
+    position: relative;
+    width: var(--w);
+    height: var(--h);
+    perspective: 1800px;
+    transition: transform .9s cubic-bezier(.2,.7,.2,1);
+  }
+  .leaf {
+    position: absolute;
+    inset: 0;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    transition: transform .85s cubic-bezier(.65,.05,.25,1), box-shadow .85s;
+    backface-visibility: hidden;
+    border-radius: 6px 16px 16px 6px;
+    overflow: hidden;
+  }
+  .leaf.turned { transform: rotateY(-178deg); pointer-events: none; }
+  .leaf::after {                              /* umbra care trece peste pagină când se întoarce */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgb(0 0 0 / .55), transparent 18%);
+    opacity: .35; transition: opacity .85s;
+  }
+  .leaf.turning::after { opacity: 1; }
+
+  /* ---------- Coperta ---------- */
+  .cover {
+    z-index: 50;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    justify-items: center;
+    padding: 30px 22px 26px;
+    background:
+      radial-gradient(120% 70% at 30% 0%, rgb(255 149 204 / .10), transparent 60%),
+      linear-gradient(160deg, #17121c, #0b090d 55%, #140f19);
+    box-shadow: inset 0 0 0 1px #2c2433, inset 10px 0 18px -8px rgb(0 0 0 / .9), 0 30px 70px -20px rgb(0 0 0 / .9), 0 0 0 1px #000;
+    cursor: pointer;
+  }
+  .cover .grain { position: absolute; inset: 0; opacity: .35; mix-blend-mode: overlay; pointer-events: none; }
+  .cover .stitch { position: absolute; inset: 9px 9px 9px 12px; border: 1px dashed rgb(255 149 204 / .22); border-radius: 4px 12px 12px 4px; pointer-events: none; }
+  .foil {
+    background: var(--foil);
+    background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    animation: shine 5s ease-in-out infinite;
+  }
+  @keyframes shine { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+  .cover .country { font-size: 11px; font-weight: 800; letter-spacing: .32em; text-align: center; line-height: 1.7; }
+  .cover .emblem { align-self: center; width: 58%; filter: drop-shadow(0 0 18px rgb(255 149 204 / .25)); }
+  .cover .word { font-size: 25px; font-weight: 900; letter-spacing: .26em; text-align: center; line-height: 1.25; }
+  .cover .word small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .4em; margin-top: 4px; }
+  .cover .echip { display: block; width: 38px; margin: 16px auto 0; opacity: .9; }
+
+  /* ---------- Paginile interioare ---------- */
+  .page {
+    padding: 20px 20px 16px 24px;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--line), inset 14px 0 18px -12px rgb(0 0 0 / .8);
+    display: flex;
+    flex-direction: column;
+  }
+  .page .guilloche { position: absolute; inset: 0; opacity: .5; pointer-events: none; }
+  .page > *:not(.guilloche) { position: relative; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .head b { font-size: 10px; font-weight: 800; letter-spacing: .22em; color: var(--pink); text-transform: uppercase; }
+  .head span { font: 700 10px "Space Mono", monospace; color: var(--muted); }
+  .folio { margin-top: auto; padding-top: 8px; display: flex; justify-content: space-between; font: 10px "Space Mono", monospace; color: var(--muted); }
+
+  /* Pagina de date */
+  .bio { display: grid; grid-template-columns: 96px 1fr; gap: 14px; }
+  .photo {
+    position: relative; height: 124px; border-radius: 6px; overflow: hidden;
+    background: linear-gradient(160deg, #ff95cc, #966fe6);
+    display: grid; place-items: end center;
+  }
+  .photo svg { width: 92%; }
+  .photo::after {                               /* hologramă */
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .55) 45%, rgb(163 222 255 / .35) 52%, transparent 65%);
+    background-size: 300% 100%;
+    animation: holo 3.8s ease-in-out infinite;
+    mix-blend-mode: overlay;
+  }
+  @keyframes holo { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; align-content: start; }
+  .f { min-width: 0; }
+  .f.full { grid-column: 1 / -1; }
+  .f small { display: block; color: var(--muted); font-size: 7.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .f strong { display: block; font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .f strong.mono { font: 700 11.5px "Space Mono", monospace; }
+  .sign { margin-top: 10px; display: flex; align-items: end; justify-content: space-between; gap: 10px; }
+  .sign .sig { flex: 1; border-bottom: 1px solid var(--line); font: 600 26px/1 Caveat, cursive; color: var(--blue); padding-bottom: 2px; }
+  .sign small { display: block; color: var(--muted); font-size: 7.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-top: 3px; }
+  .level { text-align: right; }
+  .level b { font-size: 22px; font-weight: 900; color: var(--yellow); }
+  .xp { height: 5px; margin-top: 4px; border-radius: 3px; background: var(--line); overflow: hidden; width: 92px; }
+  .xp i { display: block; height: 100%; width: 80%; background: linear-gradient(90deg, var(--yellow), var(--pink)); }
+  .mrz {
+    margin: auto -20px -16px -24px; padding: 10px 14px 14px 24px;
+    background: rgb(255 255 255 / .04); border-top: 1px solid var(--line);
+    font: 400 10.2px/1.55 "Space Mono", monospace; letter-spacing: .06em; color: #d8d4dc;
+    white-space: pre; overflow: hidden;
+  }
+
+  /* Paginile cu preferințe */
+  .q { margin-bottom: 13px; }
+  .q h3 { margin: 0 0 7px; display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; line-height: 1.25; }
+  .q h3 .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--pink)); box-shadow: 0 0 10px var(--c, var(--pink)); }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--paper-2); color: var(--muted);
+    font: 600 10.5px Inter, sans-serif; cursor: pointer;
+    transition: background .2s, color .2s, border-color .2s, transform .15s;
+  }
+  .chip:active { transform: scale(.94); }
+  .chip.on { background: var(--c, var(--pink)); border-color: transparent; color: #000; }
+  .chip.on::before { content: "✓ "; font-weight: 900; }
+  .artists { display: grid; gap: 5px; }
+  .artist { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 8px; background: var(--paper-2); border: 1px solid var(--line); }
+  .artist i { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, var(--a), #000); flex: none; }
+  .artist b { font-size: 11.5px; }
+  .artist span { margin-left: auto; color: var(--muted); font: 10px "Space Mono", monospace; }
+  .page.active .chip, .page.active .artist { animation: rise .5s backwards; animation-delay: calc(var(--i) * 35ms + .35s); }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+  /* Pagina de ștampile (vize) */
+  .stamps { position: relative; flex: 1; }
+  .stamp {
+    position: absolute; display: grid; place-items: center; text-align: center;
+    width: 104px; height: 104px; border-radius: 50%;
+    border: 2.5px solid var(--c); color: var(--c);
+    box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6.5px var(--c);
+    transform: rotate(var(--r)); opacity: .9;
+    font-weight: 900; text-transform: uppercase; letter-spacing: .08em; line-height: 1.15;
+    mask-image: radial-gradient(circle at 30% 70%, #000 55%, rgb(0 0 0 / .65) 75%, #000 90%);
+  }
+  .stamp.rect { border-radius: 10px; width: 132px; height: 76px; }
+  .stamp em { display: block; font: 700 8px "Space Mono", monospace; font-style: normal; letter-spacing: .05em; }
+  .stamp b { font-size: 12px; display: block; margin: 2px 0; }
+  .page.active .stamp { animation: thump .45s cubic-bezier(.3,1.6,.5,1) backwards; animation-delay: calc(var(--i) * 180ms + .5s); }
+  @keyframes thump { from { opacity: 0; transform: rotate(var(--r)) scale(1.8); } }
+  .stamp.empty { border-style: dashed; box-shadow: none; color: var(--muted); border-color: var(--line); opacity: 1; mask-image: none; }
+
+  /* ---------- Comenzi ---------- */
+  .controls { width: var(--w); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .btn {
+    height: 42px; padding: 0 18px; border-radius: 21px; border: 1px solid var(--line);
+    background: #0c0c0c; color: var(--text); font: 700 14px Inter, sans-serif; cursor: pointer;
+  }
+  .btn:disabled { opacity: .3; cursor: default; }
+  .btn.primary { background: var(--pink); color: #000; border: 0; padding: 0 26px; font-size: 15px; }
+  .count { font: 700 12px "Space Mono", monospace; color: var(--muted); }
+  .hint { margin: -10px 0 0; color: var(--muted); font-size: 12px; }
+  .closed .controls .nav, .open .controls .openBtn { display: none; }
+  .closed .controls { justify-content: center; }
+</style>
+</head>
+<body>
+<main class="closed" id="app">
+  <p class="kicker">Nibiru Adventures</p>
+  <h1 class="title">Pașaportul tău Nibiru</h1>
+
+  <div class="book" id="book">
+    <!-- Coperta -->
+    <section class="leaf cover" id="cover" aria-label="Coperta pașaportului — apasă ca să-l deschizi">
+      <svg class="grain" aria-hidden="true"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+      <div class="stitch"></div>
+      <div class="country foil">REPUBLICA FESTIVALULUI<br>NIBIRU · COSTINEȘTI</div>
+      <svg class="emblem" viewBox="0 0 200 200" aria-hidden="true">
+        <defs>
+          <linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffc4e2"/><stop offset=".5" stop-color="#ff95cc"/><stop offset="1" stop-color="#b58cff"/></linearGradient>
+        </defs>
+        <g fill="none" stroke="url(#g)">
+          <circle cx="100" cy="100" r="92" stroke-width="1.5"/>
+          <circle cx="100" cy="100" r="86" stroke-width=".8" stroke-dasharray="2 4"/>
+          <ellipse cx="100" cy="100" rx="84" ry="24" transform="rotate(-18 100 100)" stroke-width="2.5"/>
+          <ellipse cx="100" cy="100" rx="70" ry="16" transform="rotate(-18 100 100)" stroke-width="1"/>
+        </g>
+        <circle cx="100" cy="100" r="40" fill="url(#g)"/>
+        <g fill="#0d0a10">
+          <path d="M64 92c10-9 24-12 40-7 6 2 12 1 17-2-3 8-12 12-21 9-12-4-24-3-36 0z"/>
+          <path d="M62 108c12-8 27-10 42-4 7 3 14 2 20-1-4 9-15 13-25 9-12-5-24-5-37-4z"/>
+          <path d="M72 122c8-5 18-6 27-2 4 1.5 8 1 11-1-3 5-9 7-14 5-8-3-15-3-24-2z"/>
+        </g>
+        <circle cx="168" cy="82" r="6" fill="url(#g)"/>
+        <g fill="url(#g)">
+          <path d="M100 2l2.5 5 5.5.5-4 3.8 1 5.4-5-2.6-5 2.6 1-5.4-4-3.8 5.5-.5z" transform="translate(0 -1) scale(1)"/>
+        </g>
+      </svg>
+      <div>
+        <div class="word foil">PAȘAPORT<small>FESTIVAL PASSPORT</small></div>
+        <svg class="echip" viewBox="0 0 48 32" aria-hidden="true"><g fill="none" stroke="url(#g)" stroke-width="2"><rect x="2" y="2" width="44" height="28" rx="3"/><circle cx="24" cy="16" r="7"/><path d="M2 16h10M36 16h10"/></g></svg>
+      </div>
+    </section>
+
+    <!-- Pagina 1 · date -->
+    <section class="leaf page" data-title="Date personale">
+      <div class="head"><b>Pagina de date</b><span>P · NBR</span></div>
+      <div class="bio">
+        <div class="photo">
+          <svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="40" r="22" fill="#000" opacity=".82"/><path d="M8 110c2-28 20-42 42-42s40 14 42 42z" fill="#000" opacity=".82"/></svg>
+        </div>
+        <div class="fields">
+          <div class="f full"><small>Nume / Surname</small><strong id="surname">VIZITATOR</strong></div>
+          <div class="f full"><small>Prenume / Given name</small><strong id="given">DEMO</strong></div>
+          <div class="f"><small>Vârstă</small><strong>18–25 ani</strong></div>
+          <div class="f"><small>Cetățenie</small><strong>NIBIRU</strong></div>
+          <div class="f"><small>Emis la</small><strong class="mono">12.12.2026</strong></div>
+          <div class="f"><small>Valabil</small><strong class="mono">31.08.2027</strong></div>
+          <div class="f full"><small>Nr. pașaport</small><strong class="mono">NB 2027 004821</strong></div>
+        </div>
+      </div>
+      <div class="sign">
+        <div><div class="sig">Vizitator D.</div><small>Semnătura titularului</small></div>
+        <div class="level"><small style="color:var(--muted);font-size:7.5px;font-weight:700;letter-spacing:.12em">NIVEL</small><br><b>2</b><div class="xp"><i></i></div></div>
+      </div>
+      <div class="mrz" id="mrz"></div>
+    </section>
+
+    <!-- Pagina 2 · muzică -->
+    <section class="leaf page" data-title="Muzică">
+      <div class="head"><b>Muzică & artiști</b><span>02</span></div>
+      <div class="q" style="--c:var(--pink)"><h3><i class="dot"></i>Ce muzică preferi?</h3>
+        <div class="chips" data-on="Electronică,Pop,Hip-hop">Electronică,Pop,Rock,Hip-hop,Latino,Manele,Acustic,Techno</div></div>
+      <div class="q" style="--c:var(--purple)"><h3><i class="dot"></i>Care sunt artiștii tăi preferați?</h3>
+        <div class="artists">
+          <div class="artist" style="--a:#ff95cc"><i></i><b>Luna Vega</b><span>pop</span></div>
+          <div class="artist" style="--a:#966fe6"><i></i><b>DJ Orbital</b><span>electronică</span></div>
+          <div class="artist" style="--a:#a3deff"><i></i><b>Kairo</b><span>hip-hop</span></div>
+          <div class="artist" style="--a:#ffcc5e"><i></i><b>Mara Dunel</b><span>acustic</span></div>
+        </div></div>
+      <div class="folio"><span>NB 2027 004821</span><span>02</span></div>
+    </section>
+
+    <!-- Pagina 3 · mâncare + atracții -->
+    <section class="leaf page" data-title="Gusturi">
+      <div class="head"><b>Gusturi & atracții</b><span>03</span></div>
+      <div class="q" style="--c:var(--yellow)"><h3><i class="dot"></i>Care sunt preferințele tale culinare?</h3>
+        <div class="chips" data-on="Street food,Asiatică,Deserturi">Street food,Pizza,Grill,Asiatică,Vegetarian,Fructe de mare,Deserturi</div></div>
+      <div class="q" style="--c:var(--blue)"><h3><i class="dot"></i>Ce atracții ai vrea să încerci la NIBIRU?</h3>
+        <div class="chips" data-on="Roata panoramică,Tiroliană,Jocuri VR">Roata panoramică,Tiroliană,Carusele,Jocuri VR,Patinaj pe role,Padel sau baschet</div></div>
+      <div class="folio"><span>NB 2027 004821</span><span>03</span></div>
+    </section>
+
+    <!-- Pagina 4 · spectacole + recompense -->
+    <section class="leaf page" data-title="Spectacole">
+      <div class="head"><b>Spectacole & recompense</b><span>04</span></div>
+      <div class="q" style="--c:var(--purple)"><h3><i class="dot"></i>Ce fel de spectacole sau expoziții îți plac?</h3>
+        <div class="chips" data-on="Stand-up,Proiecții imersive">Stand-up,Circ și acrobații,Cabaret,Proiecții imersive,Expoziții interactive</div></div>
+      <div class="q" style="--c:var(--pink)"><h3><i class="dot"></i>Ce recompense te-ar motiva să faci o misiune Adventures?</h3>
+        <div class="chips" data-on="Reduceri la mâncare,Ștampile de colecție,Nibiru Points">Reduceri la mâncare,Intrări la activități,Ștampile de colecție,Nibiru Points,Aleg după cât de distractivă e misiunea</div></div>
+      <div class="folio"><span>NB 2027 004821</span><span>04</span></div>
+    </section>
+
+    <!-- Pagina 5 · ștampile -->
+    <section class="leaf page" data-title="Ștampile">
+      <div class="head"><b>Vize & ștampile</b><span>05</span></div>
+      <div class="stamps">
+        <div class="stamp" style="--c:var(--pink);--r:-12deg;--i:0;left:2%;top:2%"><div><em>12.12.26</em><b>Promenada</b><em>Misiune QR</em></div></div>
+        <div class="stamp rect" style="--c:var(--yellow);--r:8deg;--i:1;right:0;top:9%"><div><em>Nibiru Arena</em><b>Ghicitoare</b><em>+20 XP · +30 NP</em></div></div>
+        <div class="stamp" style="--c:var(--blue);--r:14deg;--i:2;left:8%;top:40%"><div><em>Luno</em><b>Cod barman</b><em>12.12.26</em></div></div>
+        <div class="stamp rect" style="--c:var(--purple);--r:-6deg;--i:3;right:2%;top:46%"><div><em>Zona Hype Play</em><b>GPS check-in</b><em>20:00</em></div></div>
+        <div class="stamp empty" style="--r:0deg;left:30%;bottom:0"><div><b>Următoarea</b><em>misiune</em></div></div>
+      </div>
+      <div class="folio"><span>NB 2027 004821</span><span>05</span></div>
+    </section>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary openBtn" id="open">Deschide pașaportul</button>
+    <button class="btn nav" id="prev" aria-label="Pagina anterioară">‹</button>
+    <span class="count nav" id="count"></span>
+    <button class="btn nav" id="next" aria-label="Pagina următoare">›</button>
+    <button class="btn nav" id="close">Închide</button>
+  </div>
+  <p class="hint" id="hint">Apasă coperta sau butonul de mai sus</p>
+</main>
+
+<script>
+  const app = document.getElementById('app')
+  const leaves = [...document.querySelectorAll('.leaf')]
+  const pages = leaves.slice(1)
+  let current = 0                         // câte foi sunt întoarse (0 = închis)
+
+  // Fundal guilloche (linii sinusoidale ca pe documentele de securitate), generat o singură dată.
+  const g = (() => {
+    let p = ''
+    for (let k = 0; k < 16; k++) {
+      let d = ''
+      for (let x = 0; x <= 340; x += 6) {
+        const y = 240 + Math.sin(x / 34 + k * .55) * (60 + k * 6) + Math.sin(x / 11 + k) * 6
+        d += (x ? 'L' : 'M') + x + ' ' + y.toFixed(1)
+      }
+      const c = ['#ff95cc', '#966fe6', '#a3deff'][k % 3]
+      p += `<path d="${d}" stroke="${c}" stroke-opacity=".13" fill="none" stroke-width=".7"/>`
+    }
+    p += '<circle cx="250" cy="330" r="120" stroke="#ff95cc" stroke-opacity=".07" fill="none" stroke-width="30" stroke-dasharray="1 5"/>'
+    return `<svg class="guilloche" viewBox="0 0 340 483" preserveAspectRatio="none" aria-hidden="true">${p}</svg>`
+  })()
+  pages.forEach(p => p.insertAdjacentHTML('afterbegin', g))
+
+  // Chips: textul devine butoane; cele din data-on sunt bifate. Se pot comuta cu un tap.
+  document.querySelectorAll('.chips').forEach(box => {
+    const on = new Set((box.dataset.on || '').split(','))
+    const items = box.textContent.split(',').map(s => s.trim())
+    box.textContent = ''
+    items.forEach((t, i) => {
+      const b = document.createElement('button')
+      b.className = 'chip' + (on.has(t) ? ' on' : '')
+      b.textContent = t
+      b.style.setProperty('--i', i)
+      b.setAttribute('aria-pressed', on.has(t))
+      b.onclick = e => { e.stopPropagation(); b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')) }
+      box.append(b)
+    })
+  })
+  document.querySelectorAll('.artist').forEach((a, i) => a.style.setProperty('--i', i))
+
+  // Zona MRZ (ca la pașapoartele reale), din numele titularului.
+  const pad = (s, n) => (s + '<'.repeat(n)).slice(0, n)
+  document.getElementById('mrz').textContent =
+    pad('P<NBR' + 'VIZITATOR' + '<<' + 'DEMO', 36) + '\n' + pad('NB2027004821<9NBR0001018F2708311', 36)
+
+  function render() {
+    leaves.forEach((l, i) => {
+      l.classList.toggle('turned', i < current)
+      l.style.zIndex = i < current ? i : 100 - i
+      l.classList.toggle('active', i === current)
+    })
+    app.classList.toggle('open', current > 0)
+    app.classList.toggle('closed', current === 0)
+    document.getElementById('count').textContent = current ? `${current} / ${pages.length}` : ''
+    document.getElementById('prev').disabled = current <= 1
+    document.getElementById('next').disabled = current >= pages.length
+    document.getElementById('hint').textContent = current ? 'Glisează sau folosește săgețile' : 'Apasă coperta sau butonul de mai sus'
+  }
+  function go(n) {
+    n = Math.max(0, Math.min(pages.length, n))
+    if (n === current) return
+    const moving = leaves[Math.min(n, current)]        // foaia care se întoarce
+    moving.classList.add('turning')
+    setTimeout(() => moving.classList.remove('turning'), 850)
+    current = n
+    render()
+  }
+
+  document.getElementById('cover').onclick = () => go(1)
+  document.getElementById('open').onclick = () => go(1)
+  document.getElementById('next').onclick = () => go(current + 1)
+  document.getElementById('prev').onclick = () => go(current - 1)
+  document.getElementById('close').onclick = () => go(0)
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') go(current + 1)
+    if (e.key === 'ArrowLeft') go(current > 1 ? current - 1 : current)
+    if (e.key === 'Escape') go(0)
+  })
+  let x0 = null
+  const book = document.getElementById('book')
+  book.addEventListener('pointerdown', e => { x0 = e.clientX })
+  book.addEventListener('pointerup', e => {
+    if (x0 === null || !current) return
+    const dx = e.clientX - x0; x0 = null
+    if (dx < -40) go(current + 1)
+    if (dx > 40 && current > 1) go(current - 1)
+  })
+  render()
+</script>
+</body>
+</html>
