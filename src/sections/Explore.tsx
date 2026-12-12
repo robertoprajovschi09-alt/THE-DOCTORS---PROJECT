@@ -67,7 +67,7 @@ export function Places() {
       <main className={s.page}>
         <Heading title={place?.name ?? 'Padel'} back="/map" />
         <div className={s.hero}>
-          {place ? <><Poster title="" hue={place.hue} className={s.cover} /><IcPin size={48} /></> : <IcPadel size={52} />}
+          {place ? <><Poster title={place.name} hue={place.hue} src={place.img} className={s.cover} />{!place.img && <IcPin size={48} />}</> : <IcPadel size={52} />}
         </div>
         <p>{place?.sub ?? 'Padel apare în lista de activități. Rezervările de teren sunt indisponibile în demo.'}</p>
         {(id === 'beraria' || id === 'arena') && (
@@ -82,7 +82,7 @@ export function Places() {
       <Heading title={t('map')} />
       {locations.map(l => (
         <Link key={l.id} to={`/map/${l.id}`} className={s.row}>
-          <Poster title="" hue={l.hue} className={s.cover} />
+          <Poster title={l.name} hue={l.hue} src={l.img} className={s.cover} />
           <span className={s.info}><strong>{l.name}</strong><span>{l.sub}</span></span>
           <IcChevronRight size={18} />
         </Link>

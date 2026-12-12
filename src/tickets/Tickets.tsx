@@ -31,7 +31,7 @@ export default function Tickets({ basket = false }: { basket?: boolean }) {
       {detail ? (
         <section className={s.ticket}>
           <div className={s.head}>
-            <Poster title={detail.name} hue={detail.hue} className={s.poster} />
+            <Poster title={detail.name} hue={detail.hue} src={detail.img} className={s.poster} />
             <div>
               <strong>{detail.venue}</strong>
               <p>{detail.dates}</p>
@@ -48,7 +48,7 @@ export default function Tickets({ basket = false }: { basket?: boolean }) {
           {list.map(e => (
             <article key={e.id} className={s.ticket}>
               <Link to={'/tickets/' + e.id} className={s.head}>
-                <Poster title={e.name} hue={e.hue} className={s.poster} />
+                <Poster title={e.name} hue={e.hue} src={e.img} className={s.poster} />
                 <div>
                   <strong>{e.name}</strong>
                   <p>{e.dates} · {e.venue}</p>
