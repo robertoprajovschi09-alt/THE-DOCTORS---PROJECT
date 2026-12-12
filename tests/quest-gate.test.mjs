@@ -7,7 +7,6 @@ import { snapshot } from '../worker/passport.ts'
 import { reserve,decide,operator,switchRoom } from '../worker/zones.ts'
 import { activate as start, observe, stop } from '../worker/questGate.ts'
 import { activate,signal } from './quest-fixtures.mjs'
-import { coordinates, nearest, locate } from '../src/adventures/venue.ts'
 
 const noon=Date.parse('2026-07-14T12:00Z')
 async function fixture(t) {
@@ -35,7 +34,7 @@ async function fixture(t) {
   return {db,host,cap,guest,pulse,env}
 }
 
-test('Activarea cere un QR de ecran valabil, acord și GPS recent la acel ecran',async t=>{
+test('QR-ul valabil oferă direct o misiune fără GPS. Acceptarea și validarea folosesc sesiunea QR',async t=>{
   const {db,env}=await fixture(t)
   const get=await worker.fetch(new Request('https://demo.test/api/passport'),env)
   const cookie=get.headers.get('set-cookie').split(';')[0]
@@ -51,15 +50,19 @@ test('Activarea cere un QR de ecran valabil, acord și GPS recent la acel ecran'
   await api({action:'scan',code:'COSMOS27',signal:signal('museum')},403)
   await api({...a,code:'COSMOS27'},400)
   await api({...a,signal:undefined},403)
-  await api({...a,signal:signal('south',{consent:false})},403)
   await api({...a,signal:signal('south',{visible:false})},403)
-  await api({...a,signal:signal('neon')},403)
-  await api({...a,signal:signal('south',{},Date.now()-60001)},403)
-  await api({...a,signal:signal('south',{fix:{...a.signal.fix,lat:44.4,lon:26.1}})},403)
+  await api({...a,code:'START-AAAAAAAAAAAAAAAA'},403)
   const expired=await activate(db,{},'south',Date.now()-300000)
   await api({...a,code:expired.code},403)
   const initial=await api(a,200)
   assert.equal(initial.gate.total,1)
+  assert.equal(initial.gate.zone,'south')
+  assert.equal(initial.offer.station,'museum')
+  assert.equal(initial.offer.accepted,false)
+  const other=await activate(db,{size:4},'neon')
+  const same=await api(other,200)
+  assert.equal(same.offer.key,initial.offer.key)
+  assert.equal(same.gate.zone,'south')
   assert.equal(initial.xp,50)
   const current=await api(a,200)
   assert.equal(initial.offer.key,current.offer.key)
@@ -67,11 +70,11 @@ test('Activarea cere un QR de ecran valabil, acord și GPS recent la acel ecran'
   await api({action:'accept',offerId},403)
   await api({action:'accept',offerId,signal:a.signal},200)
   const claim={action:'scan',code:'COSMOS27',offerId}
-  await api({...claim,signal:a.signal},403)
-  await api(claim,403)
-  await api({...claim,signal:signal('museum'),offerId:'other'},409)
+  await api({...claim,code:'SOLAR27'},409)
+  await api({...claim,offerId:'other'},409)
   for(let i=0;i<2;i++){
-    const p=await api({...claim,signal:signal('museum')},200)
+    const p=await api(claim,200)
+    assert.equal(p.gate.zone,'museum')
     assert.equal(p.steps.filter(s=>s.id==='secret').length,1)
     assert.equal(p.xp,50)
     assert.equal(p.offer,null)
@@ -81,8 +84,23 @@ test('Activarea cere un QR de ecran valabil, acord și GPS recent la acel ecran'
   await api({action:'pulse',signal:signal('south')},403)
   assert.equal((await api(a,200)).offer,null)
   assert.equal((await api(a,200)).gate.total,1)
-  for(const id of ['south','neon','solia'])assert.equal(nearest({ ...coordinates(id),accuracy:3,at:noon }).id,id)
-  assert.equal(locate({...coordinates('neon'),accuracy:500,at:noon},noon),null)
+})
+
+test('Ecranul scanat determină zona. Datele de poziție trimise de un client vechi sunt ignorate',async t=>{
+  const {db}=await fixture(t)
+  for(const zone of ['south','neon','solia']) {
+    const c={db,hash:zone,room:'',now:noon}
+    const a=await activate(db,{size:1,priorities:[],zone:'other',consent:false,fix:null},zone,noon)
+    await start(c,a.code,a.signal)
+    const p=await snapshot(c)
+    assert.equal(p.gate.zone,zone)
+    const w=await observe(c,a.signal,p)
+    assert.equal(w.source,zone)
+    await reserve(c,w,p)
+    const after=await snapshot(c)
+    assert.ok(after.offer)
+    assert.equal(after.gate.total,1)
+  }
 })
 
 test('Un ceas de 60 de minute observate, fără acumulare în fundal',async t=>{
@@ -120,7 +138,8 @@ test('Trei familii în aceeași sesiune. Două ecrane sub 50%, nicio invitație 
     assert.equal((await pulse(c)).offer,null)
     c.now+=20000
   }
-  assert.equal((await pulse(families[3],'stage')).offer,null)
+  await host.db.prepare("UPDATE quest_presence SET zone='stage' WHERE visitor=?").bind(families[3].hash).run()
+  assert.equal((await pulse(families[3])).offer,null)
   const booked=await Promise.all(families.slice(0,3).map(c=>pulse(c)))
   assert.deepEqual(booked.map(p=>p.offer?.station??'-').sort(),['-','brand','museum'])
   const board=await operator(host)

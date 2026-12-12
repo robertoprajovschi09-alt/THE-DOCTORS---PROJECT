@@ -55,7 +55,7 @@ export async function snapshot(c: Context): Promise<Progress> {
   const earnedAt = rows.find(row=>row.id==='promenada')?.earnedAt ?? null
   const today=dayInRomania(c.now)
   const active=session?.day===today
-  return { gate:{active,total:day.total,day:today},xp,coins,level:levelOf(xp),completed:!!earnedAt,earnedAt,
+  return { gate:{active,total:day.total,day:today,zone:active ? session.zone : undefined},xp,coins,level:levelOf(xp),completed:!!earnedAt,earnedAt,
     stamps: rows.map(({id,earnedAt})=>({id,earnedAt})), ...visits, offer:active ? offer : null, purchases, room:c.room || null,
     zones:occupancy.map(({id,name,occupancy,capacity,free,open,reserved})=>({id,name,occupancy,capacity,free,open,reserved})) }
 }
@@ -64,7 +64,7 @@ async function act(c: Context, a: Action) {
   let message: string
   switch (a.action) {
     case 'activate': case 'pulse': {
-      if (!a.signal) throw new Problem('Permite localizarea pentru Quests.',403)
+      if (a.signal?.visible!==true) throw new Problem('Revino în aplicație pentru a continua.',403)
       if(a.action==='activate') {
         await activate(c,a.code,a.signal)
         await welcome(c)

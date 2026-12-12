@@ -145,11 +145,12 @@ export async function decide(c:Context,accept:boolean,key?:string,signal?:Signal
     ])
     return 'Locuri eliberate. Păstrezi progresul.'
   }
-  const source=await check(c,signal)
+  const {zone:source}=await check(c)
+  if(signal?.visible!==true)throw new Problem('Revino în aplicație pentru a continua.',403)
   if(current.accepted)return 'Misiune activă.'
   const st=byStation(current.station)!
   const z=ZONES.find(z=>z.id===st.zone)!
-  if(signal!.size!==current.size || !suitable(st,signal!,source,current.size))throw new Problem('Oprirea nu se mai potrivește cu vizita ta.',409)
+  if(signal.size!==current.size || !suitable(st,signal,source,current.size))throw new Problem('Oprirea nu se mai potrivește cu vizita ta.',409)
   const res=await db.prepare(`UPDATE quest_offers SET accepted=1,expires=?1 WHERE key=?2 AND visitor=?3 AND room=?4
     AND closed IS NULL AND accepted=0 AND expires>?5 AND EXISTS(SELECT 1 FROM quest_presence WHERE visitor=?3 AND day=?6)
     AND (?10=0 OR EXISTS (SELECT 1 FROM quest_heat WHERE enabled=1 AND observed>?5-60000))

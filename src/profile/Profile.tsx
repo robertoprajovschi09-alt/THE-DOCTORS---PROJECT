@@ -179,11 +179,10 @@ export function ProfilePage() {
       <button className={s.back} onClick={() => navigate('/profile')}><ChevronLeft size={20} /> {t('back')}</button>
       <h1 className={s.title}>{known ? t(page as StringKey) : t('account')}</h1>
       {page === 'vouchers' ? <ProfileVouchers /> : page==='location' ? <>
-        <p className={s.soon}>{enabled ? en?'Location is enabled for Quests during this visit.':'Localizarea pentru Quests este activă în această vizită.'
-          : en?'Location for Quests is off.':'Localizarea pentru Quests este oprită.'}</p>
+        <p className={s.soon}>{en ? 'Quests uses the QR code you scan. It does not access your phone’s location.' : 'Quests folosește codul QR scanat, fără acces la locația telefonului.'}</p>
         {stopError && <p role="alert">Nu am putut confirma eliberarea locurilor.</p>}
         {enabled || stopError ? <button className={s.back} onClick={()=>void leave().then(()=>setStopError(false),()=>setStopError(true))}>
-          {en?'Stop Quests and location':'Oprește Quests și localizarea'}</button> : <Link className={s.back} to="/adventures">Quests <ChevronRight size={17}/></Link>}
+          {en?'Stop Quests':'Oprește Quests'}</button> : <Link className={s.back} to="/adventures">Quests <ChevronRight size={17}/></Link>}
       </> : <p className={s.soon}>{t('soon')}</p>}
     </main>
   )

@@ -1,7 +1,6 @@
-import { coordinates } from '../src/adventures/venue.ts'
 import { screenCodes } from '../worker/questGate.ts'
-export function signal(zone='south',options={},at=Date.now()) {
-  return {fix:{...coordinates(zone),at,accuracy:6},visible:true,consent:true,available:true,
+export function signal(_zone='south',options={}) {
+  return {visible:true,available:true,
     minutes:60,size:1,priorities:['secret','summer'],meal:false,family:false,budget:0,...options}
 }
 export async function activate(db,options={},zone='south',now=Date.now()) {

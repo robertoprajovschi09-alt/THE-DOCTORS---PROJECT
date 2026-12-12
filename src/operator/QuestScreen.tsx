@@ -35,7 +35,7 @@ export function QuestScreen({only}:{only?:string}) {
           <div className={s.posterTop}><strong>NIBIRU</strong><span>Activare Quests</span></div>
           <div className={s.posterBody}>
             <h2>{screenLabel(id)}</h2>
-            <p>Scanează aici, apasă „Cere quest” și permite localizarea.</p>
+            <p>Scanează codul QR și primești automat prima invitație.</p>
             {item?<Code href={window.location.origin+'/#/scan/'+item.code} label={screenLabel(id)}/>:<p role="status">Actualizăm codul…</p>}
             {!only && <a className={q.full} href={'/#/afise?start='+id}>Deschide ecranul</a>}
           </div>

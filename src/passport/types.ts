@@ -6,7 +6,7 @@ export type Zone = { open: boolean; id: string; name: string; occupancy: number;
 export type Offer = { key: string; id: Series; station: string; expires: number; accepted: boolean; size: number }
 export type Purchase = { cost: number; id: string; code: string; earnedAt: string; usedAt: string | null }
 export type Progress = {
-  gate?: { active: boolean; total: number; day: string }
+  gate?: { active: boolean; total: number; day: string; zone?: string }
   xp: number; coins: number; level: number; stamps: Stamp[]
   completed: boolean; earnedAt: string | null
   steps: Step[]; zones: Zone[]; offer: Offer | null; room: string | null

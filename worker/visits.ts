@@ -50,7 +50,7 @@ export async function welcome({db,hash}: Context) {
   return result.meta.changes===1
 }
 
-export async function scan(c: Context, raw: string, signal?:Signal, offerId?:string): Promise<{awarded:QuestId[]; message:string}> {
+export async function scan(c: Context, raw: string, _signal?:Signal, offerId?:string): Promise<{awarded:QuestId[]; message:string}> {
   const {db,hash,now,room} = c
   const code = raw.trim().toUpperCase()
   const fixed = STATIONS.find(st=>st.code===code)
@@ -62,7 +62,7 @@ export async function scan(c: Context, raw: string, signal?:Signal, offerId?:str
   if (!point || (issued && issued.expires<=now)) throw new Problem('Cod invalid sau expirat. Cere un cod nou la stand.')
   if (issued?.visitor && issued.visitor!==hash) throw new Problem('Acest cod a fost folosit deja.',409)
   const duplicate = { awarded:[] as QuestId[], message:'Ai validat deja această etapă. Soldul a rămas neschimbat.' }
-  await check(c,signal,point.zone)
+  await check(c)
   if (issued && await db.prepare(`SELECT 1 FROM quest_codes c JOIN quest_rooms r ON c.host=r.host WHERE c.code=? AND r.code<>? AND ?<>''`).bind(code,room,room).first()) throw new Problem('Cod din altă sesiune.',409)
   if (issued?.visitor===hash) return duplicate
   const offer = await offerFor(c)
@@ -110,8 +110,8 @@ export async function scan(c: Context, raw: string, signal?:Signal, offerId?:str
         JOIN quest_visits d ON d.visitor=a.visitor AND d.world='show' AND d.day<>a.day AND d.day<>b.day
         WHERE a.visitor=?1 AND a.world='food')`).bind(hash,xp,coinsFor(xp),time,receipt))
   }
-  actions.push(db.prepare('UPDATE quest_presence SET rest=? WHERE visitor=? AND EXISTS (SELECT 1 FROM quest_visits WHERE receipt=?)')
-    .bind(now+900000,hash,receipt))
+  actions.push(db.prepare('UPDATE quest_presence SET rest=?,zone=?,seen=?,hot=0,quiet=0,since=? WHERE visitor=? AND EXISTS (SELECT 1 FROM quest_visits WHERE receipt=?)')
+    .bind(now+900000,zone,now,now,hash,receipt))
   const results = await db.batch(actions)
   if (!results[0].meta.changes) {
     if (token) {
