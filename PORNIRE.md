@@ -1,44 +1,25 @@
-# Pașaportul Nibiru · frontend (The Doctors)
+# Pornire · The Doctors
 
-React 19 + TypeScript + Vite, servit de un Cloudflare Worker (`worker/index.ts`).
+Pentru a vedea aplicația, deschide [demo-ul Cloudflare](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/) pe telefon. Pentru a edita proiectul din GitHub, urmează [pașii pentru Codespaces](README.md#lucrăm-din-browser).
 
-## Ce conține
+## Pornire locală opțională
 
-- `src/` — interfața NIBIRU: Home (`src/home`), Contul meu (`src/profile`), bara de jos (`src/shell`), componente și pictograme (`src/ui`), culori și font (`src/ui/tokens.css`).
-- `mockups/pasaport-nibiru.html` — mockup-ul pașaportului, separat de aplicație. Se deschide direct în browser (dublu-click).
-- `worker/index.ts` — Worker-ul Cloudflare (`/api/health`).
-- `tests/` — testele Worker-ului.
+Într-o copie nouă a proiectului, cu Node.js 24 și npm, rulează în directorul care conține `package.json` comenzile de mai jos.
 
-Fontul Inter se încarcă de la Google Fonts (`src/ui/tokens.css`), deci fonturile cer internet. Pictogramele sunt SVG în cod (`src/ui/icons.tsx`); nu există imagini separate în afară de `public/favicon.svg`.
-
-## Pornire
-
-Necesită Node.js 22 sau mai nou.
-
-```
-npm install
+```sh
+npm ci
+npm run cf-typegen
 npm run dev
 ```
 
-Dacă npm (versiunea 11 sau mai nouă) spune că a blocat scripturile de instalare pentru `esbuild` și `workerd`, aprobă-le o dată, altfel `npm run build` nu merge:
+Deschide adresa afișată în terminal, de regulă [localhost pe portul 5173](http://localhost:5173/). Această adresă funcționează pe dispozitivul care rulează serverul. Pentru testare pe alt telefon folosește linkul public din prima secțiune.
 
-```
-npm install-scripts approve esbuild workerd
-npm rebuild esbuild workerd
-```
+## Verificări
 
-Deschide adresa afișată (de obicei http://localhost:5173). Interfața e gândită pentru telefon: în browser folosește modul mobil (≈390 px lățime).
-
-## Verificări și build
-
-```
-npm test         # testele Worker-ului
-npm run lint     # oxlint
-npm run build    # wrangler types + tsc + vite build -> dist/
+```sh
+npm test
+npm run lint
+npm run build
 ```
 
-## Cloudflare
-
-`npm run deploy` construiește și publică cu Wrangler (cere `npx wrangler login`). În echipă, deploy-ul se face prin Workers Builds la push pe `main`. Nu sunt incluse chei, parole sau fișiere `.env` / `.dev.vars`.
-
-Toate datele din demo (nume, artiști, evenimente) sunt fictive.
+Cloudflare Workers Builds publică versiunea de pe `main`. Nu e nevoie de autentificare locală în Cloudflare pentru a lucra la interfață.

@@ -7,9 +7,9 @@
   container-type: inline-size;
 }
 .poster span {
-  padding: 8px;
+  padding: 8px 5cqw;
   color: #fff;
-  font: 900 min(15px, 13cqw)/1.05 var(--font);
+  font: 900 min(15px, 11.5cqw)/1.05 var(--font);
   overflow-wrap: anywhere;
   min-width: 0;
   max-width: 100%;

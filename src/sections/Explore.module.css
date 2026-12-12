@@ -1,0 +1,64 @@
+.page {
+  padding: env(safe-area-inset-top) var(--gutter) 24px;
+  color: var(--text);
+  font-family: var(--font);
+}
+.heading { margin: 0 0 14px; }
+.heading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 4px;
+  margin-left: -5px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.heading h1 { margin: 0; font-size: 32px; font-weight: 900; letter-spacing: -.03em; }
+.page h2 { margin: 28px 0 4px; font-size: 22px; font-weight: 900; }
+.page p { color: var(--text-2); font-size: 15px; line-height: 1.5; margin: 14px 0; }
+.row, .question summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 0;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.35;
+  text-decoration: none;
+  cursor: pointer;
+}
+.row, .question { border-bottom: 1px solid var(--line); }
+.row > svg, .question svg { flex: none; color: var(--muted); }
+.info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.info span { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.cover, .date { flex: none; width: 52px; height: 54px; border-radius: var(--radius-tile); }
+.date {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  background: var(--pink);
+  color: var(--on-accent);
+  font-size: 21px;
+  line-height: 1.15;
+  font-weight: 800;
+}
+.date small { font-size: 11px; text-transform: uppercase; }
+.hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 160px;
+  border-radius: var(--radius-card);
+  color: var(--on-accent);
+  background: var(--pink);
+}
+.hero .cover { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.hero svg { position: relative; }
+.hero .cover + svg { color: white; }
+.question summary { list-style: none; font-weight: 600; padding: 17px 0; }
+.question summary::-webkit-details-marker { display: none; }
+.question[open] svg { transform: rotate(180deg); }
+.question p { margin: 0 0 18px; font-size: 14px; }

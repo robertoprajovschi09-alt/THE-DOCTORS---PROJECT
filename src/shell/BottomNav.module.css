@@ -2,6 +2,9 @@
 .nav {
   position: fixed;
   left: 0;
+  max-width: var(--app-width);
+  margin-inline: auto;
+  justify-content: space-between;
   right: 0;
   bottom: 0;
   z-index: 20;
@@ -18,7 +21,8 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  flex: 0 0 48px;
+  flex: 0 1 48px;
+  min-width: 0;
   height: 42px;
   border-radius: 21px;
   color: var(--text);
@@ -26,5 +30,14 @@
   transition: flex-basis 0.2s ease, background-color 0.2s ease;
 }
 .label { display: none; font: 800 16px/1 var(--font); text-transform: uppercase; }
-.active { flex-basis: 131px; background: var(--pink); color: var(--on-accent); }
+.active { flex: 0 0 131px; background: var(--pink); color: var(--on-accent); }
 .active .label { display: inline; }
+
+@media (max-width: 388px) {
+  .nav { gap: 2px; padding-inline: 8px; }
+  .tab:not(.active) { flex: 1 1 0; }
+}
+@media (max-width: 359px) {
+  .active { flex-basis: 116px; gap: 5px; }
+  .label { font-size: 13px; }
+}

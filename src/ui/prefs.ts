@@ -13,7 +13,13 @@ const DEFAULTS: Prefs = { theme: 'dark', lang: 'ro', name: 'Vizitator Demo', ema
 
 function load(): Prefs {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const data = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    return {
+      lang: data.lang === 'en' ? 'en' : 'ro',
+      theme: data.theme === 'light' ? 'light' : 'dark',
+      name: typeof data.name === 'string' && data.name.trim() ? data.name.slice(0, 40) : DEFAULTS.name,
+      email: typeof data.email === 'string' ? data.email.slice(0, 60) : DEFAULTS.email,
+    }
   } catch {
     return DEFAULTS
   }
@@ -24,18 +30,19 @@ const listeners = new Set<() => void>()
 const apply = () => {
   document.documentElement.dataset.theme = state.theme
   document.documentElement.lang = state.lang
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', state.theme === 'dark' ? '#000000' : '#ffffff')
 }
 apply()
 
 export function setPrefs(patch: Partial<Prefs>) {
   state = { ...state, ...patch }
-  localStorage.setItem(KEY, JSON.stringify(state))
+  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* sesiune fără stocare */ }
   apply()
   listeners.forEach(l => l())
 }
 
 export function resetPrefs() {
-  localStorage.removeItem(KEY)
+  try { localStorage.removeItem(KEY) } catch { /* sesiune fără stocare */ }
   state = DEFAULTS
   apply()
   listeners.forEach(l => l())
@@ -52,7 +59,7 @@ export function usePrefs() {
 const strings = {
   ro: {
     home: 'Acasă', tickets: 'Bilete', map: 'Locații', calendar: 'Calendar', profile: 'Profil',
-    account: 'Contul meu', active: 'Activ', noTicket: 'Nu ai niciun bilet activ',
+    passport: 'Pașaportul meu', account: 'Contul meu', active: 'Activ', noTicket: 'Nu ai niciun bilet activ',
     noTicketText: 'Explorează evenimentele NIBIRU și cumpără primul tău bilet.', explore: 'Explorează evenimente',
     secTickets: 'Bilete și comenzi', myTickets: 'Biletele mele', orders: 'Comenzi și facturi', rates: 'Ratele mele', vouchers: 'Vouchere',
     secAccount: 'Cont', myData: 'Datele mele', security: 'Securitate',
@@ -65,7 +72,7 @@ const strings = {
   },
   en: {
     home: 'Home', tickets: 'Tickets', map: 'Places', calendar: 'Calendar', profile: 'Profile',
-    account: 'My account', active: 'Active', noTicket: 'You have no active ticket',
+    passport: 'My passport', account: 'My account', active: 'Active', noTicket: 'You have no active ticket',
     noTicketText: 'Explore NIBIRU events and buy your first ticket.', explore: 'Explore events',
     secTickets: 'Tickets and orders', myTickets: 'My tickets', orders: 'Orders and invoices', rates: 'My instalments', vouchers: 'Vouchers',
     secAccount: 'Account', myData: 'My details', security: 'Security',

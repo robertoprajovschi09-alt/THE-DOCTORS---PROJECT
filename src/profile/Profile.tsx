@@ -1,5 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { BookOpen } from 'lucide-react'
+import { clearSelection, useSelection } from '../tickets/store'
 import {
   IcPencil as Pencil, IcArrowRight as ArrowRight, IcChevronRight as ChevronRight, IcChevronLeft as ChevronLeft, IcTickets as Tickets,
   IcDoc as FileText, IcDoc as Receipt, IcGoblet as Wine, IcUserSolid as UserRound, IcLock as Lock, IcBell as Bell, IcPin as MapPin,
@@ -8,7 +10,7 @@ import {
 import { usePrefs, setPrefs, resetPrefs, useT, type StringKey } from '../ui/prefs'
 import s from './Profile.module.css'
 
-type Row = { key: StringKey; Icon: typeof Pencil; to?: string; noChevron?: boolean; right?: ReactNode }
+type Row = { key: StringKey; Icon: ComponentType<{ size: number; className: string }>; to?: string; noChevron?: boolean; right?: ReactNode }
 
 function Section({ title, rows }: { title?: StringKey; rows: Row[] }) {
   const t = useT()
@@ -45,6 +47,7 @@ function Segmented<T extends string>({ options, value, onChange }: { options: T[
 
 export default function Profile() {
   const prefs = usePrefs()
+  const { tickets } = useSelection()
   const t = useT()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
@@ -66,8 +69,9 @@ export default function Profile() {
               setEditing(false)
             }}
           >
+            <small>{prefs.lang === 'ro' ? 'Profil demo · Folosește date fictive.' : 'Demo only · Use fictional data.'}</small>
             <input aria-label={t('name')} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} required maxLength={40} />
-            <input aria-label={t('email')} type="email" value={draft.email} onChange={e => setDraft({ ...draft, email: e.target.value })} maxLength={60} />
+            <input aria-label={t('email')} type="email" autoComplete="off" value={draft.email} onChange={e => setDraft({ ...draft, email: e.target.value })} maxLength={60} />
             <div className={s.formBtns}>
               <button type="submit" className={s.save}>{t('save')}</button>
               <button type="button" onClick={() => setEditing(false)}>{t('cancel')}</button>
@@ -92,12 +96,17 @@ export default function Profile() {
       </div>
 
       <div className={s.notice}>
-        <h3>{t('noTicket')}</h3>
-        <p>{t('noTicketText')}</p>
-        <Link to="/">{t('explore')} <ArrowRight size={14} /> <ArrowRight size={14} /></Link>
+        {tickets.length > 0 ? (
+          <Link to="/tickets">{t('myTickets')} ({tickets.length}) · Demo <ArrowRight size={14} /></Link>
+        ) : <>
+          <h3>{t('noTicket')}</h3>
+          <p>{t('noTicketText')}</p>
+          <Link to="/">{t('explore')} <ArrowRight size={14} /></Link>
+        </>}
       </div>
 
       <Section title="secTickets" rows={[
+        { key: 'passport', Icon: BookOpen, to: '/pasaport' },
         { key: 'myTickets', Icon: Tickets, to: '/tickets' },
         { key: 'orders', Icon: FileText },
         { key: 'rates', Icon: Receipt },
@@ -114,7 +123,7 @@ export default function Profile() {
         { key: 'language', Icon: Globe, right: <Segmented options={['ro', 'en']} value={prefs.lang} onChange={lang => setPrefs({ lang })} /> },
       ]} />
       <Section title="secHelp" rows={[
-        { key: 'faq', Icon: CircleHelp },
+        { key: 'faq', Icon: CircleHelp, to: '/faq' },
         { key: 'about', Icon: Info },
         { key: 'rules', Icon: List },
         { key: 'parental', Icon: List },
@@ -126,7 +135,7 @@ export default function Profile() {
         {(['privacy', 'campaigns', 'terms', 'cookies'] as const).map(k => <Link key={k} to={`/profile/${k}`}>{t(k)}</Link>)}
       </nav>
 
-      <button className={`${s.row} ${s.logout}`} onClick={() => { resetPrefs(); navigate('/') }}>
+      <button className={`${s.row} ${s.logout}`} onClick={() => { clearSelection(); resetPrefs(); navigate('/') }}>
         <LogOut size={24} className={s.rowIcon} />
         <span className={s.rowLabel}>{t('logout')}</span>
         <ChevronRight size={18} className={s.chev} />
@@ -140,7 +149,7 @@ export function ProfilePage() {
   const { page } = useParams()
   const t = useT()
   const navigate = useNavigate()
-  const known = page && page in { orders: 1, rates: 1, vouchers: 1, myData: 1, security: 1, notifications: 1, location: 1, faq: 1, about: 1, rules: 1, parental: 1, contact: 1, report: 1, privacy: 1, campaigns: 1, terms: 1, cookies: 1 }
+  const known = page && Object.hasOwn({ orders: 1, rates: 1, vouchers: 1, myData: 1, security: 1, notifications: 1, location: 1, faq: 1, about: 1, rules: 1, parental: 1, contact: 1, report: 1, privacy: 1, campaigns: 1, terms: 1, cookies: 1 }, page)
   return (
     <main className={s.page}>
       <button className={s.back} onClick={() => navigate('/profile')}><ChevronLeft size={20} /> {t('back')}</button>

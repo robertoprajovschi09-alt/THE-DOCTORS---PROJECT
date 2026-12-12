@@ -1,0 +1,16 @@
+.page { padding: env(safe-area-inset-top) var(--gutter) 24px; }
+.back, .explore { display: inline-flex; gap: 5px; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--text); }
+.page h1 { font-size: 32px; font-weight: 900; letter-spacing: -.03em; margin: 0; }
+.page h2 { font-size: 19px; }
+.demo { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 8px 0 20px; }
+.ticket { padding: 15px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--line); margin-bottom: 14px; }
+.head { display: flex; align-items: center; gap: 15px; text-decoration: none; color: var(--text); }
+.head:not(:last-child) { padding-bottom: 15px; border-bottom: 1px solid var(--line); margin-bottom: 15px; }
+.head p { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 6px 0 10px; }
+.head strong, .head b { font-size: 18px; }
+.head b { color: var(--pink-text); }
+.poster { flex: none; width: 84px; height: 118px; border-radius: 6px; }
+.remove { padding: 4px; background: none; border: 0; color: var(--text-2); font-weight: 600; font-size: 14px; }
+.total { display: flex; justify-content: space-between; padding: 8px 0; }
+.empty { padding: 48px 0 0; text-align: center; }
+.explore { justify-content: center; width: 100%; margin-top: 12px; color: var(--pink-text); }

@@ -53,7 +53,9 @@
 .section { padding: 12px var(--gutter) 20px; }
 
 .h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.3px; }
-.pinkText { color: var(--pink); }
+.demo { border: 1px solid var(--line); padding: 4px 7px; border-radius: 6px; color: var(--muted); font: 800 10px/1.1 var(--font); letter-spacing: .08em; }
+.passport { display: inline-flex; gap: 6px; align-items: center; padding: 14px 0 2px; color: var(--pink-text); font-size: 15px; font-weight: 700; text-decoration: none; }
+.pinkText { color: var(--pink-text); }
 .caps { margin: 8px 0 18px; font-size: 26px; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
 .h2 { margin: 0 0 14px; font-size: 22px; font-weight: 900; }
 .h2Big { margin: 0; font-size: 24px; font-weight: 900; line-height: 1.2; }
@@ -75,7 +77,7 @@
 .price { font-size: 22px; font-weight: 700; }
 .priceLabel { margin-top: 4px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
 .rateLabel { color: var(--muted); font-size: 12px; }
-.ratePrice { margin: 2px 0; color: var(--pink); font-size: 22px; font-weight: 700; }
+.ratePrice { margin: 2px 0; color: var(--pink-text); font-size: 22px; font-weight: 700; }
 .rateNote { color: var(--text-2); font-size: 12px; line-height: 1.35; }
 
 /* Grilă 2 coloane (Berărie, Locații) */
@@ -141,7 +143,7 @@
 /* Locații */
 .rowHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .rowHead .h2 { margin-bottom: 14px; }
-.seeAll { display: flex; align-items: center; gap: 4px; color: var(--pink); font-size: 13px; text-decoration: none; white-space: nowrap; }
+.seeAll { display: flex; align-items: center; gap: 4px; color: var(--pink-text); font-size: 13px; text-decoration: none; white-space: nowrap; }
 .locCard { overflow: hidden; border-radius: 10px; background: var(--surface); color: var(--text); text-decoration: none; }
 .wide { grid-column: 1 / -1; }
 .locImg { width: 100%; height: 138px; }
@@ -164,7 +166,9 @@
 }
 
 .faq { margin: 0; padding: 0; list-style: none; }
-.faq li {
+.faq li a {
+  text-decoration: none;
+  color: inherit;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -176,3 +180,20 @@
   line-height: 1.5;
 }
 .faq li svg { flex: none; color: var(--muted); }
+
+.iconBtn { position: relative; }
+.count { position: absolute; top: -5px; right: -5px; background: var(--pink); color: #000; border-radius: 100px; font-size: 10px; font-weight: 800; padding: 2px 4px; min-width: 16px; }
+.beerCard { color: inherit; text-decoration: none; }
+.clear { padding: 8px; background: transparent; color: var(--text); border: none; font-size: 14px; }
+.result { display: flex; align-items: center; justify-content: space-between; gap: 14px; text-decoration: none; padding: 16px 0; border-bottom: 1px solid var(--line); font-weight: 600; color: var(--text); }
+.result small { display: block; color: var(--muted); font-weight: 400; margin-top: 5px; }
+.search:focus-within { border-color: var(--pink); }
+.search input:focus { outline: none; }
+:global([data-theme="light"]) .header > svg { filter: invert(1); }
+@media (max-width: 365px) {
+  .header { gap: 6px; padding-inline: 12px; }
+  .search { gap: 4px; padding-inline: 7px; }
+  .price, .ratePrice { font-size: 18px; }
+  .festName { font-size: 17px; }
+  .caps { font-size: 23px; }
+}

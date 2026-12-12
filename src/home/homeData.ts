@@ -18,10 +18,10 @@ export const beerEvents = [
 ]
 
 export const actions = [
-  { id: 'azi', color: 'yellow', icon: 'zap', title: 'Vin azi', text: 'Ia-ți pass-ul de Promenadă pentru azi și intri direct. Alegi ziua, plătești și gata.', cta: 'Ia-ți pass-ul' },
-  { id: 'zile', color: 'blue', icon: 'calendar', title: 'Alege-ți zilele in care vrei sa vii', text: 'Pornești din calendar. Alegi zilele tale, vezi ce e disponibil și cumperi rapid.', cta: 'Descoperă' },
-  { id: 'anyday', color: 'pink', icon: 'info', title: 'Bilete any-day. Cumperi acum, alegi datele după!', text: 'Vino pe Promenada, doar cu consumatie minima!', cta: 'Descoperă' },
-  { id: 'fest', color: 'purple', icon: 'mic', title: 'Vezi festivalurile și evenimente', text: 'Pornești de la artiști. Vezi cine cântă, când, și cumperi bilete pentru concertul tău.', cta: 'Descoperă' },
+  { id: 'azi', color: 'yellow', icon: 'zap', title: 'Vin azi', text: 'Descoperă Promenada Nibiru și alege de unde începi plimbarea.', cta: 'Vezi Promenada' },
+  { id: 'zile', color: 'blue', icon: 'calendar', title: 'Alege-ți zilele în care vrei să vii', text: 'Pornești din calendar. Alegi zilele tale, vezi ce e disponibil și cumperi rapid.', cta: 'Descoperă' },
+  { id: 'anyday', color: 'pink', icon: 'info', title: 'Promenada în orice zi', text: 'Descoperă zona de plimbare și activitățile de pe Promenadă.', cta: 'Descoperă' },
+  { id: 'fest', color: 'purple', icon: 'mic', title: 'Vezi festivalurile și evenimentele', text: 'Pornești de la artiști. Vezi cine cântă, când, și cumperi bilete pentru concertul tău.', cta: 'Descoperă' },
 ] as const
 
 export const locations = [

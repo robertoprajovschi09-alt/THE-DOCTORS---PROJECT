@@ -1,7 +1,7 @@
 /* Măsurat din capturile 946 px (scară ≈ 2.43 → 390 px CSS). */
 .page {
   min-height: 100dvh;
-  padding: 0 20px 24px;
+  padding: env(safe-area-inset-top, 0px) 20px 24px;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -10,7 +10,7 @@
   position: sticky;
   top: 0;
   z-index: 5;
-  margin: 0 -20px;
+  margin: calc(-1 * env(safe-area-inset-top, 0px)) -20px 0;
   padding: calc(env(safe-area-inset-top) + 12px) 20px 20px;
   background: var(--bg);
   font-size: 34px;
@@ -40,7 +40,7 @@
   font-weight: 800;
 }
 .who { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.who strong { font-size: 16px; }
+.who strong { font-size: 16px; max-width: 100%; overflow-wrap: anywhere; }
 .who span { max-width: 100%; overflow: hidden; color: var(--muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .badge {
   padding: 3px 14px;
@@ -63,15 +63,17 @@
   background: none;
   color: var(--text);
 }
-.form { flex: 1; display: grid; gap: 8px; }
+.form { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .form input {
+  min-width: 0;
+  width: 100%;
   height: 36px;
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--bg);
   color: var(--text);
-  font-size: 15px;
+  font-size: 16px;
 }
 .formBtns { display: flex; gap: 8px; }
 .formBtns button {
@@ -94,7 +96,7 @@
 }
 .notice h3 { margin: 0 0 10px; font-size: 17px; font-weight: 600; }
 .notice p { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; letter-spacing: -0.1px; font-weight: 600; line-height: 1.4; }
-.notice a { display: inline-flex; align-items: center; gap: 4px; color: var(--pink); font-size: 14px; font-weight: 700; text-decoration: none; }
+.notice a { display: inline-flex; align-items: center; gap: 4px; color: var(--pink-text); font-size: 14px; font-weight: 700; text-decoration: none; }
 
 .secTitle { margin: 36px 0 8px; color: var(--muted); font-size: 16px; font-weight: 600; }
 .row {
@@ -130,8 +132,16 @@ section .row:last-child { border-bottom: 0; }
 .seg .segOn { background: var(--pink); color: var(--on-accent); }
 
 .legal { display: flex; flex-direction: column; gap: 14px; margin-top: 26px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
-.legal a { color: var(--muted); font-size: 15px; font-weight: 600; text-decoration: none; }
+.legal a { color: var(--muted); font-size: 16px; font-weight: 600; text-decoration: none; }
 .logout { border-bottom: 0; }
 
-.back { display: flex; align-items: center; gap: 4px; margin-top: 16px; padding: 0; border: 0; background: none; color: var(--pink); font: 600 15px var(--font); }
+.back { display: flex; align-items: center; gap: 4px; margin-top: 16px; padding: 0; border: 0; background: none; color: var(--pink-text); font: 600 15px var(--font); }
 .soon { color: var(--muted); }
+
+@media (max-width: 360px) {
+  .card:has(form) { align-items: flex-start; }
+  .card:has(form) .avatar { width: 32px; height: 32px; }
+  .formBtns button { font-size: 13px; padding: 0 5px; }
+  .row { gap: 9px; }
+  .rowIcon { margin-right: 3px; }
+}

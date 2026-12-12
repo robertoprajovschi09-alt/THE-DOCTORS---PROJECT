@@ -14,7 +14,7 @@ const tabs: { to: string; label: StringKey; Icon: typeof House }[] = [
 export function BottomNav() {
   const t = useT()
   return (
-    <nav className={s.nav}>
+    <nav className={s.nav} aria-label="Navigare">
       {tabs.map(({ to, label, Icon }) => (
         <NavLink key={to} to={to} end={to === '/'} aria-label={t(label)} className={({ isActive }) => `${s.tab} ${isActive ? s.active : ''}`}>
           <Icon size={26} strokeWidth={2} />

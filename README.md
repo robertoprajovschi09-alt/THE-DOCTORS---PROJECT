@@ -1,6 +1,15 @@
 # The Doctors · Pașaport
 
-Prototip pentru Hackstage 2026. Prima versiune afișează un bilet de test pe mobil. Mesajul „Conexiune activă” apare doar după ce aplicația primește un răspuns valid de la Worker. Butonul repetă cererea. Nu există încă date persistente, conturi sau plăți.
+[Deschide demo-ul pe telefon](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/) · [Profil](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/profile) · [Pașaport](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/pasaport)
+
+Prototip independent pentru Hackstage 2026, în React și TypeScript pe Cloudflare Workers. Evenimentele și prețurile sunt fictive. Folosiți date de test.
+
+## Ce putem arăta
+
+1. În **Acasă**, căutați „Galaxia”. Urmați **Adaugă în coș → Simulează comanda → Biletele mele**. Biletele există doar în fila curentă. Aplicația nu procesează plăți și nu emite bilete reale.
+2. În **Locații**, alegeți **Nibiru Arena** pentru programul său. În **Calendar** apar toate evenimentele în ordine. Locațiile sunt prezentate ca listă.
+3. În **Profil → Pașaportul meu**, apăsați **Deschide pașaportul**. Răsfoiți cele cinci pagini, alegeți preferințe și vedeți ștampilele de exemplu. La redeschidere, pașaportul revine la starea inițială.
+4. Numele de test, emailul, tema și limba meniului se păstrează în browser. **Deconectează-te** resetează profilul local și biletele. Pașaportul folosește un vizitator fictiv separat. Unele opțiuni din profil sunt doar ilustrative.
 
 ## Lucrăm din browser
 
@@ -23,8 +32,17 @@ Editorul github.dev permite editarea codului. Pentru a vedea aplicația în timp
 
 1. Deschideți linkul Codespaces din tabel, verificați ramura și selectați **Create codespace**. Ulterior, redeschideți mediul existent din [lista de Codespaces](https://github.com/codespaces). Dacă ați modificat ramura în alt editor, sincronizați întâi schimbările.
 2. La crearea mediului, GitHub instalează pachetele și generează tipurile. La pornire se lansează serverul. În **Ports**, apăsați pe globul de lângă **5173**. Păstrați portul privat.
-3. Ar trebui să vedeți „Conexiune activă”. Dacă serverul nu pornește, verificați jurnalul cu `cat /tmp/pasaport-vite.log` în terminalul web. Îl puteți reporni cu `bash .devcontainer/start.sh`.
+3. Ar trebui să vedeți „Festivaluri 2027” și „DEMO”. Dacă serverul nu pornește, verificați jurnalul cu `cat /tmp/pasaport-vite.log` în terminalul web. Îl puteți reporni cu `bash .devcontainer/start.sh`.
 4. Înainte de integrare, verificați prin `npm test`, `npm run lint` și `npm run build`. Faceți commit și trimiteți modificările prin **Sync Changes** sau **Push**. Opriți mediul când terminați pentru a economisi orele incluse în cont.
+
+### Sincronizarea unui Codespace existent
+
+În terminalul web, rulați `git status --short --branch`. Dacă aveți fișiere în lucru, salvați-le pe ramura proprie înainte de sincronizare. Folosiți comanda corespunzătoare numai dacă sunteți pe ramura indicată și nu aveți modificări locale.
+
+- Andrei pe `ui/home` rulează `git pull --ff-only origin ui/home && bash .devcontainer/start.sh`.
+- Roberto pe `ui/navigation` rulează `git pull --ff-only origin ui/navigation && bash .devcontainer/start.sh`.
+
+Dacă Git anunță un conflict sau ramuri divergente, opriți sincronizarea și verificați împreună schimbările. Evitați comenzile care șterg modificări sau rescriu istoricul.
 
 ### Publicarea pe Cloudflare
 
@@ -34,11 +52,14 @@ Cloudflare publică actualizările din `main` la [adresa demo-ului pe telefon](h
 
 ## Verificarea tehnică
 
+- `GET /api/home` livrează catalogul de test din [homeData.ts](src/home/homeData.ts). Frontendul include aceeași copie, pentru situațiile când cererea eșuează. API-ul este doar pentru citire.
+- [Pașaportul](src/passport/Passport.tsx) încarcă [macheta HTML](mockups/pasaport-nibiru.html) într-un cadru izolat. Ștampilele, QR-urile și punctele nu sunt validate pe server.
+- Cardurile de festival folosesc titluri și gradiente. Fontul Inter este inclus cu [licența sa](public/fonts/Inter-LICENSE.txt).
 - `GET /api/health` returnează `ok`, `service` și ora UTC a Worker-ului. Frontendul și API-ul folosesc aceeași adresă.
 - `npm run preview` pornește local versiunea compilată. `npm run cf-typegen` regenerează tipurile după schimbarea configurației Worker-ului.
 - În Workers Builds folosiți `npm run build` pentru compilare și `npx wrangler deploy` pentru publicare. Pluginul Cloudflare pentru Vite generează configurația de publicare.
-- Etapa următoare folosește date de test. Vom conecta Cloudflare D1 când stabilim structura misiunilor și a recompenselor.
+- Pentru misiunile persistente urmează să stabilim structura datelor și să conectăm Cloudflare D1.
 
 ## Contribuții
 
-Echipa The Doctors. Configurarea inițială, ecranul de test și verificările API au fost realizate cu ajutorul OpenAI Codex și al șablonului oficial React pentru Cloudflare Workers. Prototipul este independent de sistemele NIBIRU.
+Echipa The Doctors. Andrei a pregătit interfața cu Claude. Pentru configurarea proiectului, integrare și teste am folosit OpenAI Codex și șablonul React pentru Cloudflare Workers. Demo-ul este independent de sistemele NIBIRU.

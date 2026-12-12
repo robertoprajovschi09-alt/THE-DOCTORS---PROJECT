@@ -1,22 +1,39 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense, useLayoutEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import Home from './home/Home'
+import { CatalogContext, useHomeData } from './home/catalog'
 import Profile, { ProfilePage } from './profile/Profile'
-import { Placeholder } from './shell/Placeholder'
+import { Calendar, Faq, Places } from './sections/Explore'
 import { BottomNav } from './shell/BottomNav'
+import Tickets from './tickets/Tickets'
+
+const Passport = lazy(() => import('./passport/Passport'))
 
 export default function App() {
+  const { pathname } = useLocation()
+  const catalog = useHomeData()
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [pathname])
+
+  if (pathname === '/pasaport') {
+    return <Suspense fallback={<p role="status">Se deschide pașaportul…</p>}><Passport /></Suspense>
+  }
   return (
-    <div style={{ paddingBottom: 'calc(72px + env(safe-area-inset-bottom))' }}>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/tickets" element={<Placeholder title="tickets" />} />
-        <Route path="/map" element={<Placeholder title="map" />} />
-        <Route path="/calendar" element={<Placeholder title="calendar" />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/profile/:page" element={<ProfilePage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-      <BottomNav />
-    </div>
+    <CatalogContext.Provider value={catalog}>
+      <div style={{ paddingBottom: 'calc(72px + env(safe-area-inset-bottom))' }}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/tickets/:id?" element={<Tickets />} />
+          <Route path="/cart" element={<Tickets basket />} />
+          <Route path="/map/:id?" element={<Places />} />
+          <Route path="/locations/:id?" element={<Places />} />
+          <Route path="/calendar" element={<Calendar />} />
+          <Route path="/faq/:id?" element={<Faq />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/profile/:page" element={<ProfilePage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        <BottomNav />
+      </div>
+    </CatalogContext.Provider>
   )
 }

@@ -25,3 +25,22 @@ test('Ruta de test acceptă doar citire', async () => {
   assert.equal(res.status, 405)
   assert.equal(res.headers.get('Allow'), 'GET')
 })
+
+test('GET /api/home livrează catalogul demo și identificatori unici', async () => {
+  const res = await call('/api/home')
+  assert.equal(res.status, 200)
+  const { ok, data } = await res.json()
+  assert.equal(ok, true)
+  for (const list of ['festivals', 'beerEvents', 'locations', 'actions', 'faqs']) {
+    assert.ok(Array.isArray(data[list]) && data[list].length)
+  }
+  const ids = [...data.festivals, ...data.beerEvents].map(event => event.id)
+  assert.equal(new Set(ids).size, ids.length)
+  assert.equal(data.festivals[0].id, 'galaxia')
+})
+
+test('POST /api/home nu permite rescrierea catalogului', async () => {
+  const res = await call('/api/home', 'POST')
+  assert.equal(res.status, 405)
+  assert.equal(res.headers.get('Allow'), 'GET')
+})

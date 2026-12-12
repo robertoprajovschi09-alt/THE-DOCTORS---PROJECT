@@ -2,14 +2,30 @@ import { useState } from 'react'
 import { IcBell as Bell, IcCart as ShoppingCart, IcUser as User, IcSearch as Search, IcZap as Zap, IcCalendar as CalendarDays, IcInfo as Info, IcMic as Mic, IcChevronDown as ChevronDown, IcChevronRight as ChevronRight, IcArrowRight as ArrowRight, IcPadel, Logo } from '../ui/icons'
 import { Button } from '../ui/Button'
 import { Poster } from '../ui/Poster'
-import { festivals, beerEvents, actions, locations, faqs } from './homeData'
+import { Link, useNavigate } from 'react-router'
+import { useCatalog } from './catalog'
+import { useSelection } from '../tickets/store'
 import s from './Home.module.css'
 
 const icons = { zap: Zap, calendar: CalendarDays, info: Info, mic: Mic }
 // rata din aplicație: (preț − 10) × ~1.102 / 9  (539 → 64.77, 469 → 56.21)
 const rate = (price: number) => ((price - 10) * 1.102 / 9).toFixed(2)
 
+const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export default function Home() {
+  const { festivals, beerEvents, actions, locations, faqs } = useCatalog()
+  const navigate = useNavigate()
+  const { cart } = useSelection()
+  const [query, setQuery] = useState('')
+  const search = normalize(query.trim())
+  const results = !search ? [] : [
+    ...festivals.map(f => ({ title: f.name, sub: f.dates, to: '/tickets/' + f.id })),
+    ...beerEvents.map(e => ({ title: e.artist, sub: e.date + ' · Berăria Nibiru', to: '/tickets/' + e.id })),
+    ...locations.map(l => ({ title: l.name, sub: l.sub, to: '/map/' + l.id })),
+    { title: 'Pașaportul meu', sub: 'Nibiru Adventures', to: '/pasaport' },
+    { title: 'Padel', sub: 'Activități', to: '/map/padel' },
+  ].filter(x => normalize(x.title + ' ' + x.sub).includes(search))
+
   const [allBeer, setAllBeer] = useState(false)
 
   return (
@@ -18,16 +34,36 @@ export default function Home() {
         <Logo />
         <label className={s.search}>
           <Search size={17} />
-          <input placeholder="Caută festival, artist,..." />
+          <input type="search" aria-label="Caută" placeholder="Caută un artist…"
+            value={query} onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && results.length) navigate(results[0].to)
+              if (e.key === 'Escape') setQuery('')
+            }} />
         </label>
-        <button className={s.iconBtn} aria-label="Notificări"><Bell size={17} fill="currentColor" /></button>
-        <button className={s.iconBtn} aria-label="Coș"><ShoppingCart size={17} /></button>
-        <button className={s.iconBtn} aria-label="Profil"><User size={17} /></button>
+        <button className={s.iconBtn} aria-label="Notificări" onClick={() => navigate('/profile/notifications')}><Bell size={17} fill="currentColor" /></button>
+        <button className={s.iconBtn} aria-label="Coș" onClick={() => navigate('/cart')}><ShoppingCart size={17} />{cart.length > 0 && <span className={s.count}>{cart.length}</span>}</button>
+        <button className={s.iconBtn} aria-label="Profil" onClick={() => navigate('/profile')}><User size={17} /></button>
       </header>
 
+      {search ? (
+        <main className={s.section}>
+          <div className={s.rowHead}>
+            <h1 className={s.h1}>Rezultate</h1>
+            <button type="button" className={s.clear} onClick={() => setQuery('')}>Închide</button>
+          </div>
+          {!results.length && <p className={s.lead}>Nu am găsit rezultate. Încearcă alt nume.</p>}
+          {results.map(r => <Link className={s.result} key={r.to} to={r.to}>
+            <span>{r.title}<small>{r.sub}</small></span><ChevronRight size={17} />
+          </Link>)}
+        </main>
+      ) : <main>
       <section className={s.section}>
-        <h1 className={s.h1}><span className={s.pinkText}>Festivaluri</span> 2027</h1>
-        <p className={s.lead}>Cumperi din timp, prinzi cel mai bun preț! Plătești 10 lei acum și blochezi prețul, restul în rate lunare.</p>
+        <div className={s.rowHead}>
+          <h1 className={s.h1}><span className={s.pinkText}>Festivaluri</span> 2027</h1>
+          <span className={s.demo}>DEMO</span>
+        </div>
+        <p className={s.lead}>Explorează festivalurile și încearcă o comandă de test. Evenimentele și prețurile sunt fictive.</p>
         {festivals.map(f => (
           <article key={f.id} className={s.festCard}>
             <div className={s.festTop}>
@@ -45,10 +81,10 @@ export default function Home() {
               <div>
                 <div className={s.rateLabel}>În rate</div>
                 <div className={s.ratePrice}>10 RON acum</div>
-                <div className={s.rateNote}>apoi 9 rate de {rate(f.price)} RON/ lună</div>
+                <div className={s.rateNote}>apoi 9 rate de {rate(f.price)} RON/lună</div>
               </div>
             </div>
-            <Button>Cumpără bilet</Button>
+            <Button onClick={() => navigate('/tickets/' + f.id)}>Cumpără bilet</Button>
           </article>
         ))}
       </section>
@@ -57,14 +93,14 @@ export default function Home() {
         <h2 className={s.caps}>Evenimente Berăria Nibiru</h2>
         <div className={s.grid}>
           {(allBeer ? beerEvents : beerEvents.slice(0, 4)).map(e => (
-            <article key={e.id} className={s.beerCard}>
+            <Link key={e.id} to={'/tickets/' + e.id} className={s.beerCard}>
               <Poster title={e.artist} hue={e.hue} className={s.beerPoster} />
               <div className={s.beerBody}>
                 <h3>{e.artist} @ Berăria Nibiru</h3>
                 <p>{e.date}</p>
                 <strong>de la 79 RON</strong>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
         {!allBeer && (
@@ -74,9 +110,10 @@ export default function Home() {
 
       <section className={s.section}>
         <div className={s.notice}>
-          <h3>Am scos limita de vârstă la evenimentele Nibiru!*</h3>
-          <p className={s.small}>*cu excepția Beach, Please! Party</p>
-          <p>În continuare, minorii sub 15 ani trebuie să fie însoțiți de părinte sau tutore legal.</p>
+          <h3>Pașaportul tău Nibiru</h3>
+          <p className={s.small}>Demo The Doctors · Hackstage 2026</p>
+          <p>Alege muzica, mâncarea și activitățile preferate. Descoperă apoi pagina cu ștampile.</p>
+          <Link className={s.passport} to="/pasaport">Vezi pașaportul <ArrowRight size={15} /></Link>
         </div>
         {actions.map(a => {
           const Icon = icons[a.icon]
@@ -87,7 +124,7 @@ export default function Home() {
                 <span className={s.actionIcon} style={{ color: `var(--${a.color})`, borderColor: `var(--${a.color})` }}><Icon size={20} /></span>
               </div>
               <p>{a.text}</p>
-              <Button color={a.color} size="sm" arrow>{a.cta}</Button>
+              <Button color={a.color} size="sm" arrow onClick={() => navigate(a.id === 'azi' || a.id === 'anyday' ? '/map/promenada' : '/calendar')}>{a.cta}</Button>
             </article>
           )
         })}
@@ -101,11 +138,11 @@ export default function Home() {
       <section className={s.section}>
         <div className={s.rowHead}>
           <h2 className={s.h2}>Locațiile Nibiru</h2>
-          <a className={s.seeAll} href="#/locations">Vezi toate <ArrowRight size={13} /></a>
+          <a className={s.seeAll} href="#/map">Vezi toate <ArrowRight size={13} /></a>
         </div>
         <div className={s.grid}>
           {locations.map(l => (
-            <a key={l.id} href={`#/locations/${l.id}`} className={`${s.locCard} ${l.wide ? s.wide : ''}`}>
+            <a key={l.id} href={`#/map/${l.id}`} className={`${s.locCard} ${l.wide ? s.wide : ''}`}>
               <Poster title="" hue={l.hue} className={s.locImg} />
               <div className={s.locBody}><h3>{l.name}</h3><p>{l.sub}</p></div>
             </a>
@@ -116,7 +153,7 @@ export default function Home() {
       <section className={s.section}>
         <h2 className={s.h2Big}>Programează activitățile tale în Nibiru</h2>
         <p className={s.lead}>Rezervă-ți locul înainte să ajungi.</p>
-        <button className={s.padel}><IcPadel size={30} />Padel</button>
+        <button className={s.padel} onClick={() => navigate('/map/padel')}><IcPadel size={30} />Padel</button>
       </section>
 
       <section className={s.section}>
@@ -124,11 +161,12 @@ export default function Home() {
           <h2 className={s.h2Big}>Întrebări frecvente</h2>
           <a className={s.seeAll} href="#/faq">Vezi toate <ArrowRight size={13} /></a>
         </div>
-        <p className={s.lead}>Raspunsuri rapide la cele mai comune intrebari.</p>
+        <p className={s.lead}>Răspunsuri rapide la cele mai comune întrebări.</p>
         <ul className={s.faq}>
-          {faqs.map(q => <li key={q}><span>{q}</span><ChevronRight size={14} /></li>)}
+          {faqs.map((q, i) => <li key={q}><Link to={'/faq/' + i}><span>{q}</span><ChevronRight size={14} /></Link></li>)}
         </ul>
       </section>
+      </main>}
     </div>
   )
 }
