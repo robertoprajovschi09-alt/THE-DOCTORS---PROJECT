@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import booklet from '../../mockups/pasaport-nibiru.html?raw'
 import { personFor } from '../demo/people'
 import { activeDemo, scopedKey } from '../demo/session'
+import { getVisit, GROUPS, INTERESTS } from '../visit/profile'
 import { IcChevronLeft } from '../ui/icons'
 import { useT } from '../ui/prefs'
 import { usePassport, type Progress } from './progress'
@@ -24,17 +25,24 @@ function validAnswers(value: unknown) {
   })
 }
 
-// Only send display fields from a fictional profile. The iframe never receives an account identifier.
+// The isolated booklet only receives display fields, never contact data or an account identifier.
 function showProfile(frame: HTMLIFrameElement) {
-  const profile = activeDemo && {
-    name: activeDemo.name, kind: activeDemo.kind, size: activeDemo.size,
+  const visit = getVisit()
+  const profile = activeDemo ? {
+    name: activeDemo.name, kind: GROUPS[activeDemo.kind], size: activeDemo.size,
     from: activeDemo.planner.from, to: activeDemo.planner.to,
+  } : visit && {
+    name: 'Vizitator', kind: GROUPS[visit.group], size: visit.size,
+    interests: visit.interests.map(key => INTERESTS[key]).join(' · '),
+    when: visit.when, from: visit.from, to: visit.to,
   }
   let answers = personFor(activeDemo?.id)?.answers
   try {
     const saved = JSON.parse(localStorage.getItem(answerKey) ?? 'null')
     if (validAnswers(saved)) answers = saved
   } catch { /* Start from the demo or booklet defaults if storage is unavailable. */ }
+  // Broad interests must not opt visitors into particular artists, foods or activities.
+  if (visit && !answers) answers = { muzica: [], artisti: [], mancare: [], atractii: [], recompense: [], spectacole: [] }
   if (profile || answers) frame.contentWindow?.postMessage({ type: 'passport-profile', profile, answers }, '*')
 }
 

@@ -1,6 +1,8 @@
+import type { Visit } from '../visit/profile.ts'
+
 // Planificatorul Nibiru: 6 întrebări → un plan de zi. Locurile, orele și prețurile sunt fictive.
 export type Option = { id: string; label: string }
-export type Question = { id: Exclude<keyof Answers, 'from' | 'to' | 'other' | 'size'>; title: string; multi?: boolean; options: Option[] }
+export type Question = { id: Exclude<keyof Answers, 'from' | 'to' | 'other' | 'size' | 'group'>; title: string; multi?: boolean; options: Option[] }
 
 export const QUESTIONS: Question[] = [
   {
@@ -33,7 +35,8 @@ export type Answers = {
   company: string[]
   avoid: string[]
   wish: string[]
-  size?: number // grupul din profilul demo, editabil la pasul 4
+  size?: number
+  group?: Visit['group']
   other: Partial<Record<Question['id'], string>> // textul de la „scrie tu”
 }
 export const EMPTY: Answers = { from: null, to: null, time: [], budget: [], company: [], avoid: [], wish: [], other: {} }

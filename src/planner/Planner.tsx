@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router'
+import { defaultSize, GROUPS, useVisit, visitPerson, type Group } from '../visit/profile'
+import { groupLabel, plannerSteps, prefill, visitKey, withGroup } from './visitPlan'
 import { activeDemo } from '../demo/session'
 import { budgetFor, groupSize, windowFor } from './itineraries'
 import { makePlan, savePlan, useSavedPlan } from './storage'
@@ -11,8 +13,6 @@ import {
   type Answers, type Plan, type Question,
 } from './plan'
 import s from './Planner.module.css'
-
-const STEPS = QUESTIONS.length + 1 // datele + 5 întrebări
 
 /* ------------------------------------------------------------------ */
 /* Cardul de pe Home                                                   */
@@ -30,13 +30,14 @@ export function PlannerPage() {
 export function PlannerCard() {
   const navigate = useNavigate()
   const saved = useSavedPlan()
+  const visit = useVisit()
   const [open, setOpen] = useState(false)
   return (
     <section className={s.cardWrap}>
-      <button className={s.card} onClick={() => activeDemo ? navigate('/plan') : setOpen(true)} aria-haspopup="dialog">
+      <button className={s.card} onClick={() => activeDemo || visit ? navigate('/plan') : setOpen(true)} aria-haspopup="dialog">
         <div className={s.cardTop}>
           <span className={s.badge}>Planificator</span>
-          <span className={s.cardTime}>{saved?.variant ?? (saved ? 'Planul tău e gata' : '6 întrebări · 1 minut')}</span>
+          <span className={s.cardTime}>{saved?.variant ?? (saved ? 'Planul tău e gata' : visit ? plannerSteps(visit).length + ' întrebări' : '6 întrebări · 1 minut')}</span>
         </div>
         <h2 className={s.cardTitle}>
           {saved ? <>Ziua ta la NIBIRU,<br />{visitDates(saved.answers)}</> : <>Îți facem ziua<br />la NIBIRU.</>}
@@ -47,7 +48,13 @@ export function PlannerCard() {
           ))}
         </div>
         <p className={s.cardText}>
-          {activeDemo
+          {visit
+            ? saved
+              ? groupLabel(saved.answers) + ' · ' + LABEL('time', saved.answers) + ' · Vezi opririle disponibile acum.'
+              : visit.from
+                ? 'Completează doar intervalul și bugetul. Am preluat deja perioada și grupul tău.'
+                : 'Alege perioada, intervalul și bugetul. Am preluat deja grupul și preferințele.'
+            : activeDemo
             ? saved
               ? activeDemo.name + ' · ' + LABEL('time', saved.answers) + ' · Vezi opririle disponibile acum.'
               : 'Alege orele, bugetul și activitățile sau completează cu preferințele lui ' + activeDemo.name + '.'
@@ -70,9 +77,20 @@ export function PlannerCard() {
 /* ------------------------------------------------------------------ */
 
 function PlannerSheet({ onClose }: { onClose: () => void }) {
+  const visit = useVisit()
+  return <PlannerForm key={visit ? visitKey(visit) : 'default'} onClose={onClose} />
+}
+
+function PlannerForm({ onClose }: { onClose: () => void }) {
   const saved = useSavedPlan()
-  const [answers, setAnswers] = useState<Answers>(saved?.answers ?? EMPTY)
-  const [step, setStep] = useState(0)
+  const visit = useVisit()
+  const person = visit ? visitPerson(visit) : activeDemo
+  const steps = plannerSteps(visit)
+  const [answers, setAnswers] = useState<Answers>(() => saved?.answers ?? (visit ? prefill(visit) : EMPTY))
+  const [step, setStep] = useState(steps[0])
+  const [editing, setEditing] = useState(false)
+  const index = steps.indexOf(step)
+  const last = index === steps.length - 1
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
   const [phase, setPhase] = useState<'ask' | 'review' | 'build' | 'plan'>(saved ? 'plan' : 'ask')
   const [closing, setClosing] = useState(false)
@@ -98,7 +116,7 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
   }, [])
 
   const q = step > 0 ? QUESTIONS[step - 1] : null
-  const invalid = activeDemo && q && answers[q.id].includes('d') && (
+  const invalid = person && q && answers[q.id].includes('d') && (
     q.id === 'time' && !windowFor(answers) ? 'Scrie intervalul ca în exemplul 16:30 – 23:00.' :
     q.id === 'budget' && budgetFor(answers) === null ? 'Scrie o sumă în lei, de exemplu 350.' : ''
   )
@@ -118,7 +136,8 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
       setPhase('plan')
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : 2300)
   }
-  const edit = (index = 0) => {
+  const edit = (index = 0, single = false) => {
+    setEditing(single)
     setDir('back')
     setStep(index)
     setPhase('ask')
@@ -148,12 +167,15 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
 
         {phase === 'ask' && (
           <>
-            <div className={s.progress} aria-label={`Pasul ${step + 1} din ${STEPS}`}>
-              {Array.from({ length: STEPS }, (_, i) => <i key={i} className={i <= step ? s.on : ''} />)}
-            </div>
+            {!editing && <div className={s.progress} aria-label={`Pasul ${index + 1} din ${steps.length}`}>
+              {steps.map((id, i) => <i key={id} className={i <= index ? s.on : ''} />)}
+            </div>}
             <div className={s.body} key={step}>
               <div className={`${s.step} ${dir === 'fwd' ? s.fwd : s.back}`}>
-                <p className={s.num}>{String(step + 1).padStart(2, '0')} / {String(STEPS).padStart(2, '0')}</p>
+                <p className={s.num}>{editing ? 'Modifică răspunsul' : `0${index + 1} / 0${steps.length}`}</p>
+                {visit && !editing && <p className={s.help}>
+                  {groupLabel(answers)}{answers.from && answers.to && ' · ' + visitDates(answers) + ' 2027'}
+                </p>}
                 {q ? (
                   <QuestionStep q={q} answers={answers} setAnswers={setAnswers} />
                 ) : (
@@ -172,9 +194,9 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
               </div>
             </div>
             <footer className={s.foot}>
-              {step > 0 ? <button className={s.backBtn} onClick={() => go(step - 1)}><IcChevronLeft size={20} />Înapoi</button> : <span />}
-              <button className={s.next} disabled={!ready || !!invalid} onClick={() => (step < STEPS - 1 ? go(step + 1) : finish())}>
-                {step < STEPS - 1 ? 'Continuă' : 'Construiește planul'}
+              {!editing && index > 0 ? <button className={s.backBtn} onClick={() => go(steps[index - 1])}><IcChevronLeft size={20} />Înapoi</button> : <span />}
+              <button className={s.next} disabled={!ready || !!invalid} onClick={() => editing ? setPhase('review') : last ? finish() : go(steps[index + 1])}>
+                {editing ? 'Confirmă' : last ? 'Construiește planul' : 'Continuă'}
                 <IcArrowRight size={18} strokeWidth={2.4} />
               </button>
             </footer>
@@ -189,10 +211,10 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
               <div className={s.review}>
                 {[
                   visitDates(answers) + ' 2027', LABEL('time', answers), LABEL('budget', answers),
-                  LABEL('company', answers), 'Evită ' + answers.avoid.map(id => ({
-                    a: 'cozile', b: 'drumurile inutile', c: 'programul încărcat',
+                  groupLabel(answers) ?? LABEL('company', answers), 'Evită ' + answers.avoid.map(id => ({
+                    a: 'cozile', b: 'drumurile inutile', c: 'programul încărcat', d: answers.other.avoid,
                   }[id])).join(' și '), LABEL('wish', answers),
-                ].map((text, i) => <button key={i} onClick={() => edit(i)}>{text}<IcChevronRight size={18}/></button>)}
+                ].map((text, i) => <button key={i} onClick={() => edit(i, true)}>{text}<IcChevronRight size={18}/></button>)}
               </div>
             </section>
             <footer className={s.foot}>
@@ -201,9 +223,9 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
           </>
         )}
         {phase === 'build' && <Building />}
-        {phase === 'plan' && saved && (activeDemo
-          ? <DemoPlan person={activeDemo} saved={saved} dates={visitDates(saved.answers)}
-              time={LABEL('time', saved.answers)} onDone={close} onEdit={() => edit()} onRestart={restart} />
+        {phase === 'plan' && saved && (person
+          ? <DemoPlan person={person} saved={saved} dates={visitDates(saved.answers)}
+              time={LABEL('time', saved.answers)} onDone={close} onEdit={() => visit ? setPhase('review') : edit()} onRestart={restart} />
           : <PlanView plan={saved.plan} answers={saved.answers} onDone={close} onRestart={restart} />)}
       </div>
     </div>,
@@ -287,8 +309,15 @@ function DateRange({ answers, setAnswers }: { answers: Answers; setAnswers: (a: 
 /* ---------------- Pașii 2–6: variantele ---------------- */
 
 function QuestionStep({ q, answers, setAnswers }: { q: Question; answers: Answers; setAnswers: (a: Answers) => void }) {
-  const picked = answers[q.id]
+  const group = q.id === 'company' && answers.group
+  const options = group ? Object.entries(GROUPS).map(([id, label]) => ({ id, label })) : q.options
+  const picked = group ? [group] : answers[q.id]
   const toggle = (id: string) => {
+    if (group) {
+      const next = id as Group
+      setAnswers(withGroup(answers, next, group === next ? answers.size : defaultSize[next]))
+      return
+    }
     const next = q.multi ? (picked.includes(id) ? picked.filter(x => x !== id) : [...picked, id]) : [id]
     setAnswers({ ...answers, [q.id]: next, ...(q.id === 'company' && !picked.includes(id) && { size: undefined }) })
   }
@@ -296,9 +325,9 @@ function QuestionStep({ q, answers, setAnswers }: { q: Question; answers: Answer
     <>
       <h2 className={s.q}>{q.title}</h2>
       {q.multi && <p className={s.multi}>Poți alege mai multe variante.</p>}
-      {q.id === 'budget' && activeDemo && <p className={s.help}>Alege bugetul total pentru tot grupul.</p>}
+      {q.id === 'budget' && (activeDemo || (answers.size ?? 0) > 1) && <p className={s.help}>Alege bugetul total pentru tot grupul.</p>}
       <div className={s.options} role={q.multi ? 'group' : 'radiogroup'}>
-        {q.options.map((o, i) => {
+        {options.map((o, i) => {
           const on = picked.includes(o.id)
           return (
             <div key={o.id} className={`${s.opt} ${on ? s.optOn : ''}`} style={{ '--i': i } as CSSProperties}>
@@ -320,10 +349,10 @@ function QuestionStep({ q, answers, setAnswers }: { q: Question; answers: Answer
           )
         })}
       </div>
-      {activeDemo && q.id === 'company' && picked.length > 0 && !picked.includes('a') && (
+      {((activeDemo && q.id === 'company' && picked.length > 0 && !picked.includes('a')) || group === 'familie' || group === 'prieteni') && (
         <label className={s.size}>
           Persoane în grup
-          <select value={groupSize(activeDemo, answers)} onChange={e => setAnswers({ ...answers, size: Number(e.target.value) })}>
+          <select value={activeDemo ? groupSize(activeDemo, answers) : answers.size} onChange={e => setAnswers({ ...answers, size: Number(e.target.value) })}>
             {[2, 3, 4, 5, 6].map(n => <option key={n}>{n}</option>)}
           </select>
         </label>

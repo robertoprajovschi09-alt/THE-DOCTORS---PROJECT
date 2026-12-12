@@ -13,7 +13,7 @@ export type Progress = {
 }
 export type Result = Progress & { awarded: QuestId[]; message?: string }
 export type Action =
-  | { action: 'offer'; id?: Series; station?: string; size?: number; interest?: string; freeOnly?: boolean }
+  | { action: 'offer'; id?: Series; station?: string; size?: number; interest?: string; priorities?: Series[]; freeOnly?: boolean }
   | { action: 'accept' | 'release' | 'simulate' | 'leave'; offerId?: string }
   | { action: 'scan'; code: string }
   | { action: 'join'; room: string }

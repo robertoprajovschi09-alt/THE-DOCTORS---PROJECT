@@ -1,3 +1,4 @@
+import { VisitCard } from '../visit/VisitCard'
 import { useState } from 'react'
 import { IcBell as Bell, IcCart as ShoppingCart, IcUser as User, IcSearch as Search, IcZap as Zap, IcCalendar as CalendarDays, IcInfo as Info, IcMic as Mic, IcChevronDown as ChevronDown, IcChevronRight as ChevronRight, IcArrowRight as ArrowRight, IcPadel, Logo } from '../ui/icons'
 import { Button } from '../ui/Button'
@@ -59,6 +60,7 @@ export default function Home() {
           </Link>)}
         </main>
       ) : <main>
+      <VisitCard />
       <PlannerCard />
       <section className={s.section}>
         <div className={s.rowHead}>

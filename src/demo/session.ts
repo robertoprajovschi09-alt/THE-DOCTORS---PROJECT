@@ -19,9 +19,9 @@ export const activeDemo = profile ? { ...profile, answers: readAnswers(profile) 
 export const scopedKey = (base: string) => activeDemo ? base + '.' + activeDemo.id : base
 
 // A fresh document also discards pending fetches, photos and component state for the old visitor.
-export function switchProfile(person: DemoPerson | null) {
+export function switchProfile(person: DemoPerson | null, to: '/profile' | '/start' = '/profile') {
   if (person) sessionStorage.setItem(key, person.id)
   else sessionStorage.removeItem(key)
-  window.history.replaceState(null, '', '#/profile')
+  window.history.replaceState(null, '', '#' + to)
   window.location.reload()
 }

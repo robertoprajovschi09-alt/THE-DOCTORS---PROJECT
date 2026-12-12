@@ -9,6 +9,7 @@ import { Calendar, Faq, Places } from './sections/Explore'
 import { BottomNav } from './shell/BottomNav'
 import Tickets from './tickets/Tickets'
 
+const Welcome = lazy(() => import('./visit/Welcome'))
 const PlacesMap = lazy(() => import('./map/PlacesMap'))
 const Adventures = lazy(() => import('./adventures/Adventures'))
 const Operator = lazy(() => import('./operator/Operator'))
@@ -22,6 +23,9 @@ export default function App() {
   const catalog = useHomeData()
   useLayoutEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
+  if (pathname === '/start' || pathname === '/start/') {
+    return <Suspense fallback={<p role="status">Se deschide vizita…</p>}><Welcome /></Suspense>
+  }
   if (/^\/misiune(?:\/[^/]+)?\/?$/.test(pathname)) {
     return <Suspense fallback={<p role="status">Se deschide misiunea…</p>}>
       <Routes><Route path="/misiune/:code?" element={<Quest />} /></Routes>

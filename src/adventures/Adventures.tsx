@@ -1,7 +1,8 @@
+import { getVisit, useVisit, visitPerson } from '../visit/profile'
 import { Milestone } from './Milestone'
 import { activeDemo, scopedKey } from '../demo/session'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Clock3, Footprints, Ticket, Store, Users, ArrowLeft, ArrowUpRight, MapPin, Map as MapIcon, ChevronRight } from 'lucide-react'
 import { IcArrowRight, IcCheck, IcPin, IcScan } from '../ui/icons'
 import { sendAction, usePassport } from '../passport/progress'
@@ -23,8 +24,9 @@ const done = (p: Progress, id: Series) => p.stamps.some(stamp => stamp.id === id
 const stepsFor = (p: Progress, id: Series) => p.steps.filter(step => step.id === id)
 const entrance = scopedKey('nibiru.adventures.view')
 const inFestival = () => {
-  try { return JSON.parse(localStorage.getItem(entrance) || '{}').inNibiru ?? !!activeDemo }
-  catch { return false }
+  const visit = getVisit()
+  try { return JSON.parse(localStorage.getItem(entrance) || '{}').inNibiru ?? (!!activeDemo || visit?.when === 'acum') }
+  catch { return visit?.when === 'acum' || !!activeDemo }
 }
 const top = () => window.scrollTo(0, 0)
 type Preferences = { interest: string; size: number; freeOnly: boolean }
@@ -37,6 +39,8 @@ type Commands = {
 }
 
 export default function Adventures() {
+  const visit = useVisit()
+  const person = activeDemo ?? (visit && visitPerson(visit))
   const { code, room } = useParams()
   const [query] = useSearchParams()
   const linked = room || code ? undefined : questById(query.get('quest'))
@@ -51,10 +55,10 @@ export default function Adventures() {
   const selected = linked?.id ?? selection
   const [pending, setPending] = useState('')
   const [notice, setNotice] = useState<{ text: string; bad?: boolean; key?: string }>()
-  const [prefs, setPrefs] = useState<Preferences>({ interest: activeDemo ? 'profile' : '', size: activeDemo?.size ?? 1, freeOnly: false })
+  const [prefs, setPrefs] = useState<Preferences>({ interest: person ? 'profile' : '', size: person?.size ?? 1, freeOnly: false })
   const [action, setAction] = useState<Action['action']>()
   const sending = useRef(false)
-  const inside = !!(room || code || entered)
+  const inside = !!(room || code || entered || (visit && (linked || progress?.offer)))
   const expires = progress?.offer?.expires
 
   function enter(value: boolean) {
@@ -94,7 +98,8 @@ export default function Adventures() {
     setAction(a.action)
     setNotice(undefined)
     try {
-      const result = await sendAction(a)
+      const result = await sendAction(a.action === 'offer' && a.interest === 'profile' && visit
+        ? { ...a, priorities: visitPerson(visit).quests } : a)
       apply(result)
       const changes = result.steps.filter(step => !progress.steps.some(old => old.id === step.id && old.step === step.step))
       const queue: Win[] = []
@@ -325,6 +330,8 @@ function Stamps({ progress }: { progress: Progress }) {
 function Discovery({ progress, prefs, run, busy, searching, setPrefs }: Commands & {
   progress: Progress; searching: boolean; setPrefs: (p: Preferences) => void
 }) {
+  const visit = useVisit()
+  const person = activeDemo ?? (visit && visitPerson(visit))
   if (QUESTS.every(q => done(progress, q.id))) return (
     <section className={s.allDone}>
       <strong>Ai terminat toate cele 5 misiuni!</strong>
@@ -335,7 +342,7 @@ function Discovery({ progress, prefs, run, busy, searching, setPrefs }: Commands
   return (
     <section className={s.console}>
       <div className={s.consoleHead}>
-        <span>{activeDemo ? 'Radar · ' + activeDemo.name : 'Radar NIBIRU'}</span>
+        <span>{person ? 'Radar · ' + person.name : 'Radar NIBIRU'}</span>
         <span className={s.unavailable}>⊘ indisponibil pentru tine</span>
       </div>
       <span className={s.legend}>
@@ -352,7 +359,7 @@ function Discovery({ progress, prefs, run, busy, searching, setPrefs }: Commands
         <div className={s.filters}>
           <label>Ce preferi?
             <select value={prefs.interest} onChange={e => setPrefs({ ...prefs, interest: e.target.value })}>
-              {activeDemo && <option value="profile">Pentru {activeDemo.name}</option>}
+              {person && <option value="profile">{activeDemo ? `Pentru ${person.name}` : `Vizita mea · ${person.name}`}</option>}
               <option value="">Orice activitate</option>
               {QUESTS.filter(q => q.id !== 'worlds').map(q => <option key={q.id} value={q.id}>{q.tag}</option>)}
               <option value="family">În familie</option>
@@ -373,13 +380,15 @@ function Discovery({ progress, prefs, run, busy, searching, setPrefs }: Commands
 }
 
 function Catalog({ progress, show, busy }: Pick<Commands,'show' | 'busy'> & { progress: Progress }) {
-  const preferred = activeDemo?.quests ?? []
+  const visit = useVisit()
+  const person = activeDemo ?? (visit && visitPerson(visit))
+  const preferred = person?.quests ?? []
   const rank = (q: Quest) => (done(progress,q.id) ? 10 : 0) + (preferred.includes(q.id) ? preferred.indexOf(q.id) : 3)
-  const ordered = activeDemo ? [...QUESTS].sort((a,b) => rank(a) - rank(b)) : QUESTS
+  const ordered = person ? [...QUESTS].sort((a,b) => rank(a) - rank(b)) : QUESTS
   return (
     <section className={s.section}>
       <div className={s.secHead}>
-        <h3>{activeDemo ? 'Pentru tine' : 'Misiunile tale'}</h3>
+        <h3>{person ? 'Pentru tine' : 'Misiunile tale'}</h3>
         <span className={s.mono}>{QUESTS.filter(q => done(progress, q.id)).length}/{QUESTS.length}</span>
         <Link className={s.mapLink} to="/map"><MapIcon size={16} />Hartă</Link>
       </div>
@@ -411,6 +420,7 @@ function availability(st: Station, progress: Progress, prefs: Preferences) {
 
 function Mission({ progress, q, spot, ...commands }: Commands & { progress: Progress; q: Quest; spot?: Station }) {
   const { busy, run, show, onCode, prefs } = commands
+  const fromNow = useLocation().state?.fromNow === true
   const p = progress
   const list = stepsFor(p, q.id)
   const n = list.length
@@ -452,7 +462,7 @@ function Mission({ progress, q, spot, ...commands }: Commands & { progress: Prog
             {!earned && preferred && !needsChoice && (
               <button className={`${s.primary} ${s.mapOffer}`} data-station={preferred.id} disabled={busy || !!status}
                 onClick={() => run({ action: 'offer', ...prefs, id: q.id, station: preferred.id })}>
-                <MapPin size={17} />{status ? `Punct pe hartă · ${status}` : 'Cere punctul ales pe hartă'}
+                <MapPin size={17} />{status ? `Punct pe hartă · ${status}` : fromNow ? 'Cere quest · ' + preferred.name : 'Cere punctul ales pe hartă'}
               </button>
             )}
             {!earned && (needsChoice
@@ -519,6 +529,7 @@ function Target({ station: st, progress, busy, run, onCode }: Commands & { stati
 }
 
 function Picker({ q, progress, prefs, run, busy, spot }: Commands & { progress: Progress; q: Quest; spot?: Station }) {
+  const fromNow = useLocation().state?.fromNow === true
   const groups = q.id === 'taste' ? [['street', 'Street Food'], ['drink', 'Băuturi fără alcool'], ['sweet', 'Desert']] : [['play', 'Alege o provocare']]
   if (spot) groups.sort(([a], [b]) => Number(b === spot.step) - Number(a === spot.step))
   const list = stepsFor(progress, q.id)
@@ -536,7 +547,7 @@ function Picker({ q, progress, prefs, run, busy, spot }: Commands & { progress: 
             <button key={st.id} data-station={st.id} className={`${s.step} ${spot === st ? s.picked : ''}`} disabled={busy || !!status}
               onClick={() => run({ action: 'offer', ...prefs, id: q.id, station: st.id })}>
               <span>
-                {spot === st && <span className={s.pickedBadge}><MapPin size={13} />Ales pe hartă</span>}
+                {spot === st && <span className={s.pickedBadge}><MapPin size={13} />{fromNow ? 'Recomandat pentru tine' : 'Ales pe hartă'}</span>}
                 {st.name}<small>{st.walk} min · {st.cost} · {status || `${zone && loadPercent(zone)}% ocupat`}</small>
               </span>
               {!status && <ChevronRight size={17} />}

@@ -1,12 +1,13 @@
 import { useEffect, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import type { DemoPerson } from '../demo/people'
-import { readAnswers } from '../demo/session'
+import { activeDemo, readAnswers } from '../demo/session'
 import { useCatalog } from '../home/catalog'
 import { usePassport } from '../passport/progress'
 import { IcCheck, IcChevronRight, IcPin } from '../ui/icons'
 import { buildAlternatives, groupSize, matchingArtists } from './itineraries'
 import { nice } from './plan'
+import { GROUPS } from '../visit/profile'
 import { savePlan, type Saved } from './storage'
 import s from './Planner.module.css'
 
@@ -25,7 +26,7 @@ export function DemoPlan({ person, saved, dates, time, onDone, onEdit, onRestart
   const { beerEvents } = useCatalog()
   const { answers } = saved
   const size = groupSize(person, answers)
-  const visitor = { ...person, answers: readAnswers(person) }
+  const visitor = activeDemo ? { ...person, answers: readAnswers(person) } : person
   const artists = matchingArtists(answers, visitor, beerEvents)
   const options = buildAlternatives(answers, visitor, progress?.zones)
   const selected = options.find(p => p.variant === saved.variant)!
@@ -39,7 +40,7 @@ export function DemoPlan({ person, saved, dates, time, onDone, onEdit, onRestart
   return (
     <div className={s.planBody}>
       <div className={s.planHero}>
-        <p className={s.num}>{person.name} · 2027</p>
+        <p className={s.num}>{answers.group ? GROUPS[answers.group] : person.name} · 2027</p>
         <h2 className={s.planTitle}>{dates}</h2>
         <div className={s.chips}>
           <span>{time}</span>
@@ -113,7 +114,7 @@ export function DemoPlan({ person, saved, dates, time, onDone, onEdit, onRestart
       <div className={s.planActions}>
         <button className={s.next} onClick={onDone}>Plan salvat <IcCheck size={18} /></button>
         <div className={s.planLinks}>
-          {!person.variant && <button onClick={onRestart}>Reia demonstrația</button>}
+          {activeDemo && !person.variant && <button onClick={onRestart}>Reia demonstrația</button>}
           <Link to="/adventures">Deschide Quests</Link>
         </div>
       </div>

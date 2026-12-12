@@ -1,3 +1,5 @@
+import { restaurantOffer } from '../visit/nowRules'
+import { useVisit, visitPerson } from '../visit/profile'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Clock3, Crown, LockKeyhole, Shirt, Sparkles, Tickets, X } from 'lucide-react'
@@ -12,9 +14,7 @@ const image = (name: string) => art['./art/' + name + '.svg']
 const golden = (progress: Progress) => progress.stamps.some(stamp => stamp.id === 'worlds')
 const pathTo = (id: string) => '/shop?item=' + id
 const gifts = ITEMS.filter(item => !item.cost)
-const { featured, others } = offersFor(activeDemo)
-const weekly = [...featured, ...others.filter(item => item.demoStock)]
-const regular = others.filter(item => !item.demoStock)
+
 
 function Illustration({ item }: { item: Item }) {
   if (item.photo != null) return <img className={s.photo} src={'/media/' + item.photo + '.webp'} alt="" />
@@ -108,9 +108,8 @@ export function PurchaseList({ progress }: { progress: Progress }) {
   </section>
 }
 
-function Offer({ item, progress, open }: { item: Item; progress: Progress; open: () => void }) {
+function Offer({ item, progress, open, recommended }: { item: Item; progress: Progress; open: () => void; recommended: boolean }) {
   const owned = progress.purchases.find(p => p.id === item.id)
-  const recommended = featured.includes(item)
   const tag = recommended ? 'Pentru tine' : item.tag
   return <button className={s.card + (!item.cost ? ' ' + s.special : '')} onClick={open} aria-haspopup="dialog">
     <span className={s.art + ' ' + s[item.tone]}>
@@ -217,6 +216,8 @@ function Product({ item, progress, apply, close }: {
 }
 
 export default function Shop() {
+  const visit = useVisit()
+  const person = activeDemo ?? (visit && visitPerson(visit))
   const { progress, error, refresh, apply } = usePassport()
   const [params, setParams] = useSearchParams()
   const selected = itemFor(params.get('item') ?? '')
@@ -225,7 +226,12 @@ export default function Shop() {
       : <p role="status">Se verifică soldul…</p>}
   </main>
 
-  const card = (item: Item) => <Offer key={item.id} item={item} progress={progress}
+  const { featured, others } = offersFor(person && {
+    kind: person.kind, restaurant: restaurantOffer(person, progress)?.brand ?? '',
+  })
+  const weekly = [...featured, ...others.filter(item => item.demoStock)]
+  const regular = others.filter(item => !item.demoStock)
+  const card = (item: Item) => <Offer key={item.id} item={item} progress={progress} recommended={featured.includes(item)}
     open={() => setParams({ item: item.id }, { replace: true, preventScrollReset: true })}/>
   const ticket = golden(progress)
   return <main className={s.page}>

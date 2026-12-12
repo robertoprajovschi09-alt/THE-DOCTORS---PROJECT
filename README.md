@@ -11,6 +11,13 @@ Prototip independent pentru Hackstage 2026, în React și TypeScript pe Cloudfla
 3. În **Profil → Pașaportul meu**, apăsați **Deschide pașaportul**. Pe pagina 5 apar toate ștampilele obținute. Preferințele din carnet se păstrează în acest browser, separat pe profil. Soldul și ștampilele se păstrează în Cloudflare D1.
 4. Numele de test, emailul, tema și limba meniului se păstrează în browser. **Deconectează-te** resetează profilul local și biletele. Pașaportul folosește un vizitator fictiv separat. Unele opțiuni din profil sunt doar ilustrative.
 
+## Vizita mea și NIBIRU NOW
+
+1. Pe un pașaport nou deschideți [Personalizează vizita](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/start). Alegeți **Prieteni → Gastronomie → Continuă → Sunt deja aici**. Păstrați grupul de 3 persoane. Data simulată pentru plan este 19 iulie 2027.
+2. Pe **Acasă**, verificați **NIBIRU NOW → Taste the World**. În condițiile inițiale, prima oprire este LUNO. **Fă-mi planul** mai cere doar intervalul orar și bugetul. Dacă data a rămas nehotărâtă, o puteți alege aici.
+3. Pentru a testa aglomerația, intrați în sesiunea operatorului prin QR din **Quests**, apoi reveniți pe **Acasă**. Pe laptop, selectați **LUNO → 100% → Aplică**. Recomandarea se actualizează la următoarea verificare, la circa 6 secunde. Pe pașaportul nou, **MAREA · Limonadă** apare în locul primei opriri și se schimbă și oferta din Weekly Shop. Atingeți **Taste the World** pentru detalii. Apăsați apoi pe opțiunea **Recomandat pentru tine** pentru a rezerva temporar locuri pentru toți trei.
+4. Folosiți **Profil → Vizita mea** pentru a schimba răspunsurile sau a renunța la personalizare. **Mai târziu** permite accesul direct la aplicație. Răspunsurile rămân în browser. Cererea unei misiuni folosește dimensiunea grupului și, pentru radarul personalizat, prioritățile de quest. Aplicația nu cere GPS și nu acordă XP pentru completarea răspunsurilor.
+
 ## Trei vizitatori la aceeași ediție
 
 Deschideți [Profiluri demo](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/demo) sau alegeți **Profil → Profiluri demo**. Selectați profilul înainte de a intra în sesiunea operatorului. Pentru a păstra profilul la scanare, folosiți scannerul din Quests în aceeași filă.

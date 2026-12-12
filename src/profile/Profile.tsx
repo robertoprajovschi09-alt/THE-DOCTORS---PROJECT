@@ -1,3 +1,4 @@
+import { VisitLink } from '../visit/VisitCard'
 import { activeDemo } from '../demo/session'
 import { DemoSummary, ProfileLink } from '../demo/Profiles'
 import { useState, type ComponentType, type ReactNode } from 'react'
@@ -99,6 +100,7 @@ export default function Profile() {
         )}
       </div>
 
+      <VisitLink />
       <ProfileLink />
       <div className={s.notice}>
         {tickets.length > 0 ? (

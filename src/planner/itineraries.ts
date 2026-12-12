@@ -1,4 +1,4 @@
-import { byStation, ZONES, type Station } from '../adventures/quests.ts'
+import { byStation, STATIONS, ZONES, type Station } from '../adventures/quests.ts'
 import { band, baselineFree } from '../adventures/traffic.ts'
 import type { DemoPerson } from '../demo/people.ts'
 import { beerEvents } from '../home/homeData.ts'
@@ -113,13 +113,15 @@ export function buildAlternatives(a: Answers, person: DemoPerson, zones: Zone[] 
   const limit = budgetFor(a)
   const window = windowFor(a)
   const flexible = a.avoid.includes('c') || a.wish.includes('c')
-  const family = person.kind === 'familie' || (a.company[0] === 'b' && person.kind !== 'cuplu')
-  const profile = family ? 'familie' : a.wish[0] === 'b' ? 'singur' : person.kind
+  const family = a.group ? a.group === 'familie' : person.kind === 'familie' || (a.company[0] === 'b' && person.kind !== 'cuplu')
+  const relaxed = a.group ? a.group === 'cuplu' || a.wish[0] === 'c' || person.quests[0] === 'summer' : person.kind === 'cuplu'
+  const profile = family ? 'familie' : relaxed && a.wish[0] !== 'b' ? 'cuplu' : 'singur'
   const pause = flexible ? 25 : 15
   const preferences = new Set([
     ...person.answers.mancare.map(v => foodChoices[v]),
     ...person.answers.atractii.map(v => gameChoices[v]),
   ])
+  const firstMeal = a.group && STATIONS.find(st => st.quest === 'taste' && st.zone === person.restaurant.toLowerCase())
   const byZone = new Map(zones.map(z => [z.id, z]))
   return VARIANTS.map(variant => {
     const stops: Visit[] = []
@@ -128,8 +130,9 @@ export function buildAlternatives(a: Answers, person: DemoPerson, zones: Zone[] 
     const slots = flexible && profile !== 'cuplu' ? chosen.slice(0, -1) : chosen
     let time = window?.start ?? 0
     let total = 0
-    for (const choices of slots) {
+    for (const [index, choices] of slots.entries()) {
       const candidates = [...choices].sort((a, b) => Number(preferences.has(b)) - Number(preferences.has(a)))
+      if (index === 0 && firstMeal) candidates.unshift(firstMeal.id)
       for (const id of candidates) {
         const point = byStation(id)
         if (!point || !window || stops.some(stop => stop.pin === point.zone)) continue
@@ -157,12 +160,16 @@ export function buildAlternatives(a: Answers, person: DemoPerson, zones: Zone[] 
   })
 }
 
-export function matchingArtists(a: Answers, person: DemoPerson, events = beerEvents) {
+export function eventsDuring(a: Pick<Answers, 'from' | 'to'>, events = beerEvents) {
   return events.filter(event => {
-    if (!person.answers.artisti.includes(event.artist) || !a.from || !a.to) return false
+    if (!a.from || !a.to) return false
     const prefix = event.date.match(/[a-z]{3}/i)?.[0].toLowerCase()
     const month = MONTHS.findIndex(m => m.slice(0, 3) === prefix)
     const day = iso(2027, month, parseInt(event.date, 10))
     return month >= 0 && day >= a.from && day <= a.to
   })
+}
+
+export function matchingArtists(a: Answers, person: DemoPerson, events = beerEvents) {
+  return eventsDuring(a, events).filter(event => person.answers.artisti.includes(event.artist))
 }

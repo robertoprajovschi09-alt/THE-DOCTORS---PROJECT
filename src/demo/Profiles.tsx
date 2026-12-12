@@ -10,12 +10,19 @@ import s from './Profiles.module.css'
 
 const group = { familie: '2 adulți și 2 copii', singur: 'Individual', cuplu: 'Cuplu' }
 
-function Planet({ kind }: Pick<DemoPerson, 'kind'>) {
+export function Planet({ kind }: { kind: DemoPerson['kind'] | 'prieteni' }) {
   return <svg className={s.planet} viewBox="0 0 124 120" aria-hidden="true" fill="none" stroke="#111" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
     <g transform="rotate(-13 62 60)">
       <circle cx="64" cy="65" r="42" stroke="none" fill="#111" />
       <circle cx="62" cy="59" r="42" fill="#fffdf2" />
-      {kind === 'familie' ? <>
+      {kind === 'prieteni' ? <>
+        <path d="M25 42h74l-2 4H94C94 70 66 66 65 47h-5C59 68 31 68 30 46h-5Z" fill="#111" />
+        <path stroke="#fff" d="m43 49-4 5m41-5-4 5" />
+        <path d="M51 71q12 11 22 0" />
+        <circle cx="92" cy="85" r="15" fill="var(--yellow)" />
+        <circle cx="25" cy="83" r="15" fill="var(--blue)" />
+        {[25,92].map(x => <path key={x} transform={'translate('+x+' 83)'} d="M-5 -3v3m10-3v3m-9 5q4 4 8 0" />)}
+      </> : kind === 'familie' ? <>
         <path d="M22 51C-25 64 37 81 94 68Q134 58 102 51" strokeWidth="5"/>
         <ellipse cx="46" cy="46" rx="4" ry="7" fill="#111" />
         <ellipse cx="70" cy="46" rx="4" ry="7" fill="#111" />

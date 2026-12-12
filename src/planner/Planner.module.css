@@ -102,7 +102,7 @@
 .sheetKicker { color: var(--blue); font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; }
 .x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
 
-.progress { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 8px 20px 0; }
+.progress { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; padding: 8px 20px 0; }
 .progress i { height: 4px; border-radius: 2px; background: var(--line); transition: background 0.3s; }
 .progress i.on { background: var(--blue); }
 
