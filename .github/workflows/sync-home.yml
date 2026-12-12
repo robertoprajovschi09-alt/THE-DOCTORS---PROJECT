@@ -1,0 +1,102 @@
+name: Sincronizare frontend
+on:
+  push:
+    branches: [ui/home]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-home
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.event.deleted != true && (github.ref == 'refs/heads/ui/home' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      snapshot: ${{ steps.plan.outputs.snapshot }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        name: Combină versiunile fără a modifica ramurile
+        shell: bash
+        run: &plan |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          merge() {
+            local left=$1 right=$2 tree
+            if git merge-base --is-ancestor "$right" "$left"; then echo "$left"; return; fi
+            if git merge-base --is-ancestor "$left" "$right"; then echo "$right"; return; fi
+            if ! tree=$(git merge-tree --write-tree "$left" "$right"); then
+              echo "::error::Conflict Git pe $3. Am păstrat ambele ramuri." >&2
+              printf '%s\n' "$tree" >&2
+              return 1
+            fi
+            git commit-tree "$tree" -p "$left" -p "$right" -m "Sync ui/home into $3"
+          }
+          home=$(git rev-parse refs/remotes/origin/ui/home)
+          main=$(git rev-parse refs/remotes/origin/main)
+          nav=$(git rev-parse refs/remotes/origin/ui/navigation)
+          production=$(merge "$main" "$home" main)
+          preview=$(merge "$nav" "$production" ui/navigation)
+          a=$(git rev-parse "$production^{tree}")
+          b=$(git rev-parse "$preview^{tree}")
+          echo "snapshot=$home:$main:$nav:$a:$b" >> "$GITHUB_OUTPUT"
+          echo "production=$production" >> "$GITHUB_OUTPUT"
+          if [[ "$a" != "$b" ]]; then echo "extra=$preview" >> "$GITHUB_OUTPUT"; fi
+          echo "preview=$preview" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Teste, lint și compilare pe versiunile combinate
+        shell: bash
+        env:
+          PRODUCTION: ${{ steps.plan.outputs.production }}
+          EXTRA: ${{ steps.plan.outputs.extra }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          for sha in "$PRODUCTION" "$EXTRA"; do
+            if [[ -z "$sha" ]]; then continue; fi
+            git worktree add --detach "$RUNNER_TEMP/$sha" "$sha"
+            (cd "$RUNNER_TEMP/$sha" && npm ci --no-fund --no-audit && npm test && npm run lint && npm run build) || exit 1
+          done
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - id: plan
+        name: Reface combinația pe un runner separat
+        shell: bash
+        run: *plan
+      - name: Actualizează împreună main și ui/navigation
+        shell: bash
+        env:
+          TESTED: ${{ needs.verify.outputs.snapshot }}
+          CURRENT: ${{ steps.plan.outputs.snapshot }}
+          PRODUCTION: ${{ steps.plan.outputs.production }}
+          PREVIEW: ${{ steps.plan.outputs.preview }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$TESTED" || "$TESTED" != "$CURRENT" ]]; then
+            echo "::error::Ramurile s-au schimbat în timpul testelor. Verifică ultima rulare sau reia sincronizarea."
+            exit 1
+          fi
+          git push --atomic origin "$PRODUCTION:refs/heads/main" "$PREVIEW:refs/heads/ui/navigation"
