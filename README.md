@@ -2,36 +2,35 @@
 
 Prototip pentru Hackstage 2026. Prima versiune afișează un bilet de test pe mobil. Mesajul „Conexiune activă” apare doar după ce aplicația primește un răspuns valid de la Worker. Butonul repetă cererea. Nu există încă date persistente, conturi sau plăți.
 
-## Pornire pe fiecare laptop
+## Lucrăm din browser
 
-Instalați [Node.js 24 LTS](https://nodejs.org/) și [Git](https://git-scm.com/downloads). Folosiți contul GitHub care are acces la proiect.
+Fiecare se conectează la propriul cont GitHub și deschide linkul din dreptul numelui. Verificați numele ramurii în stânga jos înainte să editați.
 
-```sh
-git clone https://github.com/robertoprajovschi09-alt/THE-DOCTORS---PROJECT.git
-cd THE-DOCTORS---PROJECT
-```
+| Cine | Editor GitHub în browser | Ce editează | Test în browser |
+| --- | --- | --- | --- |
+| Roberto | [ui/navigation](https://github.dev/robertoprajovschi09-alt/THE-DOCTORS---PROJECT/tree/ui/navigation) | Bara de jos și rutele în [src/App.tsx](src/App.tsx), stilurile comune și API-ul din [worker/index.ts](worker/index.ts) | [Codespaces pentru Roberto](https://codespaces.new/robertoprajovschi09-alt/THE-DOCTORS---PROJECT/tree/ui/navigation) |
+| Andrei | [ui/home](https://github.dev/robertoprajovschi09-alt/THE-DOCTORS---PROJECT/tree/ui/home) | [Home.tsx](src/home/Home.tsx), [Home.module.css](src/home/Home.module.css) și culorile și fonturile din [tokens.css](src/ui/tokens.css) | [Codespaces pentru Andrei](https://codespaces.new/robertoprajovschi09-alt/THE-DOCTORS---PROJECT/tree/ui/home) |
 
-Alegeți **o singură ramură** din tabel. Comanda se rulează în folderul proiectului.
+### Editare în GitHub
 
-| Cine | Comandă | Prima sarcină |
-| --- | --- | --- |
-| Andrei | `git switch ui/home` | Reconstruiește Home din capturile aplicației în `src/home/Home.tsx` și `src/home/Home.module.css`. Definește culorile și fonturile în `src/ui/tokens.css`. |
-| Roberto | `git switch ui/navigation` | Adaugă bara de jos și rutele în `src/App.tsx`. Gestionează stilurile comune, API-ul în `worker/index.ts` și configurarea Cloudflare. |
+1. În GitHub.com puteți selecta ramura, deschide fișierul și apăsa pe creion. Salvați prin **Commit changes** pe ramura proprie.
+2. Pentru mai multe fișiere folosiți editorul din tabel sau apăsați tasta `.` pe pagina ramurii. În **Source Control**, apăsați **+** lângă fișierele dorite, scrieți un mesaj și alegeți **Commit & Push**. Până la commit, modificările din github.dev rămân în browser.
+3. Păstrați exportul implicit al componentei Home. Roberto o afișează la `#/` prin React Router.
 
-```sh
-npm ci
-npm run dev
-```
+### Testarea unei ramuri înainte de publicare
 
-Deschideți linkul local afișat în terminal. Verificați ecranul în modul pentru telefon. Pentru a testa pe două telefoane folosiți adresa publicată de Cloudflare după integrarea în `main`.
+Editorul github.dev permite editarea codului. Pentru a vedea aplicația în timp ce lucrați, puteți folosi direct **GitHub Codespaces**. Dacă ați început în github.dev, faceți mai întâi **Commit & Push**.
 
-## Lucru în paralel
+1. Deschideți linkul Codespaces din tabel, verificați ramura și selectați **Create codespace**. Ulterior, redeschideți mediul existent din [lista de Codespaces](https://github.com/codespaces). Dacă ați modificat ramura în alt editor, sincronizați întâi schimbările.
+2. La crearea mediului, GitHub instalează pachetele și generează tipurile. La pornire se lansează serverul. În **Ports**, apăsați pe globul de lângă **5173**. Păstrați portul privat.
+3. Ar trebui să vedeți „Conexiune activă”. Dacă serverul nu pornește, verificați jurnalul cu `cat /tmp/pasaport-vite.log` în terminalul web. Îl puteți reporni cu `bash .devcontainer/start.sh`.
+4. Înainte de integrare, verificați prin `npm test`, `npm run lint` și `npm run build`. Faceți commit și trimiteți modificările prin **Sync Changes** sau **Push**. Opriți mediul când terminați pentru a economisi orele incluse în cont.
 
-1. Păstrați exportul implicit al componentei Home. Roberto o afișează la `#/` prin React Router.
-2. Verificați modificările cu `git status`. Adăugați doar fișierele la care ați lucrat.
-3. Rulați `npm test`, `npm run lint` și `npm run build` înainte de a trimite codul.
-4. Faceți commit și `git push` pe ramura proprie. Deschideți un [pull request](https://github.com/robertoprajovschi09-alt/THE-DOCTORS---PROJECT/compare) către `main`. Verificați împreună schimbările înainte de integrare.
-5. După conectarea cu Workers Builds, fiecare actualizare a ramurii `main` declanșează publicarea pe Cloudflare. Codul din GitHub e privat, dar linkul demonstrației este public. Țineți capturile private, codurile QR reale, cheile și datele personale în afara aplicației și a istoricului Git.
+### Publicarea pe Cloudflare
+
+Deschideți un pull request din [ui/navigation](https://github.com/robertoprajovschi09-alt/THE-DOCTORS---PROJECT/compare/main...ui/navigation) sau [ui/home](https://github.com/robertoprajovschi09-alt/THE-DOCTORS---PROJECT/compare/main...ui/home) către `main`. Verificați împreună schimbările înainte de integrare.
+
+Cloudflare publică actualizările din `main` la [adresa demo-ului pe telefon](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev). Proiectul de pe GitHub e privat, iar demonstrația este publică. Țineți capturile private, codurile QR reale, cheile și datele personale în afara aplicației și a istoricului Git.
 
 ## Verificarea tehnică
 
