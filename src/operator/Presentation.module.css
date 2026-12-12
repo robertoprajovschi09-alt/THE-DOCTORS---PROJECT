@@ -163,3 +163,26 @@
   .label { gap: 10px; }
   .simulation { padding: 6px 8px; font-size: 10px; }
 }
+.run {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--pink);
+  color: #111;
+  padding: 11px 16px;
+  border: 2px solid #131217;
+  border-radius: 32px;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 2px 6px #0002;
+}
+.run:hover { filter: brightness(1.05); }
+.pin { cursor: pointer; }
+.pin:focus-visible { outline: 3px solid #151127; }
+@media (max-width: 600px) {
+  .run { top: 7px; left: 7px; font-size: 11px; padding: 6px 9px; gap: 4px; }
+}

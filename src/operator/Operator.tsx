@@ -1,6 +1,6 @@
 import { QuestScreen, DemoFinishScreens } from './QuestScreen'
 import { screens } from '../adventures/venue'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { ArrowLeft, ArrowUpRight, Check, Copy, LayoutDashboard, Printer, QrCode, RefreshCw, X, Activity } from 'lucide-react'
 import { usePrefs } from '../ui/prefs'
@@ -15,6 +15,7 @@ import s from './Operator.module.css'
 import Presentation from './Presentation'
 import presentation from './Presentation.module.css'
 
+const Crowd = lazy(() => import('./crowd/Crowd'))
 const base = window.location.origin + '/#/'
 function stationPosters(en: boolean): Poster[] {
   const items: Poster[] = []
@@ -252,6 +253,8 @@ export default function Operator() {
   const showPosters = pathname.startsWith('/afise')
   const params = new URLSearchParams(search)
   const start = params.get('start')
+  const simulate = !showPosters && params.get('demo') === '10000'
+  if (simulate && start && start !== 'stage' && STATIONS.some(st => st.zone === start)) return <Crowd start={start}/>
   if(showPosters && params.get('demo')==='final')return <main className={s.page}><DemoFinishScreens/></main>
   if(showPosters && start && screens.includes(start))return <main className={s.page}><QuestScreen only={start}/></main>
   return <main className={showPosters ? s.page : s.page + ' ' + presentation.page}>
@@ -262,6 +265,6 @@ export default function Operator() {
         <NavLink to="/afise"><Printer size={17}/> Afișe QR</NavLink>
       </div>
     </nav>
-    {showPosters ? <><QuestScreen/><Posters items={stationPosters(en)} /></> : <Presentation />}
+    {showPosters ? <><QuestScreen/><Posters items={stationPosters(en)} /></> : simulate ? <Crowd start={null}/> : <Presentation />}
   </main>
 }
