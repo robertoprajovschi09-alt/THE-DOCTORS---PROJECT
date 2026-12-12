@@ -8,6 +8,7 @@ import {
   IcMoon as Moon, IcGlobe as Globe, IcQuestion as CircleHelp, IcInfo as Info, IcList as List, IcPhone as Phone, IcBug as Bug, IcLogout as LogOut,
 } from '../ui/icons'
 import { usePrefs, setPrefs, resetPrefs, useT, type StringKey } from '../ui/prefs'
+import { ProfileVouchers } from '../adventures/Rewards'
 import s from './Profile.module.css'
 
 type Row = { key: StringKey; Icon: ComponentType<{ size: number; className: string }>; to?: string; noChevron?: boolean; right?: ReactNode }
@@ -144,7 +145,7 @@ export default function Profile() {
   )
 }
 
-// Subpaginile din profil: titlu + mesaj „simulat în demo”.
+// Voucherele folosesc nivelul pașaportului. Restul subpaginilor sunt demonstrative.
 export function ProfilePage() {
   const { page } = useParams()
   const t = useT()
@@ -154,7 +155,7 @@ export function ProfilePage() {
     <main className={s.page}>
       <button className={s.back} onClick={() => navigate('/profile')}><ChevronLeft size={20} /> {t('back')}</button>
       <h1 className={s.title}>{known ? t(page as StringKey) : t('account')}</h1>
-      <p className={s.soon}>{t('soon')}</p>
+      {page === 'vouchers' ? <ProfileVouchers /> : <p className={s.soon}>{t('soon')}</p>}
     </main>
   )
 }

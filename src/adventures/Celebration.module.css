@@ -44,7 +44,7 @@
   padding: calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 24px);
   overflow-y: auto;
 }
-.content > * { animation: up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.content > * { flex-shrink: 0; animation: up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .kicker { margin: 0; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.14em; animation-delay: 0.45s; }
 .head { margin: 6px 0 0; font-size: 50px; font-weight: 900; line-height: 0.95; letter-spacing: -1.5px; animation: none; }
 .head span { display: block; animation: up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
@@ -124,4 +124,15 @@
 @media (prefers-reduced-motion: reduce) {
   .wrap *, .wrap { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
   .confetti { display: none; }
+}
+
+.passport { display: block; padding: 10px; font-weight: 800; color: #000; text-align: center; text-underline-offset: 4px; }
+@media (max-height: 740px) {
+  .content { padding: calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 12px); }
+  .head { font-size: 38px; }
+  .stamp { margin: 14px 0; width: 128px; height: 128px; }
+  .stamp strong { font-size: 21px; }
+  .stamp small { font-size: 8px; }
+  .actions { margin-top: 12px; gap: 2px; }
+  .reward { margin-top: 10px; padding-block: 10px; }
 }

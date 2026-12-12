@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router'
+import { coinsFor } from '../passport/rules'
 import { createPortal } from 'react-dom'
-import { XP_PER_LEVEL, levelOf, type Win } from './quests'
+import { XP_PER_LEVEL, levelOf, stampDate, type Win } from './quests'
 import s from './Celebration.module.css'
 
 const COLORS = ['#000', '#fff', 'var(--pink)', 'var(--yellow)', 'var(--blue)', 'var(--purple)']
@@ -27,7 +29,7 @@ function useCount(from: number, to: number, delay: number, dur = 900) {
 export function Celebration({ win, onNext }: { win: Win; onNext: () => void }) {
   const { quest: q, fromXp, toXp, levelUp, reward } = win
   const xp = useCount(0, q.xp, 900)
-  const np = useCount(0, q.np, 1050)
+  const coins = useCount(0, coinsFor(q.xp), 1050)
 
   // Bara de XP: crește până la capăt, iar la nivel nou se golește și pornește iar.
   const [bar, setBar] = useState({ w: fromXp % XP_PER_LEVEL, level: levelOf(fromXp), flash: false, instant: true })
@@ -79,12 +81,12 @@ export function Celebration({ win, onNext }: { win: Win; onNext: () => void }) {
         <div className={s.stamp}>
           <small>NIBIRU · Adventures</small>
           <strong>{q.stamp}</strong>
-          <small>12·12·2026</small>
+          <small>{stampDate(win.earnedAt)}</small>
         </div>
 
         <div className={s.stats}>
           <div><strong>+{xp}</strong><span>XP</span></div>
-          <div><strong>+{np}</strong><span>Nibiru Points</span></div>
+          <div><strong>+{coins}</strong><span>monede</span></div>
         </div>
 
         <div className={s.levelRow}>
@@ -99,11 +101,12 @@ export function Celebration({ win, onNext }: { win: Win; onNext: () => void }) {
           <div className={s.reward}>
             <small>Recompensă deblocată</small>
             <strong>{reward}</strong>
-            <span>O găsești în pașaport, la Vouchere</span>
+            <span>Disponibil în Profil → Vouchere · demo</span>
           </div>
         )}
 
         <div className={s.actions}>
+          <Link to="/pasaport" state={{ fromQuests: true }} className={s.passport}>Vezi pașaportul</Link>
           <button className={s.next} onClick={onNext}>Înapoi la Adventures</button>
         </div>
       </div>

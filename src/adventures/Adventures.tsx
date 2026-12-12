@@ -1,47 +1,81 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
 import { IcArrowRight, IcCheck, IcClose, IcExternal, IcList, IcLock, IcPin, IcQuestion, IcScan } from '../ui/icons'
+import { claimQuest, InvalidAnswer, usePassport, type Progress } from '../passport/progress'
+import { coinsFor, QUEST_XP } from '../passport/rules'
 import {
-  QUESTS, XP_PER_LEVEL, byId, complete, isRight, levelOf, nextQuest, resetProgress, setProgress, useProgress,
-  type Quest, type Win,
+  QUESTS, byId, loadView, nextQuest, stampDate, startView, victory, viewKey,
+  type Quest, type View, type Win,
 } from './quests'
 import { Celebration } from './Celebration'
+import { PassportBand, Rewards } from './Rewards'
 import s from './Adventures.module.css'
 
-const accent = (q: Quest) => ({ '--c': `var(--${q.color})` }) as CSSProperties
+const accent = (q: { color: string }) => ({ '--c': `var(--${q.color})` }) as CSSProperties
 const KIND_ICON = { qr: IcScan, text: IcQuestion, gps: IcPin, cod: IcLock, alegere: IcList }
 
 export default function Adventures() {
-  const p = useProgress()
+  const { code } = useParams()
+  const navigate = useNavigate()
+  const { progress, error, refresh, apply } = usePassport()
+  const [view, setView] = useState(loadView)
   const [travelling, setTravelling] = useState(false)
   const [win, setWin] = useState<Win | null>(null)
+  const [message, setMessage] = useState('')
+  const inside = !!code || view.inNibiru
+  const update = (patch: Partial<View>) => setView(previous => ({ ...previous, ...patch }))
 
-  function travel() {
-    setTravelling(true)
-    setTimeout(() => {
+  useEffect(() => {
+    try { localStorage.setItem(viewKey, JSON.stringify(view)) } catch { /* optional */ }
+  }, [view])
+
+  useEffect(() => {
+    if (!travelling) return
+    const timer = window.setTimeout(() => {
       setTravelling(false)
-      setProgress({ inNibiru: true })
+      setView(previous => ({ ...previous, inNibiru: true }))
       window.scrollTo(0, 0)
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 2600)
+    return () => window.clearTimeout(timer)
+  }, [travelling])
+
+  function finish(q: Quest, result: Progress & { awarded: boolean }) {
+    apply(result)
+    update({
+      inNibiru: true,
+      active: view.active === q.id ? null : view.active,
+      offer: view.offer === q.id ? null : view.offer,
+      skipped: view.skipped.filter(id => id !== q.id),
+    })
+    const stamp = result.stamps.find(item => item.id === q.id)
+    if (result.awarded && stamp) {
+      setMessage('')
+      setWin(victory(q, result.xp, stamp.earnedAt))
+    } else {
+      setMessage('Ai deja această ștampilă. Soldul a fost actualizat.')
+    }
   }
 
   return (
     <div className={s.page}>
       <header className={s.title}>
         <h1>Adventures</h1>
-        {p.inNibiru ? (
-          <span className={s.here}><i />În NIBIRU</span>
+        {inside ? (
+          <span className={s.here}><i />{code ? 'Luno Bistro' : 'În NIBIRU'}</span>
         ) : (
           <span className={s.away}><IcPin size={13} />În afara NIBIRU</span>
         )}
       </header>
-
-      {p.inNibiru ? <Hub onWin={setWin} /> : <Away travelling={travelling} onTravel={travel} />}
-
+      {!inside ? <Away travelling={travelling} onTravel={() => setTravelling(true)} />
+        : error ? <div className={s.notice} role="alert">{error}<button className={s.retry} onClick={refresh}>Reîncearcă</button></div>
+        : !progress ? <p className={s.notice} role="status">Se verifică pașaportul…</p>
+        : <Hub code={code} progress={progress} view={view} update={update} finish={finish} message={message} />}
       {win && (
         <Celebration
           win={win}
           onNext={() => {
             setWin(null)
+            if (code) navigate('/adventures', { replace: true })
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
         />
@@ -55,7 +89,7 @@ export default function Adventures() {
 /* ------------------------------------------------------------------ */
 
 function Away({ travelling, onTravel }: { travelling: boolean; onTravel: () => void }) {
-  const steps = ['Caut semnalul GPS…', 'Te mutăm pe Promenadă…', 'Ai ajuns în NIBIRU']
+  const steps = ['Pornim simularea…', 'Te mutăm pe Promenadă…', 'Ai ajuns în NIBIRU']
   const [step, setStep] = useState(0)
   useEffect(() => {
     if (!travelling) return
@@ -76,8 +110,7 @@ function Away({ travelling, onTravel }: { travelling: boolean; onTravel: () => v
         <>
           <h2 className={s.big}>Misiunile apar când ajungi în NIBIRU.</h2>
           <p className={s.lead}>
-            Adventures folosește locația ca să-ți dea quest-uri în zonele mai libere ale festivalului. Le rezolvi pe loc și
-            primești XP, Nibiru Points și ștampile în pașaport.
+            Explorează festivalul și rezolvă misiuni în zonele mai libere. Primești XP, monede și ștampile în pașaport.
           </p>
           <ol className={s.how}>
             <li><b>01</b>Ceri un quest când ești în festival</li>
@@ -88,7 +121,7 @@ function Away({ travelling, onTravel }: { travelling: boolean; onTravel: () => v
             Du-mă în NIBIRU
             <IcArrowRight size={20} strokeWidth={2.4} />
           </button>
-          <p className={s.demoNote}>Demo · locația telefonului e mutată pe Promenada Nibiru</p>
+          <p className={s.demoNote}>Demo · intrarea în festival și locația sunt simulate.</p>
         </>
       )}
     </section>
@@ -141,94 +174,89 @@ function Radar({ mode, target }: { mode: 'away' | 'travel' | 'idle' | 'search' |
 /* 2. Hub-ul Adventures                                                */
 /* ------------------------------------------------------------------ */
 
-function Hub({ onWin }: { onWin: (w: Win) => void }) {
-  const p = useProgress()
-  const offer = byId(p.offer)
-  const active = byId(p.active)
+type Finish = (quest: Quest, result: Progress & { awarded: boolean }) => void
+function Hub({ code, progress, view, update, finish, message }: {
+  code?: string
+  progress: Progress
+  view: View
+  update: (patch: Partial<View>) => void
+  finish: Finish
+  message: string
+}) {
+  const done = progress.stamps.map(item => item.id)
+  const available = (id: string | null) => QUESTS.find(q => q.id === id && !done.includes(q.id))
+  const offer = available(view.offer)
+  const active = available(view.active)
   const [searching, setSearching] = useState(false)
-  const allDone = p.done.length === QUESTS.length
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const next = nextQuest({ done, skipped: view.skipped })
 
   function ask() {
-    const q = nextQuest(p)
-    if (!q) return
+    if (!next) return
     setSearching(true)
-    setTimeout(() => {
+    timer.current = window.setTimeout(() => {
       setSearching(false)
-      setProgress({ offer: q.id })
+      update({ offer: next.id })
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : 1700)
   }
   const refuse = (q: Quest) => {
-    const skipped = [...p.skipped.filter(id => id !== q.id), q.id]
-    const next = nextQuest({ ...p, skipped, offer: null })
-    setProgress({ skipped, offer: next && next.id !== q.id ? next.id : null })
+    const skipped = [...view.skipped.filter(id => id !== q.id), q.id]
+    const other = nextQuest({ done, skipped })
+    update({ skipped, offer: other && other.id !== q.id ? other.id : null })
   }
 
-  const mode = searching ? 'search' : offer ? 'found' : 'idle'
+  if (code) {
+    return (
+      <div className={s.hub}>
+        <PassportBand progress={progress} />
+        {done.includes('luno') ? (
+          <section className={s.notice}>
+            <strong>Ai deja această ștampilă.</strong>
+            <span>Vizita la Luno Bistro este în pașaport. Recompensa se acordă o singură dată.</span>
+            <Link to="/pasaport" state={{ fromQuests: true }} className={s.retry}>Vezi pașaportul</Link>
+          </section>
+        ) : <ActiveQuest q={byId('luno')!} code={code} finish={finish} />}
+        <Link className={s.routeLink} to="/adventures" replace>Înapoi la Adventures</Link>
+      </div>
+    )
+  }
 
   return (
     <div className={s.hub}>
-      <PassportBand />
-
+      <PassportBand progress={progress} />
+      {message && <p className={s.demoNote} role="status">{message}</p>}
       {active ? (
-        <ActiveQuest q={active} onDone={() => onWin(complete(active))} />
+        <ActiveQuest key={active.id} q={active} finish={finish} giveUp={() => update({ active: null })} />
       ) : offer && !searching ? (
-        <Offer q={offer} onAccept={() => setProgress({ active: offer.id, offer: null })} onRefuse={() => refuse(offer)} />
+        <Offer q={offer} onAccept={() => update({ active: offer.id, offer: null })} onRefuse={() => refuse(offer)} />
+      ) : !next ? (
+        <section className={s.allDone}>
+          <strong>Ai terminat toate cele 5 quest-uri!</strong>
+          <span>{progress.completed ? 'Ai și ștampila bonus de pe Promenadă.' : 'Mai poți lua ștampila bonus de pe Promenadă.'}</span>
+          <Link className={s.retry} state={{ fromQuests: true }} to="/pasaport">Vezi pașaportul</Link>
+        </section>
       ) : (
         <section className={s.console}>
           <div className={s.consoleHead}>
             <span>Radar NIBIRU</span>
             <span className={s.legend}><i className={s.lgFree} />liber <i className={s.lgBusy} />aglomerat</span>
           </div>
-          <Radar mode={mode} />
-          {allDone ? (
-            <div className={s.allDone}>
-              <strong>Ai terminat toate quest-urile de azi.</strong>
-              <span>Revino mâine pentru altele noi.</span>
-            </div>
-          ) : (
-            <button className={`${s.ask} ${searching ? s.asking : ''}`} onClick={ask} disabled={searching}>
-              <span className={s.askLabel}>{searching ? 'Caut o zonă liberă…' : 'Cere quest'}</span>
-              <span className={s.askIcon}><IcArrowRight size={22} strokeWidth={2.6} /></span>
-              <i className={s.askProgress} />
-            </button>
-          )}
-          <p className={s.askNote}>Quest-urile te trimit în zonele mai libere, alese după pașaportul tău.</p>
+          <Radar mode={searching ? 'search' : 'idle'} />
+          <button className={`${s.ask} ${searching ? s.asking : ''}`} onClick={ask} disabled={searching}>
+            <span className={s.askLabel}>{searching ? 'Caut o zonă liberă…' : 'Cere quest'}</span>
+            <span className={s.askIcon}><IcArrowRight size={22} strokeWidth={2.6} /></span>
+            <i className={s.askProgress} />
+          </button>
+          <p className={s.askNote}>Demo · aglomerația din zone este simulată.</p>
         </section>
       )}
-
-      <Stamps />
-      <Rewards />
-
+      <Stamps progress={progress} />
+      <Rewards level={progress.level} />
       <div className={s.demoTools}>
-        <button onClick={() => setProgress({ inNibiru: false, offer: null, active: null })}>Ieși din NIBIRU (demo)</button>
-        <button onClick={resetProgress}>Resetează demo-ul</button>
+        <button onClick={() => update(startView)}>Ieși din NIBIRU (demo)</button>
       </div>
     </div>
-  )
-}
-
-function PassportBand() {
-  const p = useProgress()
-  const level = levelOf(p.xp)
-  const inLevel = p.xp % XP_PER_LEVEL
-  return (
-    <section className={s.band}>
-      <div className={s.level}>
-        <small>Nivel</small>
-        <strong>{level}</strong>
-      </div>
-      <div className={s.xp}>
-        <div className={s.xpTop}>
-          <span>Pașaportul tău</span>
-          <span className={s.mono}>{inLevel}/{XP_PER_LEVEL} XP</span>
-        </div>
-        <div className={s.bar}><i style={{ width: `${inLevel}%` }} /></div>
-        <div className={s.xpBottom}>
-          <span><b className={s.coin}>N</b>{p.np} Nibiru Points</span>
-          <span>{p.done.length} {p.done.length === 1 ? 'ștampilă' : 'ștampile'}</span>
-        </div>
-      </div>
-    </section>
   )
 }
 
@@ -237,7 +265,7 @@ function QuestHead({ q }: { q: Quest }) {
   return (
     <div className={s.qHead}>
       <span className={s.kind}><Icon size={15} />{q.tag}</span>
-      <span className={s.gain}>+{q.xp} XP · +{q.np} NP</span>
+      <span className={s.gain}>+{q.xp} XP · +{coinsFor(q.xp)} monede</span>
     </div>
   )
 }
@@ -281,112 +309,122 @@ const Route = ({ q }: { q: Quest }) => (
 /* 3. Questul acceptat: cele 5 validări                                */
 /* ------------------------------------------------------------------ */
 
-function ActiveQuest({ q, onDone }: { q: Quest; onDone: () => void }) {
+type Submit = (answer: string) => Promise<void>
+
+function ActiveQuest({ q, code, finish, giveUp }: { q: Quest; code?: string; finish: Finish; giveUp?: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [issue, setIssue] = useState('')
+  const [wrong, setWrong] = useState<string[]>([])
+  const sending = useRef(false)
+  const current = useRef(true)
+  useEffect(() => {
+    current.current = true
+    return () => { current.current = false }
+  }, [])
+
+  const submit: Submit = async answer => {
+    if (sending.current || !answer.trim()) return
+    sending.current = true
+    setBusy(true)
+    setIssue('')
+    try {
+      const result = await claimQuest(q.id, answer)
+      if (current.current) finish(q, result)
+    } catch (err) {
+      if (!current.current) return
+      if (err instanceof InvalidAnswer) {
+        setWrong(previous => [...previous.slice(-3), answer])
+        setIssue(code ? 'Cod Luno nerecunoscut. Scanează din nou afișul.' : 'Răspuns incorect. Încearcă din nou.')
+        navigator.vibrate?.([20, 40, 20])
+      } else {
+        setIssue(err instanceof Error ? err.message : 'Conexiunea s-a întrerupt. Încearcă din nou.')
+      }
+    } finally {
+      sending.current = false
+      if (current.current) setBusy(false)
+    }
+  }
+
   return (
-    <article className={`${s.quest} ${s.dealt}`} style={accent(q)} key={q.id}>
+    <article className={`${s.quest} ${s.dealt}`} style={accent(q)}>
       <QuestHead q={q} />
       <div className={s.qBody}>
-        <p className={s.eyebrow}>În desfășurare · {q.place}</p>
+        <p className={s.eyebrow}>{code ? 'Cod QR · ' : 'În desfășurare · '}{q.place}</p>
         <h2>{q.title}</h2>
-        <p className={s.qText}>{q.text}</p>
-        {q.kind === 'qr' && <QrCheck q={q} onDone={onDone} />}
-        {q.kind === 'text' && <TextCheck q={q} onDone={onDone} hint="Are cabine colorate și se vede de pe plajă." />}
-        {q.kind === 'cod' && <TextCheck q={q} onDone={onDone} code hint="Demo: parola de pe cartonașul barmanului e ORBITA." />}
-        {q.kind === 'gps' && <GpsCheck onDone={onDone} />}
-        {q.kind === 'alegere' && <ChoiceCheck q={q} onDone={onDone} />}
-        <div className={s.activeFoot}>
+        <p className={s.qText}>{code ? 'Confirmă vizita la Luno Bistro pentru a primi ștampila în pașaport.' : q.text}</p>
+        <fieldset className={s.validation} disabled={busy} aria-busy={busy}>
+          {code ? <button className={s.primary} onClick={() => submit(code)}>Confirmă vizita</button>
+            : q.kind === 'qr' ? <QrCheck submit={submit} />
+            : q.kind === 'text' ? <TextCheck submit={submit} hint={wrong.length > 0 ? 'Are cabine colorate și se vede de pe plajă.' : undefined} />
+            : q.kind === 'cod' ? <TextCheck submit={submit} code hint="În demo, parola de pe cartonașul barmanului este ORBITA." />
+            : q.kind === 'gps' ? <GpsCheck submit={submit} />
+            : <ChoiceCheck q={q} wrong={wrong} submit={submit} />}
+        </fieldset>
+        {busy && <p className={s.hint} role="status">Se verifică misiunea…</p>}
+        {issue && <p className={s.wrong} role="alert">{issue}</p>}
+        {giveUp && <div className={s.activeFoot}>
           {q.kind !== 'alegere' && <Route q={q} />}
-          <button className={s.giveUp} onClick={() => setProgress({ active: null })}>Renunț</button>
-        </div>
+          <button className={s.giveUp} onClick={giveUp} disabled={busy}>Renunț</button>
+        </div>}
       </div>
     </article>
   )
 }
 
-/** Mică pauză ca să se vadă bifa verde înainte de felicitare. */
-function useFinish(onDone: () => void) {
-  const [ok, setOk] = useState(false)
+function QrCheck({ submit }: { submit: Submit }) {
+  const [scanning, setScanning] = useState(false)
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
-  const finish = () => {
-    if (timer.current !== undefined) return
-    setOk(true)
-    navigator.vibrate?.(30)
-    timer.current = window.setTimeout(onDone, 650)
-  }
-  return [ok, finish] as const
-}
-
-function QrCheck({ q, onDone }: { q: Quest; onDone: () => void }) {
-  const [scanning, setScanning] = useState(false)
-  const scanTimer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(scanTimer.current), [])
-  const [ok, finish] = useFinish(onDone)
   return (
     <div className={s.check}>
-      <div className={`${s.viewfinder} ${scanning ? s.scanning : ''} ${ok ? s.okBox : ''}`}>
+      <div className={`${s.viewfinder} ${scanning ? s.scanning : ''}`}>
         <i className={s.corners} />
         <i className={s.scanline} />
-        {ok ? <IcCheck size={54} /> : <span>Îndreaptă camera spre codul QR de pe bar</span>}
+        <span>Deschide camera telefonului și scanează afișul Luno sau introdu codul de sub QR.</span>
       </div>
-      <button
-        className={s.primary}
-        disabled={scanning || ok}
-        onClick={() => {
-          setScanning(true)
-          scanTimer.current = window.setTimeout(finish, 1400)
-        }}
-      >
+      <button className={s.primary} disabled={scanning} onClick={() => {
+        setScanning(true)
+        timer.current = window.setTimeout(() => {
+          setScanning(false)
+          void submit('LUNO27')
+        }, 1400)
+      }}>
         <IcScan size={20} />{scanning ? 'Se scanează…' : 'Scanează codul (demo)'}
       </button>
-      <TextCheck q={q} onDone={onDone} code compact label="Sau scrie codul de sub QR" hint="Demo: codul de sub QR e LUNO27." />
+      <TextCheck submit={submit} code compact disabled={scanning} hint="Cod de test · LUNO27" />
     </div>
   )
 }
 
-function TextCheck({ q, onDone, hint, code, compact, label }: { q: Quest; onDone: () => void; hint: string; code?: boolean; compact?: boolean; label?: string }) {
+function TextCheck({ submit, code, compact, hint, disabled }: {
+  submit: Submit; code?: boolean; compact?: boolean; hint?: string; disabled?: boolean
+}) {
   const [value, setValue] = useState('')
-  const [tries, setTries] = useState(0)
-  const [wrong, setWrong] = useState(false)
-  const [ok, finish] = useFinish(onDone)
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    if (!value.trim()) return
-    if (isRight(q, value)) return finish()
-    setTries(t => t + 1)
-    setWrong(true)
-    navigator.vibrate?.([20, 40, 20])
-    setTimeout(() => setWrong(false), 450)
+  const check = (event: FormEvent) => {
+    event.preventDefault()
+    if (!disabled) void submit(value)
   }
   return (
-    <form className={`${s.answer} ${compact ? s.compact : ''}`} onSubmit={submit}>
+    <form className={`${s.answer} ${compact ? s.compact : ''}`} onSubmit={check}>
       <label>
-        <span>{label ?? (code ? 'Parola zilei' : 'Răspunsul tău')}</span>
-        <div className={`${s.field} ${wrong ? s.shake : ''} ${ok ? s.fieldOk : ''}`}>
-          <input
-            value={value}
-            onChange={e => setValue(code ? e.target.value.toUpperCase() : e.target.value)}
-            placeholder={code ? 'ex. ABC123' : 'Scrie aici'}
-            autoCapitalize={code ? 'characters' : 'off'}
-            autoComplete="off"
-            spellCheck={false}
-            className={code ? s.mono : ''}
-            readOnly={ok}
-          />
-          <button type="submit" aria-label="Verifică" disabled={ok}>{ok ? <IcCheck size={20} /> : <IcArrowRight size={20} strokeWidth={2.4} />}</button>
+        <span>{compact ? 'Codul de sub QR' : code ? 'Parola zilei' : 'Răspunsul tău'}</span>
+        <div className={s.field}>
+          <input value={value} onChange={e => setValue(code ? e.target.value.toUpperCase() : e.target.value)}
+            placeholder={code ? 'ex. ABC123' : 'Scrie aici'} autoCapitalize={code ? 'characters' : 'off'}
+            autoComplete="off" spellCheck={false} className={code ? s.mono : ''} disabled={disabled} maxLength={128} />
+          <button type="submit" aria-label="Verifică" disabled={disabled || !value.trim()}><IcArrowRight size={20} strokeWidth={2.4} /></button>
         </div>
       </label>
-      {tries > 0 && !ok && <p className={s.wrong}>Nu e asta. Mai încearcă.</p>}
-      {(tries > 1 || code) && !ok && <p className={s.hint}>{hint}</p>}
+      {hint && <p className={s.hint}>{hint}</p>}
     </form>
   )
 }
 
-function GpsCheck({ onDone }: { onDone: () => void }) {
+function GpsCheck({ submit }: { submit: Submit }) {
   const START = 320
   const [dist, setDist] = useState(START)
   const [walking, setWalking] = useState(false)
-  const [ok, finish] = useFinish(onDone)
+  const ok = dist === 0
   const raf = useRef(0)
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
   function walk() {
@@ -396,7 +434,10 @@ function GpsCheck({ onDone }: { onDone: () => void }) {
       const k = Math.min(1, (t - t0) / 3200)
       setDist(Math.round(START * (1 - k * (2 - k))))
       if (k < 1) raf.current = requestAnimationFrame(tick)
-      else finish()
+      else void submit('demo-hype').finally(() => {
+        setWalking(false)
+        setDist(START)
+      })
     }
     raf.current = requestAnimationFrame(tick)
   }
@@ -421,31 +462,15 @@ function GpsCheck({ onDone }: { onDone: () => void }) {
   )
 }
 
-function ChoiceCheck({ q, onDone }: { q: Quest; onDone: () => void }) {
-  const [picked, setPicked] = useState<number | null>(null)
-  const [bad, setBad] = useState<number[]>([])
-  const [, finish] = useFinish(onDone)
+function ChoiceCheck({ q, wrong, submit }: { q: Quest; wrong: string[]; submit: Submit }) {
   return (
     <div className={s.choices}>
-      {q.options!.map((o, i) => {
-        const right = picked === i && i === q.correct
+      {q.options!.map((option, i) => {
+        const bad = wrong.includes(String(i))
         return (
-          <button
-            key={o}
-            className={`${s.choice} ${right ? s.choiceOk : ''} ${bad.includes(i) ? s.choiceBad : ''}`}
-            disabled={bad.includes(i) || picked === q.correct}
-            onClick={() => {
-              setPicked(i)
-              if (i === q.correct) finish()
-              else {
-                setBad(b => [...b, i])
-                navigator.vibrate?.([20, 40, 20])
-              }
-            }}
-          >
-            <b>{String.fromCharCode(65 + i)}</b>{o}
-            {right && <IcCheck size={18} />}
-            {bad.includes(i) && <IcClose size={18} />}
+          <button key={option} className={`${s.choice} ${bad ? s.choiceBad : ''}`} disabled={bad} onClick={() => submit(String(i))}>
+            <b>{String.fromCharCode(65 + i)}</b>{option}
+            {bad && <IcClose size={18} />}
           </button>
         )
       })}
@@ -453,55 +478,27 @@ function ChoiceCheck({ q, onDone }: { q: Quest; onDone: () => void }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/* 4. Ștampile și recompense                                           */
-/* ------------------------------------------------------------------ */
-
-function Stamps() {
-  const p = useProgress()
+function Stamps({ progress }: { progress: Progress }) {
+  const stamps = [{ id: 'promenada' as const, stamp: 'Promenada', color: 'pink' }, ...QUESTS]
   return (
     <section className={s.section}>
       <div className={s.secHead}>
         <h3>Ștampilele tale</h3>
-        <span className={s.mono}>{p.done.length}/{QUESTS.length}</span>
+        <span className={s.mono}>{progress.stamps.length}/{stamps.length}</span>
       </div>
-      <div className={s.stamps}>
-        {QUESTS.map((q, i) => {
-          const got = p.done.includes(q.id)
+      <Link to="/pasaport" state={{ fromQuests: true }} className={s.stamps} aria-label="Deschide colecția în pașaport">
+        {stamps.map((q, i) => {
+          const got = progress.stamps.find(item => item.id === q.id)
           return (
-            <div key={q.id} className={`${s.stamp} ${got ? s.got : ''}`} style={{ ...accent(q), '--r': `${[-8, 6, -3, 9, -6][i]}deg` } as CSSProperties}>
-              {got ? (
-                <>
-                  <small>NIBIRU</small>
-                  <strong>{q.stamp}</strong>
-                  <small>12·12·26</small>
-                </>
-              ) : (
-                <span>?</span>
-              )}
+            <div key={q.id} data-quest={q.id} className={`${s.stamp} ${got ? s.got : ''}`} style={{ ...accent(q), '--r': `${[-7, 6, -3, 9, -6, 4][i]}deg` } as CSSProperties}>
+              <small>{got ? 'NIBIRU' : 'DE OBȚINUT'}</small>
+              <strong>{q.stamp}</strong>
+              <small>{got ? stampDate(got.earnedAt) : `+${QUEST_XP[q.id]} XP`}</small>
             </div>
           )
         })}
-      </div>
-    </section>
-  )
-}
-
-function Rewards() {
-  const p = useProgress()
-  if (!p.rewards.length) return null
-  return (
-    <section className={s.section}>
-      <div className={s.secHead}><h3>Recompensele tale</h3></div>
-      {p.rewards.map((r, i) => (
-        <div key={i} className={s.voucher}>
-          <div>
-            <small>Voucher · nivel {i + 2}</small>
-            <strong>{r}</strong>
-          </div>
-          <span className={s.mono}>NB-{(4821 + i * 37).toString(36).toUpperCase()}</span>
-        </div>
-      ))}
+      </Link>
+      {!progress.completed && <Link className={s.routeLink} to="/misiune">Ștampila bonus de pe Promenadă <IcArrowRight size={16} /></Link>}
     </section>
   )
 }

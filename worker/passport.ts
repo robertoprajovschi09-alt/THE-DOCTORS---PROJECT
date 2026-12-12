@@ -1,15 +1,53 @@
-// The printed code identifies this demo location. It is not proof of physical presence.
-const promenade = { id: 'promenada', code: 'promenada-p7x3k9', xp: 50, coins: 10 }
+import { QUEST_XP, coinsFor, levelOf, norm, type QuestId } from '../src/passport/rules.ts'
+
 const sessionName = 'doctors_passport'
 const sessionPattern = /(?:^|;\s*)doctors_passport=([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})(?:;|$)/
-type Totals = { xp: number; coins: number; earnedAt: string | null }
+type ClaimRow = { id: QuestId; xp: number; coins: number; earnedAt: string }
+
+export function isQuestId(id: string): id is QuestId {
+  return Object.hasOwn(QUEST_XP, id)
+}
+
+// Codes and the Hype simulation are for the demo. They cannot prove physical presence.
+const answers: Record<Exclude<QuestId, 'promenada'>, (value: string) => boolean> = {
+  luno: value => norm(value) === 'luno27',
+  roata: value => ['roata', 'roatapanoramica', 'roatamare', 'ochiul'].includes(norm(value)),
+  hype: value => value === 'demo-hype',
+  parola: value => norm(value) === 'orbita',
+  quiz: value => value === '1',
+}
+
+async function validAnswer(request: Request, id: keyof typeof answers) {
+  const type = request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()
+  if (type !== 'application/json' || !request.body) return false
+  try {
+    // Limit even streamed requests with no Content-Length. Never store raw answers.
+    const reader = request.body.getReader()
+    const bytes = new Uint8Array(1024)
+    let size = 0
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      if (size + value.byteLength > bytes.length) {
+        await reader.cancel()
+        return false
+      }
+      bytes.set(value, size)
+      size += value.byteLength
+    }
+    const input = JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)))
+    return typeof input?.answer === 'string' && input.answer.length <= 128 && answers[id](input.answer.trim())
+  } catch {
+    return false
+  }
+}
 
 async function passportHash(id: string) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
 }
 
-export async function passportApi(request: Request, db: D1Database, claim: boolean) {
+export async function passportApi(request: Request, db: D1Database, claim?: QuestId) {
   const headers = new Headers({ 'Cache-Control': 'private, no-store', Vary: 'Cookie' })
   const fail = (status: number, error: string) => Response.json({ ok: false, error }, { status, headers })
   const method = claim ? 'POST' : 'GET'
@@ -23,7 +61,9 @@ export async function passportApi(request: Request, db: D1Database, claim: boole
     const site = request.headers.get('Sec-Fetch-Site')
     if (site && site !== 'same-origin') return fail(403, 'WRONG_ORIGIN')
     if (!cookie) return fail(401, 'SESSION_REQUIRED')
-    if (request.headers.get('X-Quest-Code') !== promenade.code) return fail(400, 'INVALID_CODE')
+    if (claim === 'promenada') {
+      if (request.headers.get('X-Quest-Code') !== 'promenada-p7x3k9') return fail(400, 'INVALID_CODE')
+    } else if (!await validAnswer(request, claim)) return fail(400, 'INVALID_ANSWER')
   }
 
   const session = cookie ?? crypto.randomUUID()
@@ -34,27 +74,33 @@ export async function passportApi(request: Request, db: D1Database, claim: boole
   }
   try {
     const hash = await passportHash(session)
-    const totals = db.prepare(`
-      SELECT COALESCE(SUM(xp), 0) AS xp, COALESCE(SUM(coins), 0) AS coins,
-             MAX(CASE WHEN quest_id = ? THEN earned_at END) AS earnedAt
-      FROM quest_claims WHERE passport_hash = ?
-    `).bind(promenade.id, hash)
-    let row: Totals | null
+    const ledger = db.prepare(`
+      SELECT quest_id AS id, xp, coins, earned_at AS earnedAt
+      FROM quest_claims WHERE passport_hash = ? ORDER BY earned_at, rowid
+    `).bind(hash)
+    let rows: ClaimRow[]
     let awarded: boolean | undefined
     if (claim) {
-      // The primary key prevents duplicate awards even if two scans arrive together.
+      // The unique key prevents duplicates. Read the resulting ledger in the same transaction.
+      const reward = QUEST_XP[claim]
       const insert = db.prepare(`
         INSERT INTO quest_claims (passport_hash, quest_id, xp, coins) VALUES (?, ?, ?, ?)
         ON CONFLICT (passport_hash, quest_id) DO NOTHING
-      `).bind(hash, promenade.id, promenade.xp, promenade.coins)
-      const [write, read] = await db.batch<Totals>([insert, totals])
+      `).bind(hash, claim, reward, coinsFor(reward))
+      const [write, read] = await db.batch<ClaimRow>([insert, ledger])
       awarded = write.meta.changes === 1
-      row = read.results[0]
+      rows = read.results
+      if (!rows.some(row => row.id === claim)) return fail(503, 'STORAGE_UNAVAILABLE')
     } else {
-      row = await totals.first<Totals>()
+      rows = (await ledger.all<ClaimRow>()).results
     }
-    if (!row || (claim && !row.earnedAt)) return fail(503, 'STORAGE_UNAVAILABLE')
-    return Response.json({ ok: true, data: { ...row, completed: !!row.earnedAt, awarded } }, { headers })
+    const xp = rows.reduce((sum, row) => sum + row.xp, 0)
+    const coins = rows.reduce((sum, row) => sum + row.coins, 0)
+    const stamps = rows.map(({ id, earnedAt }) => ({ id, earnedAt }))
+    // Existing Promenada links still use these two fields to decide whether to offer the QR reward.
+    const earnedAt = rows.find(row => row.id === 'promenada')?.earnedAt ?? null
+    const data = { xp, coins, level: levelOf(xp), stamps, completed: !!earnedAt, earnedAt, awarded }
+    return Response.json({ ok: true, data }, { headers })
   } catch {
     return fail(503, 'STORAGE_UNAVAILABLE')
   }

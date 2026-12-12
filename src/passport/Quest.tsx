@@ -69,7 +69,7 @@ function Mission({ code }: { code?: string }) {
     if (!code || state.phase !== 'ready') return
     setState({ phase: 'claiming' })
     try {
-      const progress = await claimQuest(code)
+      const progress = await claimQuest('promenada', code)
       setState({ phase: 'done', progress, awarded: progress.awarded })
     } catch (error) {
       setState(failure(error))

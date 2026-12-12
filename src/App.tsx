@@ -34,6 +34,7 @@ export default function App() {
           <Route path="/map/:id?" element={<Places />} />
           <Route path="/locations/:id?" element={<Places />} />
           <Route path="/adventures" element={<Adventures />} />
+          <Route path="/adventures/luno/:code" element={<Adventures />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/faq/:id?" element={<Faq />} />
           <Route path="/profile" element={<Profile />} />

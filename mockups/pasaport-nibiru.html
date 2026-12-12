@@ -3,9 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pașaportul Nibiru · mockup</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<title>Pașaportul Nibiru · Demo</title>
 <style>
   :root {
     --bg: #000; --paper: #121015; --paper-2: #1a1720; --line: #2a2530;
@@ -133,8 +131,7 @@
   .level { text-align: right; white-space: nowrap; }
   .level b { font-size: 21px; font-weight: 900; color: var(--yellow); }
   .level .awards { font-size: 12px; color: var(--pink); font-weight: 700; }
-  .stamps .stamp.future { opacity: .48; }
-  .stamps .stamp.future em, .stamps .stamp.empty em { font-size: 9px; }
+  .head #level { color: var(--yellow); font-size: 12px; }
   .mrz {
     margin: auto -20px -16px -24px; padding: 10px 14px 14px 24px;
     background: rgb(255 255 255 / .04); border-top: 1px solid var(--line);
@@ -165,22 +162,37 @@
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
   /* Pagina de ștampile (vize) */
-  .stamps { position: relative; flex: 1; }
-  .stamp {
-    position: absolute; display: grid; place-items: center; text-align: center;
-    width: 104px; height: 104px; border-radius: 50%;
-    border: 2.5px solid var(--c); color: var(--c);
-    box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6.5px var(--c);
-    transform: rotate(var(--r)); opacity: .9;
-    font-weight: 900; text-transform: uppercase; letter-spacing: .08em; line-height: 1.15;
-    mask-image: radial-gradient(circle at 30% 70%, #000 55%, rgb(0 0 0 / .65) 75%, #000 90%);
+  .stamps {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    place-items: center;
   }
-  .stamp.rect { border-radius: 10px; width: 132px; height: 76px; }
-  .stamp em { display: block; font: 700 8px "Space Mono", monospace; font-style: normal; letter-spacing: .05em; }
-  .stamp b { font-size: 12px; display: block; margin: 2px 0; }
-  .page.active .stamp { animation: thump .45s cubic-bezier(.3,1.6,.5,1) backwards; animation-delay: calc(var(--i) * 180ms + .5s); }
-  @keyframes thump { from { opacity: 0; transform: rotate(var(--r)) scale(1.8); } }
-  .stamp.empty { border-style: dashed; box-shadow: none; color: var(--muted); border-color: var(--line); opacity: 1; mask-image: none; }
+  .stamp {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 3px;
+    width: calc(var(--w) * .33);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    color: var(--c);
+    box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 5px currentColor;
+    transform: rotate(var(--r));
+    text-transform: uppercase;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .stamp.rect { border-radius: 12px; width: 87%; aspect-ratio: 1.36; }
+  .stamp small { font: 700 clamp(8px, 2.4vw, 9.5px)/1.15 "Space Mono", monospace; }
+  .stamp b { font-size: clamp(10px, 3.15vw, 12px); letter-spacing: .025em; font-weight: 900; }
+  .stamp .reward { text-align: center; white-space: pre; text-transform: none; }
+  .page.active .stamp:not(.empty) { animation: thump .38s cubic-bezier(.3,1.4,.5,1) backwards; animation-delay: calc(var(--i) * 90ms + .35s); }
+  @keyframes thump { from { opacity: 0; transform: rotate(var(--r)) scale(1.35); } }
+  .stamp.empty { border-style: dashed; box-shadow: none; color: var(--muted); border-color: #413949; }
+  .stamp.empty .reward { display: none; }
 
   /* ---------- Comenzi ---------- */
   .controls { width: var(--w); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -198,7 +210,6 @@
   .book { touch-action: pan-y pinch-zoom; }
   .page.active { overflow-y: auto; scrollbar-width: thin; }
   .page.active > * { flex-shrink: 0; }
-  .stamps { min-height: 295px; }
   @media (max-width: 364px) {
     .page { padding: 14px 14px 12px 18px; }
     .bio { grid-template-columns: 76px minmax(0, 1fr); gap: 8px; }
@@ -208,8 +219,6 @@
     .q { margin-bottom: 8px; }
     .artist { padding-block: 4px; }
     .chip { padding-inline: 7px; }
-    .stamp { scale: .85; }
-    .stamp.rect { right: -3% !important; }
     .controls { gap: 6px; }
     .btn { padding-inline: 14px; }
   }
@@ -264,7 +273,7 @@
 
     <!-- Pagina 1 · date -->
     <section class="leaf page" data-title="Date personale">
-      <div class="head"><b>Pagina de date</b><span>P · NBR</span></div>
+      <div class="head"><b>Pagina de date</b><span id="level">Nivel —</span></div>
       <div class="bio">
         <div class="photo">
           <svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="40" r="22" fill="#000" opacity=".82"/><path d="M8 110c2-28 20-42 42-42s40 14 42 42z" fill="#000" opacity=".82"/></svg>
@@ -317,19 +326,32 @@
       <div class="q" style="--c:var(--purple)"><h3><i class="dot"></i>Ce fel de spectacole sau expoziții îți plac?</h3>
         <div class="chips" data-on="Stand-up,Proiecții imersive">Stand-up,Circ și acrobații,Cabaret,Proiecții imersive,Expoziții interactive</div></div>
       <div class="q" style="--c:var(--pink)"><h3><i class="dot"></i>Ce recompense te-ar motiva să faci o misiune Adventures?</h3>
-        <div class="chips" data-on="Reduceri la mâncare,Ștampile de colecție,Nibiru Points">Reduceri la mâncare,Intrări la activități,Ștampile de colecție,Nibiru Points,Aleg după cât de distractivă e misiunea</div></div>
+        <div class="chips" data-on="Reduceri la mâncare,Ștampile de colecție,Monede">Reduceri la mâncare,Intrări la activități,Ștampile de colecție,Monede,Aleg după cât de distractivă e misiunea</div></div>
       <div class="folio"><span>NB 2027 004821</span><span>04</span></div>
     </section>
 
     <!-- Pagina 5 · ștampile -->
     <section class="leaf page" data-title="Ștampile">
-      <div class="head"><b>Vize & ștampile</b><span>05</span></div>
+      <div class="head"><b>Vize & ștampile</b><span id="stampCount" aria-live="polite">— / 6</span></div>
       <div class="stamps">
-        <div id="promenade" class="stamp empty" style="--c:var(--pink);--r:-12deg;--i:0;left:2%;top:2%"><div><em id="date">Misiune QR</em><b>Promenada</b><em id="reward">Scanează</em></div></div>
-        <div class="stamp rect future empty" style="--r:8deg;--i:1;right:0;top:9%"><div><em>Nibiru Arena</em><b>Ghicitoare</b><em>În curând</em></div></div>
-        <div class="stamp future empty" style="--r:14deg;--i:2;left:8%;top:40%"><div><em>Luno</em><b>Cod barman</b><em>În curând</em></div></div>
-        <div class="stamp rect future empty" style="--r:-6deg;--i:3;right:2%;top:46%"><div><em>Zona Hype Play</em><b>Check-in</b><em>În curând</em></div></div>
-        <div class="stamp empty" style="--r:0deg;left:30%;bottom:0"><div><b>Următoarea</b><em>misiune</em></div></div>
+        <div id="promenade" class="stamp empty" data-quest="promenada" data-hint="Cod QR" style="--c:var(--pink);--r:-9deg;--i:0">
+          <small id="date">Cod QR</small><b>Promenada</b><small class="reward" id="reward"></small>
+        </div>
+        <div class="stamp rect empty" data-quest="luno" data-hint="Cod QR" style="--c:var(--yellow);--r:6deg;--i:1">
+          <small>Cod QR</small><b>Luno</b><small class="reward"></small>
+        </div>
+        <div class="stamp rect empty" data-quest="roata" data-hint="Ghicitoare" style="--c:var(--blue);--r:7deg;--i:2">
+          <small>Ghicitoare</small><b>Roata</b><small class="reward"></small>
+        </div>
+        <div class="stamp empty" data-quest="hype" data-hint="Check-in" style="--c:#c9a5ff;--r:-7deg;--i:3">
+          <small>Check-in</small><b>Hype Play</b><small class="reward"></small>
+        </div>
+        <div class="stamp empty" data-quest="parola" data-hint="Parolă" style="--c:var(--yellow);--r:8deg;--i:4">
+          <small>Parolă</small><b>Berăria</b><small class="reward"></small>
+        </div>
+        <div class="stamp rect empty" data-quest="quiz" data-hint="Quiz" style="--c:var(--pink);--r:-5deg;--i:5">
+          <small>Quiz</small><b>Arena</b><small class="reward"></small>
+        </div>
       </div>
       <div class="folio"><span>NB 2027 004821</span><span>05</span></div>
     </section>
@@ -346,16 +368,29 @@
 </main>
 
 <script>
+  const stampDate = new Intl.DateTimeFormat('ro-RO', {
+    day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Bucharest'
+  })
+  const slots = document.querySelectorAll('.stamp[data-quest]')
   window.addEventListener('message', event => {
     const data = event.data
     if (event.source !== parent || data?.type !== 'passport-progress') return
-    if (!Number.isInteger(data.xp) || !Number.isInteger(data.coins)) return
+    if (![data.xp, data.coins, data.level].every(Number.isSafeInteger) || !Array.isArray(data.stamps)) return
     document.getElementById('xp').textContent = data.xp + ' XP'
     document.getElementById('coins').textContent = data.coins + ' monede'
-    document.getElementById('promenade').classList.toggle('empty', !data.completed)
-    document.getElementById('date').textContent = data.completed
-      ? new Date(data.earnedAt).toLocaleDateString('ro-RO', { timeZone: 'Europe/Bucharest' }) : 'Misiune QR'
-    document.getElementById('reward').textContent = data.completed ? '+50 XP · +10' : 'Scanează'
+    document.getElementById('level').textContent = 'Nivel ' + data.level
+
+    let count = 0
+    for (const slot of slots) {
+      const stamp = data.stamps.find(item => item?.id === slot.dataset.quest)
+      const date = Date.parse(stamp?.earnedAt)
+      const earned = Number.isFinite(date) && Number.isSafeInteger(stamp.xp) && Number.isSafeInteger(stamp.coins)
+      slot.classList.toggle('empty', !earned)
+      slot.querySelector('small').textContent = earned ? stampDate.format(date) : slot.dataset.hint
+      slot.querySelector('.reward').textContent = earned ? `+${stamp.xp} XP\n+${stamp.coins} monede` : ''
+      if (earned) count++
+    }
+    document.getElementById('stampCount').textContent = count + ' / ' + slots.length
   })
   const app = document.getElementById('app')
   const leaves = [...document.querySelectorAll('.leaf')]

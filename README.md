@@ -8,16 +8,34 @@ Prototip independent pentru Hackstage 2026, în React și TypeScript pe Cloudfla
 
 1. În **Acasă**, căutați „Galaxia”. Urmați **Adaugă în coș → Simulează comanda → Biletele mele**. Biletele există doar în fila curentă. Aplicația nu procesează plăți și nu emite bilete reale.
 2. În **Locații**, alegeți **Nibiru Arena** pentru programul său. În **Calendar** apar toate evenimentele în ordine. Locațiile sunt prezentate ca listă.
-3. În **Profil → Pașaportul meu**, apăsați **Deschide pașaportul**. Ștampila Promenada apare pe pagina 5 după ce revendicați recompensa. Preferințele din carnet se resetează la redeschidere. Soldul și ștampila se păstrează în Cloudflare D1.
+3. În **Profil → Pașaportul meu**, apăsați **Deschide pașaportul**. Pe pagina 5 apar toate ștampilele obținute. Preferințele din carnet se resetează la redeschidere. Soldul și ștampilele se păstrează în Cloudflare D1.
 4. Numele de test, emailul, tema și limba meniului se păstrează în browser. **Deconectează-te** resetează profilul local și biletele. Pașaportul folosește un vizitator fictiv separat. Unele opțiuni din profil sunt doar ilustrative.
 
-## Prima misiune · Promenada
+## Cele cinci misiuni din Quests
+
+1. Deschideți [afișul Luno](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/luno) pe laptop. Scanați codul cu camera telefonului sau deschideți [misiunea direct](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/adventures/luno/LUNO27). Apăsați **Confirmă vizita** și apoi **Vezi pașaportul**.
+2. Pe pagina **5 / 5** apare ștampila Luno. Reîncărcați pagina și verificați că soldul se păstrează. Același pașaport poate primi o singură recompensă de la fiecare misiune.
+3. Continuați în [Quests](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/adventures). Dacă sunteți în afara festivalului, apăsați **Du-mă în NIBIRU**.
+
+| Misiune | Ce faceți în demo | XP | Monede |
+| --- | --- | ---: | ---: |
+| Luno Bistro | Scanați afișul sau introduceți `LUNO27` | 50 | 10 |
+| Roata | Răspundeți `roata` la ghicitoare | 40 | 8 |
+| Hype Play | Apăsați **Pornește spre zonă (demo)** | 60 | 12 |
+| Berăria | Introduceți parola `ORBITA` | 50 | 10 |
+| Arena | Alegeți **Nibiru Arena** | 30 | 6 |
+
+La fiecare 100 XP creșteți cu un nivel. După cele cinci misiuni aveți 230 XP, 46 de monede și nivelul 3. Cu bonusul Promenada ajungeți la 280 XP și 56 de monede. La nivelurile 2 și 3 se deblochează câte un [voucher demonstrativ](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/profile/vouchers). Voucherele nu pot fi folosite la comercianți. Intrarea, traseul spre Hype Play și aglomerația afișată sunt simulate.
+
+Folosiți același browser și aceeași adresă Cloudflare pentru toate misiunile. Soldul fictiv din vechea versiune Quests nu se importă. Ștampila Promenada deja salvată în D1 se păstrează.
+
+## Ștampila bonus · Promenada
 
 1. Deschideți [afișul QR](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/promenada) pe laptop. Puteți și să-l imprimați.
 2. Scanați cu telefonul sau folosiți [linkul direct](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/misiune/promenada-p7x3k9). Apăsați **Revendică recompensa** și apoi **Vezi pașaportul**.
-3. Verificați **50 XP · 10 monede** în antet. Deschideți carnetul și mergeți la pagina **5 / 5**. La o nouă scanare în același browser apare „Ai deja această ștampilă.” Soldul rămâne același.
+3. Prima revendicare adaugă **50 XP și 10 monede** la soldul existent. Deschideți carnetul și mergeți la pagina **5 / 5**. La o nouă scanare în același browser apare „Ai deja această ștampilă.” Soldul rămâne același.
 
-Acesta este un QR static de demonstrație. Oricine are linkul poate deschide misiunea. Nu verificăm prezența fizică sau poziția GPS. Un cookie anonim, valabil 30 de zile de la emitere, leagă browserul de pașaport. Un alt browser, ștergerea cookie-ului sau expirarea lui duc la un pașaport nou. Deconectarea din profilul fictiv nu șterge ștampila. Expirarea cookie-ului nu șterge automat înregistrările din D1.
+Ambele afișe folosesc coduri QR statice de demonstrație. Oricine are linkul poate deschide misiunea. Nu verificăm prezența fizică sau poziția GPS. Un cookie anonim, valabil 30 de zile de la emitere, leagă browserul de pașaport. Un alt browser, ștergerea cookie-ului sau expirarea lui duc la un pașaport nou. Deconectarea din profilul fictiv nu șterge ștampilele. Expirarea cookie-ului nu șterge automat înregistrările din D1.
 
 ## Lucrăm din browser
 
@@ -73,14 +91,14 @@ Cloudflare publică actualizările din `main` la [adresa demo-ului pe telefon](h
 ## Verificarea tehnică
 
 - `GET /api/home` livrează catalogul de test din [homeData.ts](src/home/homeData.ts). Frontendul include aceeași copie, pentru situațiile când cererea eșuează.
-- [Pașaportul](src/passport/Passport.tsx) încarcă [macheta HTML](mockups/pasaport-nibiru.html) într-un cadru izolat. Cadrul primește doar datele pentru afișaj. Celelalte ștampile sunt exemple de misiuni viitoare.
+- [Pașaportul](src/passport/Passport.tsx) încarcă [macheta HTML](mockups/pasaport-nibiru.html) într-un cadru izolat. Cadrul primește doar datele pentru afișaj. Quests și carnetul folosesc același sold și aceleași șase ștampile.
 - Cardurile de festival folosesc titluri și gradiente. Fontul Inter este inclus cu [licența sa](public/fonts/Inter-LICENSE.txt).
 - `GET /api/health` returnează `ok`, `service` și ora UTC a Worker-ului. Frontendul și API-ul folosesc aceeași adresă.
 - `npm run preview` pornește local versiunea compilată. `npm run cf-typegen` regenerează tipurile după schimbarea configurației Worker-ului.
 - În Workers Builds folosiți `npm run build` pentru compilare și `npx wrangler deploy` pentru publicare. Pluginul Cloudflare pentru Vite generează configurația de publicare.
-- `GET /api/passport` inițializează cookie-ul HttpOnly și citește soldul și starea misiunii. `POST /api/quests/promenada/claim` cere sesiunea și codul din antetul `X-Quest-Code`. [Worker-ul](worker/passport.ts) stabilește recompensa. Cheia primară compusă permite o singură înregistrare pentru fiecare pereche pașaport–misiune.
+- `GET /api/passport` inițializează cookie-ul HttpOnly și citește soldul, nivelul și ștampilele. Pentru cele cinci misiuni, `POST /api/quests/:id/claim` cere sesiunea și un corp JSON de forma `{"answer":"LUNO27"}`. Identificatorii sunt `luno`, `roata`, `hype`, `parola` și `quiz`. `POST /api/quests/promenada/claim` cere sesiunea și codul din antetul `X-Quest-Code`. [Worker-ul](worker/passport.ts) verifică răspunsul și stabilește recompensa conform [regulilor comune](src/passport/rules.ts). Cheia primară compusă permite o singură înregistrare pentru fiecare pereche pașaport–misiune.
 - Tabelul [quest_claims](migrations/0001_quest_claims.sql) păstrează amprenta SHA-256 a identificatorului aleatoriu, misiunea, XP, monedele și ora UTC. Baza demo este `the-doctors-pasaport`, conectată prin `PASAPORT_DB`.
-- Codespaces aplică automat migrarea locală la pornirea serverului. La pornirea manuală rulați `npx wrangler d1 migrations apply PASAPORT_DB --local` înainte de `npm run dev`. Testați în același browser pe calea `/#/misiune/promenada-p7x3k9` a portului 5173. Afișul QR trimite mereu la demo-ul public. Fiecare Codespace are propriile date de test.
+- Codespaces aplică automat migrarea locală la pornirea serverului. La pornirea manuală rulați `npx wrangler d1 migrations apply PASAPORT_DB --local` înainte de `npm run dev`. Testați în același browser pe calea `/#/misiune/promenada-p7x3k9` a portului 5173. Pentru Luno folosiți `/#/adventures/luno/LUNO27` pe același port. Afișele QR trimit mereu la demo-ul public. Fiecare Codespace are propriile date de test.
 - `npm test` folosește un emulator D1 separat pentru a verifica inclusiv șase revendicări simultane. Pentru un mediu nou pe Cloudflare, aplicați migrarea în baza potrivită înainte de prima publicare.
 
 ## Contribuții
