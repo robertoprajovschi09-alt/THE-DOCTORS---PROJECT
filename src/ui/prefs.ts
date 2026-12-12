@@ -58,7 +58,7 @@ export function usePrefs() {
 // Texte pentru bara de jos și profil. Home rămâne în română (conținut demo).
 const strings = {
   ro: {
-    home: 'Acasă', tickets: 'Bilete', map: 'Locații', calendar: 'Calendar', profile: 'Profil',
+    home: 'Acasă', tickets: 'Bilete', quests: 'Quests', map: 'Locații', calendar: 'Calendar', profile: 'Profil',
     passport: 'Pașaportul meu', account: 'Contul meu', active: 'Activ', noTicket: 'Nu ai niciun bilet activ',
     noTicketText: 'Explorează evenimentele NIBIRU și cumpără primul tău bilet.', explore: 'Explorează evenimente',
     secTickets: 'Bilete și comenzi', myTickets: 'Biletele mele', orders: 'Comenzi și facturi', rates: 'Ratele mele', vouchers: 'Vouchere',
@@ -71,7 +71,7 @@ const strings = {
     soon: 'Această secțiune este simulată în demo.', edit: 'Editează profilul',
   },
   en: {
-    home: 'Home', tickets: 'Tickets', map: 'Places', calendar: 'Calendar', profile: 'Profile',
+    home: 'Home', tickets: 'Tickets', quests: 'Quests', map: 'Places', calendar: 'Calendar', profile: 'Profile',
     passport: 'My passport', account: 'My account', active: 'Active', noTicket: 'You have no active ticket',
     noTicketText: 'Explore NIBIRU events and buy your first ticket.', explore: 'Explore events',
     secTickets: 'Tickets and orders', myTickets: 'My tickets', orders: 'Orders and invoices', rates: 'My instalments', vouchers: 'Vouchers',
