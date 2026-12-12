@@ -48,7 +48,7 @@ const gameChoices: Record<string, string> = {
 
 // Only compare walks drawn on the demo map. Keep the start and end as chosen.
 const lengths = new Map<string, number>()
-function walk(from: Visit, to: Visit) {
+function walk(from: Pick<Visit, 'pin'>, to: Pick<Visit, 'pin'>) {
   const key = from.pin + '/' + to.pin
   if (!lengths.has(key)) {
     const path = walkingPath(from.pin, to.pin)
@@ -58,11 +58,15 @@ function walk(from: Visit, to: Visit) {
   return lengths.get(key)!
 }
 
-function shortenWalk(stops: Visit[], start: number, pause: number) {
-  for (let i = 1; i < stops.length - 2; i++) {
+export function reduceDetours<T extends {pin: string}>(stops: T[], fixed = 1) {
+  for (let i = fixed; i < stops.length - 2; i++) {
     const [a, b, c, d] = stops.slice(i - 1, i + 3)
     if (walk(a, c) + walk(b, d) < walk(a, b) + walk(c, d)) stops.splice(i, 2, c, b)
   }
+}
+
+function shortenWalk(stops: Visit[], start: number, pause: number) {
+  reduceDetours(stops)
   let time = start
   for (const stop of stops) {
     stop.time = hhmm(time)

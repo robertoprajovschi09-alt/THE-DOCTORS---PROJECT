@@ -82,7 +82,6 @@ export default function Home() {
           </Link>)}
         </main>
       ) : <main>
-      <VisitCard />
       <PlannerCard />
       <section className={s.section}>
         <div className={s.rowHead}>
@@ -115,6 +114,7 @@ export default function Home() {
         ))}
       </section>
 
+      {(visit || activeDemo) && <VisitCard />}
       <section className={s.section}>
         <h2 className={s.caps}>Artiști NIBIRU 2027</h2>
         <div className={s.grid}>

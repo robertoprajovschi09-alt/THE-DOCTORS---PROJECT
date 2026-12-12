@@ -8,5 +8,6 @@ const domain = process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN || 'app.gith
 
 export default defineConfig({
   server: { allowedHosts: space ? [`${space}-5173.${domain}`] : [] },
-  plugins: [react(), cloudflare()],
+  // Remote inference is opt-in during local development. The deployed binding stays enabled.
+  plugins: [react(), cloudflare({ remoteBindings: process.env.NIBIRU_REMOTE_AI === '1' })],
 })

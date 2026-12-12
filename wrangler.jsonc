@@ -3,6 +3,14 @@
   "name": "the-doctors-nibiru-demo",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-08",
+  "ai": { "binding": "AI", "remote": true },
+  "ratelimits": [
+    {
+      "name": "PLAN_LIMIT",
+      "namespace_id": "271901",
+      "simple": { "limit": 30, "period": 60 }
+    }
+  ],
   "d1_databases": [
     {
       "binding": "PASAPORT_DB",

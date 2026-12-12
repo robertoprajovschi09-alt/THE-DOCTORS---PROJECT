@@ -1,11 +1,24 @@
 import { useSyncExternalStore } from 'react'
 import { activeDemo, scopedKey } from '../demo/session.ts'
 import { getVisit, useVisit, visitPerson, type Visit } from '../visit/profile.ts'
-import { buildAlternatives, VARIANTS, type Variant } from './itineraries.ts'
+import { buildAlternatives, VARIANTS, type Itinerary, type Variant } from './itineraries.ts'
 import { buildPlan, type Answers, type Plan } from './plan.ts'
+import { validInput, itemById, type PlanInput } from './evening.ts'
 import { visitKey } from './visitPlan.ts'
 
-export type Saved = { answers: Answers; plan: Plan; variant?: Variant }
+type Evening = { input: PlanInput; index: number; source: 'ai' | 'local' }
+export type Saved = { answers: Answers; plan: Plan; variant?: Variant; evening?: Evening }
+export type SavedEvening = Omit<Saved, "plan" | "evening"> & { evening: Evening; plan: Itinerary }
+export function isEvening(data: Saved | null): data is SavedEvening {
+  if (!data?.evening || !validInput(data.evening.input) || !VARIANTS.includes(data.variant!)) return false
+  const { index } = data.evening
+  const plan = data.plan as Itinerary
+  return plan?.variant === data.variant && Array.isArray(plan.stops) && Number.isInteger(index) &&
+    index >= 0 && index < plan.stops.length && plan.stops.every(stop => {
+      const item = itemById(stop?.station)
+      return item && item.pin === stop.pin && item.price * data.evening!.input.size === stop.cost
+    })
+}
 const key = scopedKey('nibiru.planner')
 const visitSlot = 'nibiru.planner.visit.v1'
 
@@ -22,8 +35,9 @@ function loadPlan(visit: Visit | null): Saved | null {
     const raw = localStorage.getItem(visit ? visitSlot : key)
     if (raw) {
       const data = JSON.parse(raw)
-      if (!visit && !activeDemo) return data
       if (visit && data.visit !== visitKey(visit)) return null
+      if (data.evening) return isEvening(data) ? data : null
+      if (!visit && !activeDemo) return data
       if (VARIANTS.includes(data.variant)) return makePlan(data.answers, data.variant)
     }
   } catch { /* se poate folosi și fără stocare */ }
@@ -50,7 +64,9 @@ export function savePlan(value: Saved | null) {
   plans.set(slot, { id, value })
   try {
     if (!value) localStorage.removeItem(slot)
-    else localStorage.setItem(slot, JSON.stringify(activeDemo || visit
+    else localStorage.setItem(slot, JSON.stringify(value.evening
+      ? { ...value, visit: visit ? id : undefined }
+      : activeDemo || visit
       ? { answers: value.answers, variant: value.variant, visit: visit ? id : undefined }
       : value))
   } catch { /* sesiune fără stocare */ }

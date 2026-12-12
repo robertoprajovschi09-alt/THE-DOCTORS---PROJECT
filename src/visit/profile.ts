@@ -3,11 +3,11 @@ import { activeDemo } from '../demo/session.ts'
 import type { DemoPerson } from '../demo/people.ts'
 import type { Series } from '../passport/types.ts'
 
-export const GROUPS = { singur: 'Singur', cuplu: 'Cuplu', familie: 'Familie', prieteni: 'Prieteni' }
+import { GROUPS, type Group } from './groups.ts'
+export { GROUPS, type Group }
 export const INTERESTS = {
   muzica: 'Muzică', mancare: 'Gastronomie', aventura: 'Aventură', relaxare: 'Relaxare', distractie: 'Distracție',
 }
-export type Group = keyof typeof GROUPS
 export type Interest = keyof typeof INTERESTS
 export type Visit = {
   group: Group

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
-import { PlannerPage } from './planner/Planner'
+import { PlannerPage, PlanMapPage } from './planner/Planner'
 import Profiles from './demo/Profiles'
 import Home from './home/Home'
 import { CatalogContext, useHomeData } from './home/catalog'
@@ -51,6 +51,7 @@ export default function App() {
           <Route path="/tickets/:id?" element={<Tickets />} />
           <Route path="/cart" element={<Tickets basket />} />
           <Route path="/map" element={<PlacesMap />} />
+          <Route path="/map/plan" element={<PlanMapPage />} />
           <Route path="/map/:id" element={<Places />} />
           <Route path="/locations" element={<Navigate to="/map" replace />} />
           <Route path="/locations/:id" element={<Places />} />
