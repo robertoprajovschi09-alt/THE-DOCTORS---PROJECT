@@ -32,8 +32,15 @@ Editorul github.dev permite editarea codului. Pentru a vedea aplicația în timp
 
 1. Deschideți linkul Codespaces din tabel, verificați ramura și selectați **Create codespace**. Ulterior, redeschideți mediul existent din [lista de Codespaces](https://github.com/codespaces). Dacă ați modificat ramura în alt editor, sincronizați întâi schimbările.
 2. La crearea mediului, GitHub instalează pachetele și generează tipurile. La pornire se lansează serverul. În **Ports**, apăsați pe globul de lângă **5173**. Păstrați portul privat.
-3. Ar trebui să vedeți „Festivaluri 2027” și „DEMO”. Dacă serverul nu pornește, verificați jurnalul cu `cat /tmp/pasaport-vite.log` în terminalul web. Îl puteți reporni cu `bash .devcontainer/start.sh`.
+3. Ar trebui să vedeți „Festivaluri 2027” și „DEMO”. Dacă pagina rămâne albă sau afișează 502 ori 503, urmați pașii de mai jos.
 4. Înainte de integrare, verificați prin `npm test`, `npm run lint` și `npm run build`. Faceți commit și trimiteți modificările prin **Sync Changes** sau **Push**. Opriți mediul când terminați pentru a economisi orele incluse în cont.
+
+### Ecran alb sau eroare la deschiderea portului 5173
+
+1. În terminalul din Codespace-ul propriu, rulați `bash .devcontainer/start.sh --restart`. Dacă tocmai ați creat mediul, așteptați să se termine instalarea pachetelor.
+2. După mesajul „Gata. React și API răspund pe portul 5173.”, apăsați pe linkul afișat sau deschideți **Ports → 5173 → Open in Browser**. Folosiți contul GitHub care deține acel Codespace. Fiecare editor are adresa sa privată.
+3. Dacă portul lipsește, în **Ports → Add Port** scrieți `5173`. Păstrați protocolul intern HTTP și vizibilitatea Private. Pentru a arăta demo-ul colegilor folosiți [linkul Cloudflare](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/).
+4. Dacă verificarea eșuează, citiți ultimele mesaje din terminal. Pentru jurnal folosiți `tail -n 25 /tmp/pasaport-vite.log`. Nu trimiteți parole sau tokenuri.
 
 ### Sincronizarea unui Codespace existent
 
