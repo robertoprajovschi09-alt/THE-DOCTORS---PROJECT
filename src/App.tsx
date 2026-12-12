@@ -17,6 +17,7 @@ const Shop = lazy(() => import('./shop/Shop'))
 
 const Passport = lazy(() => import('./passport/Passport'))
 const Quest = lazy(() => import('./passport/Quest'))
+const AdsPortal = lazy(() => import('./ads/AdsPortal'))
 
 export default function App() {
   const { pathname } = useLocation()
@@ -33,6 +34,10 @@ export default function App() {
   }
   if (/^\/(operator|afise)\/?$/.test(pathname)) {
     return <Suspense fallback={<p role="status">Se deschide panoul…</p>}><Operator /></Suspense>
+  }
+  // NIBIRU Ads: portalul pentru restaurante, pe tot ecranul, fără bara de jos a vizitatorilor.
+  if (pathname === '/ads') {
+    return <Suspense fallback={<p role="status">Se deschide NIBIRU Ads…</p>}><AdsPortal /></Suspense>
   }
   if (pathname === '/pasaport') {
     return <Suspense fallback={<p role="status">Se deschide pașaportul…</p>}><Passport /></Suspense>

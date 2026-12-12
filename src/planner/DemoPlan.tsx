@@ -9,6 +9,7 @@ import { buildAlternatives, groupSize, matchingArtists } from './itineraries'
 import { nice } from './plan'
 import { GROUPS } from '../visit/profile'
 import { savePlan, type Saved } from './storage'
+import { PlannerSponsored } from '../ads/PlannerSponsored'
 import s from './Planner.module.css'
 
 type Props = {
@@ -108,6 +109,7 @@ export function DemoPlan({ person, saved, dates, time, onDone, onEdit, onRestart
           ))}
         </section>
       )}
+      <PlannerSponsored />
       {selected.tips.length > 0 && <ul className={s.tips}>
         {selected.tips.map(tip => <li key={tip}>{tip}</li>)}
       </ul>}

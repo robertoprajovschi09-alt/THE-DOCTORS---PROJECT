@@ -1,10 +1,14 @@
 import { VisitCard } from '../visit/VisitCard'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { IcBell as Bell, IcCart as ShoppingCart, IcUser as User, IcSearch as Search, IcZap as Zap, IcCalendar as CalendarDays, IcInfo as Info, IcMic as Mic, IcChevronDown as ChevronDown, IcChevronRight as ChevronRight, IcArrowRight as ArrowRight, IcPadel, Logo } from '../ui/icons'
 import { Button } from '../ui/Button'
 import { Poster } from '../ui/Poster'
 import { Link, useNavigate } from 'react-router'
 import { useCatalog } from './catalog'
+import { CreatePassport } from '../passport/CreatePassport'
+import { hasPassport } from '../passport/passportStatus'
+import { activeDemo } from '../demo/session'
+import { useVisit } from '../visit/profile'
 import { useSelection } from '../tickets/store'
 import { PlannerCard } from '../planner/Planner'
 import s from './Home.module.css'
@@ -13,6 +17,7 @@ const icons = { zap: Zap, calendar: CalendarDays, info: Info, mic: Mic }
 // rata din aplicație: (preț − 10) × ~1.102 / 9  (539 → 64.77, 469 → 56.21)
 const rate = (price: number) => ((price - 10) * 1.102 / 9).toFixed(2)
 
+const PROMPT_KEY = 'nibiru.passportPrompt'
 const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export default function Home() {
   const { festivals, beerEvents, actions, locations, faqs } = useCatalog()
@@ -29,6 +34,23 @@ export default function Home() {
   ].filter(x => normalize(x.title + ' ' + x.sub).includes(search))
 
   const [allBeer, setAllBeer] = useState(false)
+  // După update: cine are deja cont (vizită sau profil salvat) dar nu are pașaport îl creează dintr-un pop-up, o dată pe sesiune.
+  const visit = useVisit()
+  const [passport, setPassport] = useState(hasPassport)
+  const [creating, setCreating] = useState(false)
+  const [fromUpdate, setFromUpdate] = useState(false)
+  useEffect(() => {
+    const account = !!visit || !!localStorage.getItem('nibiru.prefs')
+    if (activeDemo || passport || !account || sessionStorage.getItem(PROMPT_KEY)) return
+    const t = setTimeout(() => { setFromUpdate(true); setCreating(true) }, 700)
+    return () => clearTimeout(t)
+  }, [visit, passport])
+  const closeCreator = () => {
+    sessionStorage.setItem(PROMPT_KEY, '1')
+    setCreating(false)
+    setFromUpdate(false)
+    setPassport(hasPassport())
+  }
 
   return (
     <div className={s.page}>
@@ -117,7 +139,10 @@ export default function Home() {
           <h3>Pașaportul tău Nibiru</h3>
           <p className={s.small}>Demo The Doctors · Hackstage 2026</p>
           <p>Alege muzica, mâncarea și activitățile preferate. Descoperă apoi pagina cu ștampile.</p>
-          <Link className={s.passport} to="/pasaport">Vezi pașaportul <ArrowRight size={15} /></Link>
+          {passport || activeDemo
+            ? <Link className={s.passport} to="/pasaport">Vezi pașaportul <ArrowRight size={15} /></Link>
+            : <button className={s.passport} onClick={() => setCreating(true)}>Creează pașaportul <ArrowRight size={15} /></button>}
+          {creating && <CreatePassport fromUpdate={fromUpdate} onClose={closeCreator} />}
         </div>
         {actions.map(a => {
           const Icon = icons[a.icon]
@@ -176,6 +201,16 @@ export default function Home() {
         <ul className={s.faq}>
           {faqs.map((q, i) => <li key={q}><Link to={'/faq/' + i}><span>{q}</span><ChevronRight size={14} /></Link></li>)}
         </ul>
+      </section>
+      <section className={s.section}>
+        <Link className={s.business} to="/ads">
+          <span>
+            <small>Pentru restaurante și standuri</small>
+            <strong>NIBIRU Ads</strong>
+            <em>Apari în recomandările din Planificator la oamenii cărora le place ce vinzi.</em>
+          </span>
+          <ArrowRight size={18} />
+        </Link>
       </section>
       </main>}
     </div>

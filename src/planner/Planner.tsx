@@ -12,6 +12,7 @@ import {
   EMPTY, MONTHS, QUESTIONS, iso, nice, nights,
   type Answers, type Plan, type Question,
 } from './plan'
+import { PlannerSponsored } from '../ads/PlannerSponsored'
 import s from './Planner.module.css'
 
 /* ------------------------------------------------------------------ */
@@ -428,6 +429,8 @@ function PlanView({ plan, answers, onDone, onRestart }: { plan: Plan; answers: A
         </div>
         {pct !== null && <div className={s.budgetBar}><i style={{ width: `${pct}%` }} /></div>}
       </div>
+
+      <PlannerSponsored />
 
       {plan.tips.length > 0 && (
         <ul className={s.tips}>

@@ -54,7 +54,7 @@
 
 .h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.3px; }
 .demo { border: 1px solid var(--line); padding: 4px 7px; border-radius: 6px; color: var(--muted); font: 800 10px/1.1 var(--font); letter-spacing: .08em; }
-.passport { display: inline-flex; gap: 6px; align-items: center; padding: 14px 0 2px; color: var(--pink-text); font-size: 15px; font-weight: 700; text-decoration: none; }
+.passport { display: inline-flex; gap: 6px; align-items: center; padding: 14px 0 2px; color: var(--pink-text); font-size: 15px; font-weight: 700; text-decoration: none; border: 0; background: none; font-family: inherit; cursor: pointer; }
 .pinkText { color: var(--pink-text); }
 .caps { margin: 8px 0 18px; font-size: 26px; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
 .h2 { margin: 0 0 14px; font-size: 22px; font-weight: 900; }
@@ -203,3 +203,10 @@
   .festName { font-size: 17px; }
   .caps { font-size: 23px; }
 }
+
+/* Intrarea în portalul NIBIRU Ads */
+.business { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); color: var(--text); text-decoration: none; }
+.business span { flex: 1; display: grid; gap: 2px; }
+.business small { color: var(--muted); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.business strong { font-size: 18px; font-weight: 900; }
+.business em { color: var(--text-2); font-size: 13px; font-style: normal; line-height: 1.35; }
