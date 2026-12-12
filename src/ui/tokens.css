@@ -1,0 +1,8 @@
+:root {
+  --color-bg: #0c0b10;
+  --color-text: #fcfafb;
+  --color-muted: #b7b3bd;
+  --color-surface: #1c1a21;
+  --color-accent: #ff559b;
+  --font-ui: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
