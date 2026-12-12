@@ -1,20 +1,22 @@
-// Date fictive pentru demo. Prețuri și nume inventate.
+// Date fictive pentru demo. Prețuri inventate.
+// Imagini (public/media): afișele festivalurilor și ale artiștilor și oferta Bunzo sunt de la echipă;
+// pozele locațiilor sunt de pe nibiru.net, folosite doar în demo.
 export const festivals = [
-  { id: 'galaxia', name: 'Galaxia Festival 2027', dates: '15 – 18 iulie 2027', price: 539, hue: 190 },
-  { id: 'retrograde', name: 'RETROGRADE 2027', dates: '27 – 29 august 2027', price: 469, hue: 280 },
-  { id: 'nebula', name: 'Nebula X Festival 2027', dates: '22 – 25 iulie 2027', price: 199, hue: 220 },
-  { id: 'kpop', name: 'K-Pop Days 2027', dates: '6 – 8 august 2027', price: 439, hue: 330 },
-  { id: 'rock', name: 'Rock Days 2027', dates: '31 iulie – 1 august 2027', price: 239, hue: 20 },
-  { id: 'stardust', name: 'STARDUST 2027', dates: '13 – 15 august 2027', price: 239, hue: 40 },
+  { id: 'galaxia', name: 'Galaxia Festival 2027', dates: '15 – 18 iulie 2027', price: 539, hue: 190, img: '/media/fest-galaxia.webp' },
+  { id: 'retrograde', name: 'RETROGRADE 2027', dates: '27 – 29 august 2027', price: 469, hue: 280, img: '/media/fest-retrograde.webp' },
+  { id: 'nebula', name: 'Nebula X Festival 2027', dates: '22 – 25 iulie 2027', price: 199, hue: 220, img: '/media/fest-nebula.webp' },
+  { id: 'kpop', name: 'K-Pop Days 2027', dates: '6 – 8 august 2027', price: 439, hue: 330, img: '/media/fest-kpop.webp' },
+  { id: 'rock', name: 'Rock Days 2027', dates: '31 iulie – 1 august 2027', price: 239, hue: 20, img: '/media/fest-rock.webp' },
+  { id: 'stardust', name: 'STARDUST 2027', dates: '13 – 15 august 2027', price: 239, hue: 40, img: '/media/fest-stardust.webp' },
 ]
 
 export const beerEvents = [
-  { id: 'b1', artist: 'Andrei Vâlcu', date: '24 iun.', hue: 35 },
-  { id: 'b2', artist: 'Mara Dunel', date: '25 iun.', hue: 120 },
-  { id: 'b3', artist: 'Radu Fulger', date: '28 iun.', hue: 200 },
-  { id: 'b4', artist: 'Ioana Sava', date: '27 iun.', hue: 240 },
-  { id: 'b5', artist: 'Tudor Mire', date: '1 iul.', hue: 15 },
-  { id: 'b6', artist: 'Ana Coral', date: '2 iul.', hue: 260 },
+  { id: 'b1', artist: 'Kayro', date: '18 iul.', hue: 35, img: '/media/artist-kayro.webp' },
+  { id: 'b2', artist: 'Dariox', date: '19 iul.', hue: 120, img: '/media/artist-dariox.webp' },
+  { id: 'b3', artist: 'Mada', date: '20 iul.', hue: 200, img: '/media/artist-mada.webp' },
+  { id: 'b4', artist: 'Lunera', date: '20 iul.', hue: 240, img: '/media/artist-lunera.webp' },
+  { id: 'b5', artist: 'Nova D.', date: '21 iul.', hue: 15, img: '/media/artist-nova-d.webp' },
+  { id: 'b6', artist: 'The Midnights', date: '28 aug.', hue: 260, img: '/media/artist-the-midnights.webp' },
 ]
 
 export const actions = [
@@ -25,13 +27,13 @@ export const actions = [
 ] as const
 
 export const locations = [
-  { id: 'promenada', name: 'Promenada Nibiru', sub: 'Inima stațiunii Nibiru', hue: 100 },
-  { id: 'beraria', name: 'Berăria Nibiru', sub: 'Berărie cu scenă live', hue: 210 },
-  { id: 'hype', name: 'Hype Play', sub: 'Loc de joacă de 3500mp', hue: 190 },
-  { id: 'parc', name: 'Parcul de distracții', sub: 'Adrenalină până dimineața', hue: 30 },
-  { id: 'arena', name: 'Nibiru Arena', sub: 'Cel mai mare club de noapte din lume', hue: 300 },
-  { id: 'fool', name: 'The Fool', sub: 'Stand-up comedy', hue: 350 },
-  { id: 'muzeu', name: 'Muzeul Planetelor', sub: 'Fiecare planetă, o poveste', hue: 250, wide: true },
+  { id: 'promenada', name: 'Promenada Nibiru', sub: 'Inima stațiunii Nibiru', hue: 100, img: '/media/loc-promenada.webp' },
+  { id: 'beraria', name: 'Berăria Nibiru', sub: 'Berărie cu scenă live', hue: 210, img: '/media/loc-beraria.webp' },
+  { id: 'hype', name: 'Hype Play', sub: 'Loc de joacă de 3500mp', hue: 190, img: '/media/loc-hype.webp' },
+  { id: 'parc', name: 'Parcul de distracții', sub: 'Adrenalină până dimineața', hue: 30, img: '/media/loc-parc.webp' },
+  { id: 'arena', name: 'Nibiru Arena', sub: 'Cel mai mare club de noapte din lume', hue: 300, img: '/media/loc-arena.webp' },
+  { id: 'fool', name: 'The Fool', sub: 'Stand-up comedy', hue: 350, img: '/media/loc-fool.jpg' },
+  { id: 'muzeu', name: 'Muzeul Planetelor', sub: 'Fiecare planetă, o poveste', hue: 250, wide: true, img: '/media/loc-muzeu.webp' },
 ]
 
 export const faqs = [

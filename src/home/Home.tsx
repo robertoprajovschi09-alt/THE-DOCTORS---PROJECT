@@ -69,7 +69,7 @@ export default function Home() {
         {festivals.map(f => (
           <article key={f.id} className={s.festCard}>
             <div className={s.festTop}>
-              <Poster title={f.name} hue={f.hue} className={s.festPoster} />
+              <Poster title={f.name} hue={f.hue} src={f.img} className={s.festPoster} />
               <div>
                 <h3 className={s.festName}>{f.name}</h3>
                 <p className={s.festMeta}>{f.dates} · Nibiru Arena</p>
@@ -92,13 +92,13 @@ export default function Home() {
       </section>
 
       <section className={s.section}>
-        <h2 className={s.caps}>Evenimente Berăria Nibiru</h2>
+        <h2 className={s.caps}>Artiști NIBIRU 2027</h2>
         <div className={s.grid}>
           {(allBeer ? beerEvents : beerEvents.slice(0, 4)).map(e => (
             <Link key={e.id} to={'/tickets/' + e.id} className={s.beerCard}>
-              <Poster title={e.artist} hue={e.hue} className={s.beerPoster} />
+              <Poster title={e.artist} hue={e.hue} src={e.img} className={s.beerPoster} />
               <div className={s.beerBody}>
-                <h3>{e.artist} @ Berăria Nibiru</h3>
+                <h3>{e.artist}</h3>
                 <p>{e.date}</p>
                 <strong>de la 79 RON</strong>
               </div>
@@ -134,7 +134,14 @@ export default function Home() {
 
       <section className={s.section}>
         <h2 className={s.h2}>Vendorul zilei</h2>
-        <Poster title="Vendorul zilei · ofertă demo" hue={0} className={s.banner} />
+        <article className={s.vendor}>
+          <img src="/media/vendor-bunzo.webp" alt="Bunzo: al doilea burger -50%, Big Bunzo + Bunzo Chicken la 34 lei în loc de 45 lei" loading="lazy" />
+          <div className={s.vendorBody}>
+            <span className={s.demo}>Ofertă demo</span>
+            <h3>Bunzo · al doilea burger -50%</h3>
+            <p>Big Bunzo + Bunzo Chicken: <s>45 lei</s> <strong>34 lei</strong>, doar azi, pe Promenadă.</p>
+          </div>
+        </article>
       </section>
 
       <section className={s.section}>
@@ -145,7 +152,7 @@ export default function Home() {
         <div className={s.grid}>
           {locations.map(l => (
             <a key={l.id} href={`#/map/${l.id}`} className={`${s.locCard} ${l.wide ? s.wide : ''}`}>
-              <Poster title="" hue={l.hue} className={s.locImg} />
+              <Poster title={l.name} hue={l.hue} src={l.img} className={s.locImg} />
               <div className={s.locBody}><h3>{l.name}</h3><p>{l.sub}</p></div>
             </a>
           ))}
