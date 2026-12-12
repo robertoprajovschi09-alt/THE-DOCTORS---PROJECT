@@ -8,8 +8,16 @@ Prototip independent pentru Hackstage 2026, în React și TypeScript pe Cloudfla
 
 1. În **Acasă**, căutați „Galaxia”. Urmați **Adaugă în coș → Simulează comanda → Biletele mele**. Biletele există doar în fila curentă. Aplicația nu procesează plăți și nu emite bilete reale.
 2. În **Locații**, alegeți **Nibiru Arena** pentru programul său. În **Calendar** apar toate evenimentele în ordine. Locațiile sunt prezentate ca listă.
-3. În **Profil → Pașaportul meu**, apăsați **Deschide pașaportul**. Răsfoiți cele cinci pagini, alegeți preferințe și vedeți ștampilele de exemplu. La redeschidere, pașaportul revine la starea inițială.
+3. În **Profil → Pașaportul meu**, apăsați **Deschide pașaportul**. Ștampila Promenada apare pe pagina 5 după ce revendicați recompensa. Preferințele din carnet se resetează la redeschidere. Soldul și ștampila se păstrează în Cloudflare D1.
 4. Numele de test, emailul, tema și limba meniului se păstrează în browser. **Deconectează-te** resetează profilul local și biletele. Pașaportul folosește un vizitator fictiv separat. Unele opțiuni din profil sunt doar ilustrative.
+
+## Prima misiune · Promenada
+
+1. Deschideți [afișul QR](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/promenada) pe laptop. Puteți și să-l imprimați.
+2. Scanați cu telefonul sau folosiți [linkul direct](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/misiune/promenada-p7x3k9). Apăsați **Revendică recompensa** și apoi **Vezi pașaportul**.
+3. Verificați **50 XP · 10 monede** în antet. Deschideți carnetul și mergeți la pagina **5 / 5**. La o nouă scanare în același browser apare „Ai deja această ștampilă.” Soldul rămâne același.
+
+Acesta este un QR static de demonstrație. Oricine are linkul poate deschide misiunea. Nu verificăm prezența fizică sau poziția GPS. Un cookie anonim, valabil 30 de zile de la emitere, leagă browserul de pașaport. Un alt browser, ștergerea cookie-ului sau expirarea lui duc la un pașaport nou. Deconectarea din profilul fictiv nu șterge ștampila. Expirarea cookie-ului nu șterge automat înregistrările din D1.
 
 ## Lucrăm din browser
 
@@ -47,7 +55,7 @@ Editorul github.dev permite editarea codului. Pentru a vedea aplicația în timp
 În terminalul web, rulați `git status --short --branch`. Dacă aveți fișiere în lucru, salvați-le pe ramura proprie înainte de sincronizare. Folosiți comanda corespunzătoare numai dacă sunteți pe ramura indicată și nu aveți modificări locale.
 
 - Andrei pe `ui/home` rulează `git pull --ff-only origin ui/home && bash .devcontainer/start.sh`.
-- Roberto pe `ui/navigation` rulează `git pull --ff-only origin ui/navigation && bash .devcontainer/start.sh`.
+- Roberto pe `ui/navigation` rulează `git pull --ff-only origin ui/navigation && bash .devcontainer/start.sh --restart`.
 
 Dacă Git anunță un conflict sau ramuri divergente, opriți sincronizarea și verificați împreună schimbările. Evitați comenzile care șterg modificări sau rescriu istoricul.
 
@@ -59,13 +67,16 @@ Cloudflare publică actualizările din `main` la [adresa demo-ului pe telefon](h
 
 ## Verificarea tehnică
 
-- `GET /api/home` livrează catalogul de test din [homeData.ts](src/home/homeData.ts). Frontendul include aceeași copie, pentru situațiile când cererea eșuează. API-ul este doar pentru citire.
-- [Pașaportul](src/passport/Passport.tsx) încarcă [macheta HTML](mockups/pasaport-nibiru.html) într-un cadru izolat. Ștampilele, QR-urile și punctele nu sunt validate pe server.
+- `GET /api/home` livrează catalogul de test din [homeData.ts](src/home/homeData.ts). Frontendul include aceeași copie, pentru situațiile când cererea eșuează.
+- [Pașaportul](src/passport/Passport.tsx) încarcă [macheta HTML](mockups/pasaport-nibiru.html) într-un cadru izolat. Cadrul primește doar datele pentru afișaj. Celelalte ștampile sunt exemple de misiuni viitoare.
 - Cardurile de festival folosesc titluri și gradiente. Fontul Inter este inclus cu [licența sa](public/fonts/Inter-LICENSE.txt).
 - `GET /api/health` returnează `ok`, `service` și ora UTC a Worker-ului. Frontendul și API-ul folosesc aceeași adresă.
 - `npm run preview` pornește local versiunea compilată. `npm run cf-typegen` regenerează tipurile după schimbarea configurației Worker-ului.
 - În Workers Builds folosiți `npm run build` pentru compilare și `npx wrangler deploy` pentru publicare. Pluginul Cloudflare pentru Vite generează configurația de publicare.
-- Pentru misiunile persistente urmează să stabilim structura datelor și să conectăm Cloudflare D1.
+- `GET /api/passport` inițializează cookie-ul HttpOnly și citește soldul și starea misiunii. `POST /api/quests/promenada/claim` cere sesiunea și codul din antetul `X-Quest-Code`. [Worker-ul](worker/passport.ts) stabilește recompensa. Cheia primară compusă permite o singură înregistrare pentru fiecare pereche pașaport–misiune.
+- Tabelul [quest_claims](migrations/0001_quest_claims.sql) păstrează amprenta SHA-256 a identificatorului aleatoriu, misiunea, XP, monedele și ora UTC. Baza demo este `the-doctors-pasaport`, conectată prin `PASAPORT_DB`.
+- Codespaces aplică automat migrarea locală la pornirea serverului. La pornirea manuală rulați `npx wrangler d1 migrations apply PASAPORT_DB --local` înainte de `npm run dev`. Testați în același browser pe calea `/#/misiune/promenada-p7x3k9` a portului 5173. Afișul QR trimite mereu la demo-ul public. Fiecare Codespace are propriile date de test.
+- `npm test` folosește un emulator D1 separat pentru a verifica inclusiv șase revendicări simultane. Pentru un mediu nou pe Cloudflare, aplicați migrarea în baza potrivită înainte de prima publicare.
 
 ## Contribuții
 

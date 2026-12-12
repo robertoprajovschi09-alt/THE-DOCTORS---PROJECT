@@ -130,10 +130,11 @@
   .sign { margin-top: 10px; display: flex; align-items: end; justify-content: space-between; gap: 10px; }
   .sign .sig { flex: 1; border-bottom: 1px solid var(--line); font: 600 26px/1 Caveat, cursive; color: var(--blue); padding-bottom: 2px; }
   .sign small { display: block; color: var(--muted); font-size: 7.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-top: 3px; }
-  .level { text-align: right; }
-  .level b { font-size: 22px; font-weight: 900; color: var(--yellow); }
-  .xp { height: 5px; margin-top: 4px; border-radius: 3px; background: var(--line); overflow: hidden; width: 92px; }
-  .xp i { display: block; height: 100%; width: 80%; background: linear-gradient(90deg, var(--yellow), var(--pink)); }
+  .level { text-align: right; white-space: nowrap; }
+  .level b { font-size: 21px; font-weight: 900; color: var(--yellow); }
+  .level .awards { font-size: 12px; color: var(--pink); font-weight: 700; }
+  .stamps .stamp.future { opacity: .48; }
+  .stamps .stamp.future em, .stamps .stamp.empty em { font-size: 9px; }
   .mrz {
     margin: auto -20px -16px -24px; padding: 10px 14px 14px 24px;
     background: rgb(255 255 255 / .04); border-top: 1px solid var(--line);
@@ -280,7 +281,7 @@
       </div>
       <div class="sign">
         <div><div class="sig">Vizitator D.</div><small>Semnătura titularului</small></div>
-        <div class="level"><small style="color:var(--muted);font-size:7.5px;font-weight:700;letter-spacing:.12em">NIVEL</small><br><b>2</b><div class="xp"><i></i></div></div>
+        <div class="level"><b id="xp">— XP</b><div class="awards" id="coins">— monede</div></div>
       </div>
       <div class="mrz" id="mrz"></div>
     </section>
@@ -324,10 +325,10 @@
     <section class="leaf page" data-title="Ștampile">
       <div class="head"><b>Vize & ștampile</b><span>05</span></div>
       <div class="stamps">
-        <div class="stamp" style="--c:var(--pink);--r:-12deg;--i:0;left:2%;top:2%"><div><em>12.12.26</em><b>Promenada</b><em>Misiune QR</em></div></div>
-        <div class="stamp rect" style="--c:var(--yellow);--r:8deg;--i:1;right:0;top:9%"><div><em>Nibiru Arena</em><b>Ghicitoare</b><em>+20 XP · +30 NP</em></div></div>
-        <div class="stamp" style="--c:var(--blue);--r:14deg;--i:2;left:8%;top:40%"><div><em>Luno</em><b>Cod barman</b><em>12.12.26</em></div></div>
-        <div class="stamp rect" style="--c:var(--purple);--r:-6deg;--i:3;right:2%;top:46%"><div><em>Zona Hype Play</em><b>GPS check-in</b><em>20:00</em></div></div>
+        <div id="promenade" class="stamp empty" style="--c:var(--pink);--r:-12deg;--i:0;left:2%;top:2%"><div><em id="date">Misiune QR</em><b>Promenada</b><em id="reward">Scanează</em></div></div>
+        <div class="stamp rect future empty" style="--r:8deg;--i:1;right:0;top:9%"><div><em>Nibiru Arena</em><b>Ghicitoare</b><em>În curând</em></div></div>
+        <div class="stamp future empty" style="--r:14deg;--i:2;left:8%;top:40%"><div><em>Luno</em><b>Cod barman</b><em>În curând</em></div></div>
+        <div class="stamp rect future empty" style="--r:-6deg;--i:3;right:2%;top:46%"><div><em>Zona Hype Play</em><b>Check-in</b><em>În curând</em></div></div>
         <div class="stamp empty" style="--r:0deg;left:30%;bottom:0"><div><b>Următoarea</b><em>misiune</em></div></div>
       </div>
       <div class="folio"><span>NB 2027 004821</span><span>05</span></div>
@@ -345,6 +346,17 @@
 </main>
 
 <script>
+  window.addEventListener('message', event => {
+    const data = event.data
+    if (event.source !== parent || data?.type !== 'passport-progress') return
+    if (!Number.isInteger(data.xp) || !Number.isInteger(data.coins)) return
+    document.getElementById('xp').textContent = data.xp + ' XP'
+    document.getElementById('coins').textContent = data.coins + ' monede'
+    document.getElementById('promenade').classList.toggle('empty', !data.completed)
+    document.getElementById('date').textContent = data.completed
+      ? new Date(data.earnedAt).toLocaleDateString('ro-RO', { timeZone: 'Europe/Bucharest' }) : 'Misiune QR'
+    document.getElementById('reward').textContent = data.completed ? '+50 XP · +10' : 'Scanează'
+  })
   const app = document.getElementById('app')
   const leaves = [...document.querySelectorAll('.leaf')]
   const pages = leaves.slice(1)

@@ -40,3 +40,20 @@
   height: 100%;
   border: 0;
 }
+
+.header { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.total { font-size: 13px; font-weight: 700; color: var(--yellow); }
+.mission, .retry {
+  padding: 8px 10px;
+  border-radius: 20px;
+  border: 1px solid #573447;
+  background: #21121c;
+  text-decoration: none;
+  color: var(--pink);
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 359px) {
+  .header { padding-inline: 9px; }
+  .total { font-size: 12px; }
+}

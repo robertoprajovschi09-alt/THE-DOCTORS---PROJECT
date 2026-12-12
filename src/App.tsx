@@ -8,12 +8,18 @@ import { BottomNav } from './shell/BottomNav'
 import Tickets from './tickets/Tickets'
 
 const Passport = lazy(() => import('./passport/Passport'))
+const Quest = lazy(() => import('./passport/Quest'))
 
 export default function App() {
   const { pathname } = useLocation()
   const catalog = useHomeData()
   useLayoutEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
+  if (/^\/misiune(?:\/[^/]+)?\/?$/.test(pathname)) {
+    return <Suspense fallback={<p role="status">Se deschide misiunea…</p>}>
+      <Routes><Route path="/misiune/:code?" element={<Quest />} /></Routes>
+    </Suspense>
+  }
   if (pathname === '/pasaport') {
     return <Suspense fallback={<p role="status">Se deschide pașaportul…</p>}><Passport /></Suspense>
   }

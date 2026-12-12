@@ -1,10 +1,14 @@
+import { passportApi } from './passport.ts'
 import { actions, beerEvents, faqs, festivals, locations } from '../src/home/homeData.ts'
 
 const catalog = { actions, beerEvents, faqs, festivals, locations }
 
 export default {
-  async fetch(request: Request) {
+  async fetch(request: Request, env: Env) {
     const { pathname } = new URL(request.url)
+    if (pathname === '/api/passport' || pathname === '/api/quests/promenada/claim') {
+      return passportApi(request, env.PASAPORT_DB, pathname !== '/api/passport')
+    }
     const headers = new Headers({ 'Cache-Control': 'no-store' })
 
     if (!['/api', '/api/', '/api/health', '/api/home'].includes(pathname)) {

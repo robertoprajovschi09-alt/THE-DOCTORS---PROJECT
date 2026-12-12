@@ -65,6 +65,8 @@ if [[ ! -x node_modules/.bin/vite ]]; then
   npm run cf-typegen
 fi
 
+# Only the local D1 emulator is migrated inside Codespaces.
+node_modules/.bin/wrangler d1 migrations apply PASAPORT_DB --local </dev/null
 echo "Pornesc aplicația pe 5173…"
 nohup setsid node "$PWD/node_modules/.bin/vite" --host 127.0.0.1 --port 5173 --strictPort > "$log" 2>&1 < /dev/null 9>&- &
 pid=$!
