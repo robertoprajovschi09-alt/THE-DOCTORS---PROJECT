@@ -5,6 +5,7 @@ import { Poster } from '../ui/Poster'
 import { Link, useNavigate } from 'react-router'
 import { useCatalog } from './catalog'
 import { useSelection } from '../tickets/store'
+import { PlannerCard } from '../planner/Planner'
 import s from './Home.module.css'
 
 const icons = { zap: Zap, calendar: CalendarDays, info: Info, mic: Mic }
@@ -58,6 +59,7 @@ export default function Home() {
           </Link>)}
         </main>
       ) : <main>
+      <PlannerCard />
       <section className={s.section}>
         <div className={s.rowHead}>
           <h1 className={s.h1}><span className={s.pinkText}>Festivaluri</span> 2027</h1>
