@@ -59,9 +59,14 @@ Editorul github.dev permite editarea codului. Pentru a vedea aplicația în timp
 
 Dacă Git anunță un conflict sau ramuri divergente, opriți sincronizarea și verificați împreună schimbările. Evitați comenzile care șterg modificări sau rescriu istoricul.
 
-### Publicarea pe Cloudflare
+### Sincronizarea automată a frontendului
 
-Deschideți un pull request din [ui/navigation](https://github.com/robertoprajovschi09-alt/THE-DOCTORS---PROJECT/compare/main...ui/navigation) sau [ui/home](https://github.com/robertoprajovschi09-alt/THE-DOCTORS---PROJECT/compare/main...ui/home) către `main`. Verificați împreună schimbările înainte de integrare.
+1. Andrei lucrează pe `ui/home`. Într-un Codespace deja deschis, după instalarea automatizării, aduce prima dată modificarea cu `git pull --ff-only origin ui/home` dacă nu are schimbări locale. Pentru actualizările lui ulterioare folosește **Commit & Push**. O simplă salvare pe laptop rămâne locală.
+2. [Sincronizare frontend](https://github.com/robertoprajovschi09-alt/THE-DOCTORS---PROJECT/actions/workflows/sync-home.yml) verifică automat cele două combinații cu `npm test`, `npm run lint` și `npm run build`. Dacă trec, GitHub actualizează împreună `main` și `ui/navigation`. Modificările proprii ale lui Roberto de pe `ui/navigation` rămân pe ramura lui până la integrarea separată prin [pull request](https://github.com/robertoprajovschi09-alt/THE-DOCTORS---PROJECT/compare/main...ui/navigation).
+3. În Codespace-ul activ al lui Roberto, scriptul de pornire verifică `ui/navigation` la aproximativ 35 de secunde. Aduce automat modificările când copia locală poate avansa fără conflicte. Puteți vedea ultima stare cu `tail -n 3 /tmp/pasaport-sync.log`. Dacă s-au schimbat pachetele sau migrările, urmați instrucțiunile din jurnal.
+4. Dacă un test eșuează sau apare un conflict, verificați ultima rulare din Actions. Corectați cauza și trimiteți un nou commit sau alegeți **Run workflow** pe `main`. Dacă doar Codespace-ul a rămas în urmă, verificați `git status`. Lucrul local nesincronizat pune actualizarea pe pauză. Nu folosiți push forțat.
+
+### Publicarea pe Cloudflare
 
 Cloudflare publică actualizările din `main` la [adresa demo-ului pe telefon](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev). Proiectul de pe GitHub e privat, iar demonstrația este publică. Țineți capturile private, codurile QR reale, cheile și datele personale în afara aplicației și a istoricului Git.
 

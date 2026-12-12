@@ -32,6 +32,10 @@ ready() {
 }
 
 show_link() {
+  # Also start the watcher on attach when Vite is already running.
+  if [[ -n "${CODESPACE_NAME:-}" && "$(git branch --show-current 2>/dev/null)" == ui/navigation ]]; then
+    nohup setsid bash .devcontainer/sync.sh --watch >>/tmp/pasaport-sync.log 2>&1 </dev/null 9>&- &
+  fi
   echo "Gata. React și API răspund pe portul 5173."
   if [[ "$host" != 127.0.0.1:5173 ]]; then echo "https://$host/"; fi
   echo "Deschide Ports → 5173 → Open in Browser."
