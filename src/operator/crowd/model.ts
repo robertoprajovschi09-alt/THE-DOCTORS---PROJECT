@@ -79,12 +79,15 @@ export function position(trip:Trip,now:number):Point {
 }
 
 const interests: Record<string,string> = {museum:'Muzeul Planetelor',wheel:'Roata panoramică',basket:'Baschet',sunset:'Zone foto'}
+export function matchedInterest(person:DemoPerson,station:Station) {
+  return person.answers.atractii.find(answer=>answer===interests[station.id])
+}
 export function pick(person:DemoPerson,from:string,projected:Record<string,number>,used:Set<string>) {
   const options=Object.keys(interests).map(id=>byStation(id)!).filter(s=>
     s.zone!==from && projected[s.zone]+person.size<target && !used.has(s.id))
   function score(s:Station){
     const rank=person.quests.indexOf(s.quest)
-    return (rank===-1?0:3-rank)*12 + (person.answers.atractii.includes(interests[s.id])?45:0)
+    return (rank===-1?0:3-rank)*12 + (matchedInterest(person,s)?45:0)
       - projected[s.zone]/30 - s.walk
   }
   return options.sort((a,b)=>score(b)-score(a))[0]

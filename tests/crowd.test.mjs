@@ -110,3 +110,90 @@ test('both Operator views use the original frame and heat bands, including decim
   assert.deepEqual([49.9,50,69.9,70,89.9,90,100].map(levelFor), [0,1,1,2,2,3,3])
   assert.equal(levels[levelFor(98)].name, 'Critic')
 })
+
+test('all dots share the map bounds, walkable lanes and the actual time of each trip', async () => {
+  const {traffic} = await import('../src/operator/crowd/traffic.ts')
+  const {operatorBox:box} = await import('../src/operator/mapScale.ts')
+  const {walkingPath} = await import('../src/map/walk.ts')
+  const {fixed,walkers} = traffic(sim)
+  assert.equal(walkers.length, excess)
+  assert.equal(fixed.reduce((total,z)=>total+z.points.length,0)+walkers.length,people)
+  const inside = ([x,y])=>x>=box.x && x<=box.x+box.w && y>=box.y && y<=box.y+box.h
+  const distance = ([x,y],[a,b])=>Math.hypot(x-a,y-b)
+  const near = (p,[[x,y],[x2,y2]])=>{
+    const dx=x2-x, dy=y2-y
+    const t=Math.max(0,Math.min(1,((p[0]-x)*dx+(p[1]-y)*dy)/(dx*dx+dy*dy)))
+    return distance(p,[x+t*dx,y+t*dy])<=5.001
+  }
+  const access = Object.fromEntries(places.map(z=>[z.id,places.flatMap(other=>{
+    const path=walkingPath(z.id,other.id)
+    return path.slice(1).map((b,i)=>[path[i],b])
+  })]))
+  for(const {id,points} of fixed) {
+    assert.ok(points.every(inside))
+    if(id==='stage'){
+      assert.equal(points.length,4000)
+      assert.ok(points.every(p=>distance(p,SPOTS.stage)<90))
+    }else{
+      assert.ok(points.every(p=>access[id].some(segment=>near(p,segment))))
+    }
+  }
+  for(const {trip,at} of walkers){
+    assert.ok(access[trip.from].some(segment=>near(at(0),segment)))
+    assert.ok(access[trip.station.zone].some(segment=>near(at(sim.end),segment)))
+    assert.deepEqual(at(trip.depart), SPOTS[trip.from])
+    assert.deepEqual(at(trip.arrival), SPOTS[trip.station.zone])
+    for(let t=trip.depart;t<trip.arrival;t+=5) {
+      assert.ok(inside(at(t)))
+      assert.ok(distance(at(t),position(trip,t))<=3.601)
+    }
+  }
+  const t=11*60+1
+  assert.equal(walkers.filter(w=>w.trip.depart<=t && w.trip.arrival>t).length,402)
+  assert.equal(walkers.filter(w=>w.trip.arrival<=t).length,288)
+})
+
+test('the journal exposes only completed events and reconciles seats, groups and traffic on rewind', async () => {
+  const {journal,through,keywords} = await import('../src/operator/crowd/journal.ts')
+  const {all,live} = journal(sim)
+  const groups = new Map()
+  assert.ok(live.every(row=>all.includes(row)))
+  assert.equal(live.filter(row=>row.kind==='protected').length,1)
+  for(const event of all){
+    if(!event.offer)continue
+    const {group,offer,kind}=event
+    if(!groups.has(group))groups.set(group,[])
+    const events=groups.get(group)
+    assert.ok(!events.length||events[0].offer===offer)
+    events.push(event)
+    assert.notEqual(offer.from,'stage')
+    if(kind==='sent')assert.equal(event.at,offer.sent)
+  }
+  assert.equal(groups.size,sim.offers.length)
+  for(const group of groups.values()){
+    const {offer}=group[0]
+    assert.deepEqual(group.map(e=>e.kind),offer.trip?['sent','accepted','arrived']:['sent','declined'])
+    assert.equal(group[1].at,offer.decision)
+    if(offer.trip)assert.equal(group[2].at,offer.trip.arrival)
+  }
+  for(const [i,t] of sim.featured.entries()){
+    const key='#000'+(i+1)
+    assert.equal(groups.get(key)[0].offer.trip,t)
+    assert.ok(groups.get(key).every(e=>keywords(e).includes(key)))
+  }
+  assert.ok(keywords(groups.get('#0001')[0]).includes('secret planet'))
+  assert.ok(keywords(groups.get('#0002')[0]).includes('terenul de baschet'))
+  for(const t of [0,7.99,8,12,120,661,sim.end,0,360,610,606,1275]){
+    const frame=snapshot(sim,t)
+    const length=through(all,t)
+    const history=all.slice(0,length)
+    assert.ok(history.every(row=>row.at<=t))
+    assert.ok(all.slice(length).every(row=>row.at>t))
+    const total=kind=>history.filter(e=>e.kind===kind).reduce((n,e)=>n+e.offer.size,0)
+    assert.equal(history.filter(e=>e.kind==='sent').length,frame.sent)
+    assert.equal(total('accepted')-total('arrived'),frame.transit)
+    assert.equal(total('declined'),frame.declined)
+    assert.equal(total('arrived'),frame.arrived)
+    assert.equal(total('sent')-total('arrived')-total('declined'),sum(frame.reserved))
+  }
+})

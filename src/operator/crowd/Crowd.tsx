@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ArrowLeft, ArrowRight, BellRing, Check, ChevronRight, Clock3, Footprints, Landmark, MapPin, Music2, Pause, Play, QrCode, RotateCcw, Sparkles, Volleyball, Camera, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BellRing, Check, ChevronRight, Clock3, Footprints, Landmark, MapPin, Music2, Pause, Play, QrCode, RotateCcw, Volleyball, Camera, X } from 'lucide-react'
 import { PEOPLE } from '../../demo/people'
 import { byId } from '../../adventures/quests'
 import { Scanner } from '../../adventures/Scanner'
@@ -8,8 +8,10 @@ import { readAnswers } from '../../demo/session'
 import Code from '../Code'
 import { OccupancyMap, OperatorHeader } from '../Presentation'
 import host from '../Presentation.module.css'
+import { Decisions } from './Decisions'
+import { journal, type Entry } from './journal'
 import { CrowdMap } from './CrowdMap'
-import { clock, counts, excess, format, minute, partyFor, people, percent, places, simulate, snapshot, stations, walk, zoneName, type Scenario, type Trip, type Frame } from './model'
+import { clock, counts, excess, format, matchedInterest, minute, partyFor, people, percent, places, simulate, snapshot, stations, walk, zoneName, type Scenario, type Trip, type Frame } from './model'
 import s from './Crowd.module.css'
 
 const profiles=()=>PEOPLE.map(p=>({...p,answers:readAnswers(p)}))
@@ -41,8 +43,7 @@ function usePlayback(end:number,speed=30){
 function TripInfo({trip,time,frame}:{trip:Trip;time:number;frame:Frame}){
   const party=partyFor(trip)
   const arrived=time>=trip.arrival
-  const reason=trip.profile?.answers.atractii.find(t=>t===trip.station.name ||
-    (t==='Baschet'&&trip.station.id==='basket')||(t==='Zone foto'&&trip.station.id==='sunset'))
+  const reason=trip.profile&&matchedInterest(trip.profile,trip.station)
   const delay=minute(trip.arrival-trip.depart)-minute(trip.freeTime)
   return <>
     <div className={s.quest}>
@@ -64,7 +65,6 @@ function TripInfo({trip,time,frame}:{trip:Trip;time:number;frame:Frame}){
 
 function Visitors({sim,time,frame,choose}:{sim:Scenario;time:number;frame:Frame;choose:(i:number)=>void}){
   return <>
-    <div className={s.heading}><h2><Sparkles size={24}/>Decizii AI</h2><small>Date simulate</small></div>
     {sim.featured.map((trip,i)=>{
       const {from,profile,station}=trip
       const Icon=icons[station.quest as keyof typeof icons]??MapPin
@@ -159,17 +159,25 @@ function Visitor({sim,from}:{sim:Scenario;from:string}){
 
 export default function Crowd({start}:{start:string|null}){
   const sim=useMemo(()=>simulate(profiles()),[])
-  const p=usePlayback(sim.end)
+  if(start && places.some(z=>z.id===start))return <Visitor key={start} from={start} sim={sim}/>
+  return <Rehearsal sim={sim}/>
+}
+
+function Rehearsal({sim}:{sim:Scenario}){
+  const log=useMemo(()=>journal(sim),[sim])
+  const [entry,inspect]=useState<Entry>()
+  const [runId,setRunId]=useState(0)
+  const [speed,setSpeed]=useState(30)
+  const p=usePlayback(sim.end,speed)
   const [selection,select]=useState(-1)
   const [qr,setQR]=useState('')
   const [zone,setZone]=useState('')
-  if(start && places.some(z=>z.id===start))return <Visitor key={start} from={start} sim={sim}/>
   const frame=snapshot(sim,p.time)
   const trip=sim.featured[selection]
   const done=p.time>=sim.end
   const label=done?'Reia simularea':p.playing?'Pauză':p.time?'Continuă':'Pornește simularea'
-  const view=(i:number)=>{select(i);setQR('');setZone('')}
-  const showQR=(id:string)=>{p.seek(p.time);setQR(id);setZone('');select(-1)}
+  const view=(i:number)=>{inspect(undefined);select(i);setQR('');setZone('')}
+  const showQR=(id:string)=>{inspect(undefined);p.seek(p.time);setQR(id);setZone('');select(-1)}
   const moved=frame.arrived+frame.transit
   const destinationCount=new Set(sim.trips.filter(t=>t.depart<=p.time).map(t=>t.station.zone)).size
   const reserved=Object.values(frame.reserved).reduce((sum,n)=>sum+n,0)
@@ -180,13 +188,22 @@ export default function Crowd({start}:{start:string|null}){
     />
     <div className={host.grid}>
       <OccupancyMap>
-          <CrowdMap sim={sim} time={p.time} frame={frame} selection={selection} qr={!!qr} onSelect={view}
-           zone={id=>{if(qr&&id!=='stage')showQR(id);else setZone(z=>z===id?'':id)}}/>
+          <CrowdMap sim={sim} time={p.time} frame={frame} selection={selection} selected={entry} qr={!!qr} onSelect={view}
+           zone={id=>{if(qr&&id!=='stage')showQR(id);else {inspect(undefined);setZone(z=>z===id?'':id)}}}/>
           <div className={s.toolbar}>
             {trip?<button onClick={()=>view(-1)}><ArrowLeft size={16}/> Toată harta</button>:
               <Link to="/operator"><ArrowLeft size={16}/> Închide simularea</Link>}
             <button onClick={()=>qr?view(-1):showQR(trip?.from??'south')}><QrCode size={16}/>{qr?'Vezi fluxul':'Ecrane QR'}</button>
           </div>
+          {entry?.offer&&<div className={s.popover+' '+s.inspected} role="status">
+            <div><b>{entry.title} · {clock(entry.at)}</b>
+              <p>{entry.kind==='declined'?'Rămâne la '+zoneName(entry.offer.from):zoneName(entry.offer.from)+' → '+entry.offer.station.name}</p>
+            </div>
+            <button onClick={()=>inspect(undefined)} aria-label="Închide selecția"><X size={18}/></button>
+          </div>}
+          {!entry?.offer&&!zone&&!qr&&!trip&&<div className={s.key}>
+            <span>Pe traseu</span><span>Profil demo</span>
+          </div>}
           {zone&&<div className={s.popover} role="status">
             <div><b>{zoneName(zone)} · {format(frame.present[zone])} persoane</b>
             <p>{zone==='stage'?'Concert în desfășurare · 4 sectoare × 1.000 · 0 invitații':
@@ -206,17 +223,20 @@ export default function Crowd({start}:{start:string|null}){
               <button onClick={()=>showQR(trip.from)}><QrCode size={16}/> QR de start</button>
               <button onClick={()=>view((selection+1)%3)}>Alt profil <ArrowRight size={16}/></button>
             </div>
-          </section>:<Visitors sim={sim} time={p.time} frame={frame} choose={view}/>}
+          </section>:<Decisions key={runId} log={log} selected={entry} inspect={e=>{inspect(e);setZone('')}} sim={sim} time={p.time} seek={p.seek} choose={view}>
+            <Visitors sim={sim} time={p.time} frame={frame} choose={view}/>
+          </Decisions>}
         {!qr&&<div className={s.playback}>
           <div className={s.summary}>
             <strong>{moved} / {excess} plecări</strong>
             <span>{done?'3 zone la 50% · '+destinationCount+' destinații':format(frame.invited)+' invitați · Țintă 50%'}</span>
           </div>
           <div className={s.controls}>
-            <button className={s.pink} onClick={p.toggle}>{p.playing?<Pause size={17}/>:<Play size={17} fill="currentColor"/>}{label}</button>
-            <input aria-label="Timp simulat" type="range" min="0" max={sim.end} value={Math.floor(p.time)} onChange={e=>p.seek(+e.target.value)}/>
-            <b>{clock(p.time)} <small>×30</small></b>
-            <button aria-label="Resetează simularea" title="Resetează" onClick={()=>{p.seek(0);view(-1)}}><RotateCcw size={17}/></button>
+            <button className={s.pink} onClick={()=>{inspect(undefined);if(done)setRunId(n=>n+1);p.toggle()}}>{p.playing?<Pause size={17}/>:<Play size={17} fill="currentColor"/>}{label}</button>
+            <input aria-label="Timp simulat" type="range" min="0" max={sim.end} value={Math.floor(p.time)} onChange={e=>{inspect(undefined);p.seek(+e.target.value)}}/>
+            <b>{clock(p.time)} <button className={s.speed} aria-label={'Viteză simulare ×'+speed}
+              title="Schimbă viteza" onClick={()=>setSpeed(speed===30?1:speed===1?5:30)}>×{speed}</button></b>
+            <button aria-label="Resetează simularea" title="Resetează" onClick={()=>{p.seek(0);setSpeed(30);setRunId(n=>n+1);view(-1)}}><RotateCcw size={17}/></button>
           </div>
         </div>}
       </aside>

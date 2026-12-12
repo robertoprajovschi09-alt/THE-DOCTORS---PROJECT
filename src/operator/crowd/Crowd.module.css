@@ -153,3 +153,15 @@
   .screens .heading{padding-top:9px}
   .screens select{padding:8px}
 }
+.controls .speed{background:var(--line);font-size:12px;min-height:28px;min-width:33px;padding:4px 5px}
+.controls .speed:hover{color:var(--pink-text)}
+.popover.inspected{left:12px;right:auto;transform:none;min-width:0;max-width:40%;font-size:13px;padding:10px 12px}
+.key{position:absolute;bottom:12px;left:12px;display:flex;gap:12px;padding:7px 10px;border-radius:20px;background:#fffef7ed;color:#15121c;box-shadow:0 2px 6px #0001;font-size:12px;font-weight:690;pointer-events:none}
+.key span{display:flex;gap:5px;align-items:center}
+.key span:before{content:'';width:8px;height:8px;background:#5425ac;border-radius:50%}
+.key span+span:before{background:#126cff;box-shadow:0 0 0 3px #126cff26}
+@media(max-width:700px){
+  .key{display:none}
+  .popover.inspected{bottom:6px;left:6px;max-width:calc(100% - 12px);padding:4px 6px 4px 9px;font-size:11px}
+  .popover.inspected p{display:none}
+}
