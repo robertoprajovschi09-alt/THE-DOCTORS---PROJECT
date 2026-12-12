@@ -19,6 +19,26 @@ async function readPlan(body: ReadableStream<Uint8Array>): Promise<{ input?: unk
   return JSON.parse(new TextDecoder().decode(bytes.subarray(0, length))) ?? {}
 }
 
+// n8n (Răzvan) ordonează aceleași locuri, cu aceleași reguli. Dacă nu răspunde
+// la timp sau răspunde greșit, continuăm cu Workers AI, apoi cu ordinea locală.
+type N8nEnv = { N8N_URL?: string; N8N_KEY?: string }
+async function askN8n(env: N8nEnv, input: PlanInput, pool: Item[]) {
+  if (!env.N8N_URL || !env.N8N_KEY) return null
+  try {
+    const response = await fetch(env.N8N_URL.replace(/\/$/, '') + '/webhook/nibiru/d1/plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Nibiru-Key': env.N8N_KEY },
+      body: JSON.stringify({ input, catalog: pool }),
+      signal: AbortSignal.timeout(6000),
+    })
+    if (!response.ok) return null
+    const data = await response.json() as { suggestions?: unknown }
+    return parseSuggestions(data.suggestions, pool)
+  } catch {
+    return null
+  }
+}
+
 const instructions = `Rank NIBIRU's available catalog for the visit's first evening in Romania, using the dates, hours, group type, interests and favorites. Times after midnight belong to that evening. Use only exact item IDs from catalog. Prices are lei per person, durations are minutes. Return three different ordered lists of 6–8 unique IDs (fewer only if necessary). These are ranked candidates including backups. The app fits stops into the chosen interval with 15 minutes walking time between stops.
 Each list needs exactly one street item if meal is true, otherwise none. Prioritize a suitable first activity, then the meal, then a varied mix of experiences at different venues. Use different leading activities where possible. Consider light for sunset photos and neon.
 Economic: cheapest street meal and free activities. For sports fans, start with basketball if available. Echilibrat: match favorites, balance free activities with one paid activity. Descoperire: explore distinct attractions and new flavors. Return JSON only.`
@@ -65,7 +85,7 @@ async function rank(ai: Ai, input: PlanInput, pool: Item[]) {
   return suggestions
 }
 
-export async function plannerApi(request: Request, env: Pick<Env, 'AI' | 'PLAN_LIMIT'>) {
+export async function plannerApi(request: Request, env: Pick<Env, 'AI' | 'PLAN_LIMIT'> & N8nEnv) {
   if (request.method !== 'POST') return error(405, 'METHOD_NOT_ALLOWED', { Allow: 'POST' })
   if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return error(415, 'JSON_REQUIRED')
@@ -82,11 +102,13 @@ export async function plannerApi(request: Request, env: Pick<Env, 'AI' | 'PLAN_L
   const pool = available(input, zones).filter(item => eligible.includes(item.id))
   if (pool.length !== eligible.length) return error(400, 'INVALID_CATALOG')
   if (input.meal && !pool.some(i => i.kind === 'street')) return error(422, 'NO_MEAL')
-  if (!env?.AI) return error(503, 'AI_UNAVAILABLE')
   try {
     // Limit this public demo route per Cloudflare location, without storing IPs.
     const { success } = await env.PLAN_LIMIT.limit({ key: '/api/plan' })
     if (!success) return error(429, 'RATE_LIMITED', { 'Retry-After': '60' })
+    const fromN8n = await askN8n(env, input, pool)
+    if (fromN8n) return Response.json({ suggestions: fromN8n, source: 'n8n' }, { headers })
+    if (!env?.AI) return error(503, 'AI_UNAVAILABLE')
     const suggestions = await rank(env.AI, input, pool)
     if (!suggestions) return error(502, 'INVALID_SUGGESTIONS')
     return Response.json({ suggestions }, { headers })
