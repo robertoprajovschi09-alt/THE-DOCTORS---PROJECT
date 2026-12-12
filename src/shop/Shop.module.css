@@ -8,7 +8,7 @@
 }
 .page a, .wallet a { text-decoration: none; }
 .page header, .page header a, .title, .timer, .price, .tag, .info b, .foot, .gold small, .gold b,
-.gold a, .days, .cta, .shopLink, .voucher, .ticket small { display: flex; align-items: center; gap: 6px; }
+.gold a, .cta, .shopLink, .voucher, .ticket small { display: flex; align-items: center; gap: 6px; }
 .page header, .title, .foot { justify-content: space-between; }
 .page header {
   position: sticky; top: 0; z-index: 3; background: var(--surface);
@@ -59,9 +59,6 @@
 .gold h2 { font-size: 37px; margin: 12px 0 8px; line-height: .96; }
 .gold em { color: #ffda79; font-style: normal; }
 .gold p { margin: 0; font-size: 12px; width: 53%; color: #ffebcf; line-height: 1.45; }
-.days { font-size: 11px; color: #ffe19d; margin: 14px 0; font-weight: 740; }
-.days i { width: 24px; height: 5px; background: #ffffff30; border-radius: 4px; }
-.days .filled { background: #ffda79; }
 .gold a, .gold b { background: #ffda79; color: #241b0e; font-weight: 800; border-radius: 10px; padding: 12px; font-size: 12px; width: fit-content; }
 .gold span { display: block; color: #f3d9bb; font-size: 11px; margin-top: 12px; }
 .heading { margin: 28px 0 14px; font-size: 22px; }

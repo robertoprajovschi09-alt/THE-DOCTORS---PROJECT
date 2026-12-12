@@ -22,8 +22,7 @@
 <text x="104" y="31" text-anchor="middle" font-size="10" letter-spacing="3" font-weight="800" fill="#694313">NIBIRU</text>
 <text x="104" y="58" text-anchor="middle" font-size="24" font-weight="950" letter-spacing="-1" fill="#573410">GOLDEN</text>
 <text x="104" y="82" text-anchor="middle" font-size="24" font-weight="950" letter-spacing="-1" fill="#573410">TICKET</text>
-<path d="M204 44l4 14 14 4-14 4-4 14-4-14-14-4 14-4z" fill="#754914"/>
+<path d="M198 42v41m6-41v41m10-41v41m4-41v41" stroke="#754914" stroke-width="2"/>
 <text x="104" y="101" text-anchor="middle" font-size="8" letter-spacing="1.8" fill="#82521d">DREAM WEEKEND</text>
 </g>
-<path fill="#fff2b1" d="M277 26l3 13 13 3-13 3-3 13-3-13-13-3 13-3zM27 145l2 9 9 2-9 2-2 9-2-9-9-2 9-2z"/>
 </svg>

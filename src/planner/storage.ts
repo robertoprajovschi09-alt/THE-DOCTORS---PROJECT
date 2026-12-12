@@ -20,7 +20,7 @@ export function isEvening(data: Saved | null): data is SavedEvening {
     })
 }
 const key = scopedKey('nibiru.planner')
-const visitSlot = 'nibiru.planner.visit.v1'
+const visitSlot = scopedKey('nibiru.planner.visit.v1')
 
 export function makePlan(answers: Answers, variant: Variant = 'Echilibrat'): Saved {
   const visit = getVisit()

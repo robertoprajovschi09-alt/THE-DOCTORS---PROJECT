@@ -209,7 +209,7 @@
 .primary { display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: var(--c); color: var(--on-accent); }
 .primary:disabled { opacity: 0.7; cursor: default; }
 
-/* ---------------- Ștampile ---------------- */
+/* Lista de misiuni */
 .section { display: grid; gap: 12px; margin-top: 8px; }
 .secHead { display: flex; justify-content: space-between; align-items: baseline; }
 .secHead h3 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.3px; }
@@ -220,32 +220,6 @@
   margin-left: auto; color: var(--pink-text); font-size: 14px; font-weight: 750; text-decoration: none;
 }
 .mapLink:hover { text-decoration: underline; }
-.stamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; text-decoration: none; padding: 5px 0; }
-.stamp {
-  display: grid;
-  place-content: center;
-  justify-self: center;
-  width: min(100%, 102px);
-  gap: 4px;
-  aspect-ratio: 1;
-  border: 1.5px dashed var(--line);
-  border-radius: 50%;
-  color: var(--muted);
-  font-size: 18px;
-  font-weight: 800;
-  text-align: center;
-}
-.got {
-  border: 2px solid var(--c);
-  box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 4.5px var(--c);
-  color: var(--c);
-  transform: rotate(var(--r));
-  animation: thump 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
-}
-.stamp small { font-size: 8px; font-weight: 800; letter-spacing: 0.06em; }
-.stamp strong { font-size: clamp(9px, 2.45vw, 11px); font-weight: 900; text-transform: uppercase; line-height: 1.1; }
-@keyframes thump { from { transform: rotate(var(--r)) scale(1.8); opacity: 0; } }
-
 .demoTools { display: flex; justify-content: center; gap: 18px; margin-top: 10px; }
 .demoTools button { min-height: 44px; border: 0; background: none; color: var(--muted); font: 600 13px var(--font); text-decoration: underline; cursor: pointer; }
 
@@ -259,7 +233,6 @@
 @media (max-width: 370px) {
   .legend, .consoleHead, .unavailable { font-size: 10px; }
   .legend { gap: 3px; }
-  .stamps { gap: 10px 6px; }
 }
 
 /* Misiuni disponibile în ediția curentă */
@@ -323,7 +296,6 @@
 .shop span { display: grid; gap: 3px; flex: 1; }
 .shop strong { font-size: 20px; letter-spacing: -.5px; font-weight: 900; }
 .shop small { font-size: 13px; }
-.stamp strong { max-width: 10ch; text-wrap: balance; }
 .eyebrow { line-height: 1.4; }
 :global([data-theme='light']) .eyebrow, :global([data-theme='light']) .got { --ink: color-mix(in srgb,var(--c),black 48%); color: var(--ink); }
 :global([data-theme='light']) .tileCount .finished { color: #227125; }
@@ -351,7 +323,6 @@
 a.primary { text-decoration: none; }
 .notice { overflow-wrap: anywhere; }
 .zone text { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
-.stamp strong { width: fit-content; margin-inline: auto; }
 .go { flex: none; width: 40px; height: 40px; border: 0; background: var(--surface); color: var(--text); border-radius: 50%; display: grid; place-content: center; }
 .here { overflow: hidden; max-width: 128px; }
 .meta li { flex-wrap: wrap; }
@@ -364,3 +335,10 @@ a.primary { text-decoration: none; }
   .hub { gap: 10px; }
   .console { gap: 10px; }
 }
+
+.sizePrompt { width: min(360px, calc(100vw - 32px)); padding: 22px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 20px; }
+.sizePrompt::backdrop { background: rgb(0 0 0 / .72); }
+.sizePrompt h2 { font-size: 21px; margin: 0; }
+.sizePrompt p { font-size: 14px; color: var(--text-2); line-height: 1.45; }
+.sizePrompt div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 15px 0; }
+.sizePrompt div button { background: var(--pink); color: #000; border: 0; border-radius: 14px; min-height: 46px; font-weight: 750; }

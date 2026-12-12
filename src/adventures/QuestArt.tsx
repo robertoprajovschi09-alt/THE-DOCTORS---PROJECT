@@ -39,7 +39,6 @@ export function QuestArt({ level }: { level: number }) {
   return (
     <svg viewBox="0 0 72 72" fill="none" stroke="#101010" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
       {art[level - 1]}
-      <path d="m58 3 2.5 8L68 14l-7.5 3L58 25l-3-8-7-3 7-3z" fill="#fff" strokeWidth="2" />
     </svg>
   )
 }

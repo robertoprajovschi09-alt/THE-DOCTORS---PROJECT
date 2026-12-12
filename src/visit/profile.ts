@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { activeDemo } from '../demo/session.ts'
+import { endVisit } from '../passport/experiences.ts'
+import { readLegacy } from '../passport/legacy.ts'
+import { identity, scopedKey, suffix } from '../demo/session.ts'
 import type { DemoPerson } from '../demo/people.ts'
 import type { Series } from '../passport/types.ts'
 
@@ -43,19 +45,9 @@ export function isVisit(data: unknown): data is Visit {
 // Interests rank suggestions, never grant XP or select a demo identity.
 const taste: Record<Group, string> = { familie: 'BUNZO', singur: 'CRISPO', cuplu: 'SOLIA', prieteni: 'LUNO' }
 const first: Record<Group, Series> = { familie: 'secret', singur: 'beat', cuplu: 'summer', prieteni: 'beat' }
-const empty = { muzica: [], artisti: [], mancare: [], atractii: [], recompense: [], spectacole: [] }
-function guestAnswers(): DemoPerson['answers'] {
-  try {
-    const saved = JSON.parse(localStorage.getItem('nibiru.passport.answers.v1') ?? 'null')
-    if (saved && Object.keys(empty).every(key => Array.isArray(saved[key]) && saved[key].length <= 50 &&
-      saved[key].every((v: unknown) => typeof v === 'string' && v.length <= 100))) return saved
-  } catch { /* Optional, the booklet still works without storage. */ }
-  return empty
-}
-
 export function visitPerson(v: Visit): DemoPerson {
   const { group, size, interests } = v
-  const answers = guestAnswers()
+  const answers = readLegacy(suffix).answers
   const priority: Record<Interest, Series> = {
     muzica: group === 'familie' ? 'secret' : 'summer',
     mancare: 'taste', aventura: group === 'familie' ? 'secret' : 'beat',
@@ -75,9 +67,9 @@ export function visitPerson(v: Visit): DemoPerson {
   }
 }
 
-const key = 'nibiru.visit.v1'
+const key = scopedKey('nibiru.visit.v1')
 function read() {
-  if (activeDemo) return null
+  if (identity) return null
   try {
     const raw = JSON.parse(localStorage.getItem(key) ?? 'null')
     return isVisit(raw) ? raw : null
@@ -92,13 +84,14 @@ function subscribe(callback: () => void) {
 export const getVisit = () => current
 export const useVisit = () => useSyncExternalStore(subscribe, getVisit)
 export function saveVisit(v: Visit | null) {
-  if (activeDemo || (v !== null && !isVisit(v))) return false
+  if (identity || (v !== null && !isVisit(v))) return false
   let stored = false
   try {
     if (v) localStorage.setItem(key, JSON.stringify(v))
     else localStorage.removeItem(key)
     stored = true
   } catch { /* Keep this visit in memory if persistence is unavailable. */ }
+  if (!v || !current || v.from !== current.from || v.to !== current.to || v.when !== current.when) endVisit(suffix, current)
   current = v
   listeners.forEach(fn => fn())
   return stored

@@ -4,8 +4,8 @@ import { ArrowLeft, ArrowUpRight, Check, ChevronRight, Coins, Gift, Orbit, Route
 import { byId } from '../adventures/quests'
 import { usePassport } from '../passport/progress'
 import { useSavedPlan } from '../planner/storage'
-import { PEOPLE, type DemoPerson } from './people'
-import { activeDemo, readAnswers, switchProfile } from './session'
+import { PEOPLE, passportExamples, type DemoPerson } from './people'
+import { activeDemo, identity, readAnswers, switchProfile } from './session'
 import s from './Profiles.module.css'
 
 const group = { familie: '2 adulți și 2 copii', singur: 'Individual', cuplu: 'Cuplu' }
@@ -45,8 +45,8 @@ export function Planet({ kind }: { kind: DemoPerson['kind'] | 'prieteni' }) {
 
 export default function Profiles() {
   const [blocked, setBlocked] = useState(false)
-  const choose = (person: DemoPerson | null) => {
-    try { switchProfile(person) } catch { setBlocked(true) }
+  const choose = (person: { id: string } | null, to = '/profile') => {
+    try { switchProfile(person, to) } catch { setBlocked(true) }
   }
   return <main className={s.page}>
     <Link className={s.back} to="/profile"><ArrowLeft size={18} />Contul meu</Link>
@@ -62,8 +62,17 @@ export default function Profiles() {
         <Planet kind={p.kind}/>
       </button>)}
     </div>
+    <section aria-label="Pașaportul meu · conturi fictive">
+      <p className={s.note}>Pașaportul meu · conturi fictive</p>
+      {passportExamples.map(p => <button key={p.id} className={s.link + ' ' + s.restore}
+        data-person={p.id} aria-current={identity?.id === p.id}
+        onClick={() => choose(p, p.id === 'daria' ? '/pasaport?cont=nou' : '/pasaport')}>
+        {p.name} · {p.id === 'mara' ? 'Preferințe salvate' : 'Cont nou, fără răspunsuri'}
+        <ChevronRight size={16} />
+      </button>)}
+    </section>
     {blocked && <p role="alert">Permite stocarea în browser ca să schimbi profilul.</p>}
-    {activeDemo && <button className={s.restore} onClick={() => choose(null)}><ArrowLeft size={17} /> Revino la profilul meu</button>}
+    {identity && <button className={s.restore} onClick={() => choose(null)}><ArrowLeft size={17} /> Revino la profilul meu</button>}
     <p className={s.note}>Fiecare profil are progres separat pe acest dispozitiv. Profilul ales rămâne activ în fila curentă.</p>
   </main>
 }

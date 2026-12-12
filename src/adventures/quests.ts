@@ -2,23 +2,23 @@ import { QUEST_XP } from '../passport/rules.ts'
 import type { Series } from '../passport/types.ts'
 export type { Series } from '../passport/types.ts'
 export type Accent = 'pink' | 'yellow' | 'blue' | 'purple'
-export type Quest = { id: Series; title: string; tag: string; color: Accent; stamp: string; xp: number; level: number; text: string; cost: string; duration: string; total: number }
+export type Quest = { id: Series; title: string; tag: string; color: Accent; xp: number; level: number; text: string; cost: string; duration: string; total: number }
 export type Station = { id: string; quest: Series; step: string; name: string; zone: string; code?: string; clue: string; hint: string; walk: number; cost: string }
 export type Win = { quest: Quest; fromXp: number; toXp: number; earnedAt: string; station?: string }
-export const stampDate = (time: string) => new Date(time).toLocaleDateString('ro-RO', {
+export const completionDate = (time: string, en = false) => new Date(time).toLocaleDateString(en ? 'en-GB' : 'ro-RO', {
   timeZone: 'Europe/Bucharest', day: '2-digit', month: '2-digit', year: '2-digit',
 })
 
 export const QUESTS: Quest[] = [
-  { id: 'summer', title: 'Summer Dump', tag: 'Fotografie', color: 'pink', stamp: 'Summer', level: 1, total: 3, xp: QUEST_XP.summer,
+  { id: 'summer', title: 'Summer Dump', tag: 'Fotografie', color: 'pink', level: 1, total: 3, xp: QUEST_XP.summer,
     text: 'Descoperă trei locuri de fotografiat. Scanează fiecare punct și creează opțional un colaj de vară.', cost: 'Gratuit', duration: '15 min' },
-  { id: 'secret', title: 'Secret Planet', tag: 'Ghicitori', color: 'purple', stamp: 'Secret Planet', level: 2, total: 3, xp: QUEST_XP.secret,
+  { id: 'secret', title: 'Secret Planet', tag: 'Ghicitori', color: 'purple', level: 2, total: 3, xp: QUEST_XP.secret,
     text: 'O planetă a dispărut din universul NIBIRU. Rezolvă trei indicii și unește fragmentele ascunse pe Promenadă.', cost: 'Gratuit', duration: '20 min' },
-  { id: 'beat', title: 'Beat the Game', tag: 'Provocare', color: 'blue', stamp: 'Beat', level: 3, total: 1, xp: QUEST_XP.beat,
+  { id: 'beat', title: 'Beat the Game', tag: 'Provocare', color: 'blue', level: 3, total: 1, xp: QUEST_XP.beat,
     text: 'Alege una dintre cele cinci provocări. Participă și cere operatorului codul de finalizare.', cost: '0–45 lei', duration: '10–30 min' },
-  { id: 'taste', title: 'Taste the World', tag: 'Gastronomie', color: 'yellow', stamp: 'Taste', level: 4, total: 3, xp: QUEST_XP.taste,
+  { id: 'taste', title: 'Taste the World', tag: 'Gastronomie', color: 'yellow', level: 4, total: 3, xp: QUEST_XP.taste,
     text: 'Încearcă street food, o băutură fără alcool și un desert. Trei coduri de la casă îți deblochează o ofertă BUNZO în Weekly Shop.', cost: '3 achiziții', duration: '30–60 min' },
-  { id: 'worlds', title: '3 Days, 3 Worlds', tag: 'Fidelitate', color: 'pink', stamp: '3 Worlds', level: 5, total: 3, xp: QUEST_XP.worlds,
+  { id: 'worlds', title: '3 Days, 3 Worlds', tag: 'Fidelitate', color: 'pink', level: 5, total: 3, xp: QUEST_XP.worlds,
     text: 'Mâncare, aventură și spectacol în trei zile diferite, în orice ordine. Experiențele eligibile se salvează automat pentru Golden Ticket.', cost: 'În funcție de activități', duration: '3 zile' },
 ]
 

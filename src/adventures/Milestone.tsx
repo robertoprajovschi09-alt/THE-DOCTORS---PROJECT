@@ -26,9 +26,6 @@ export function Milestone({ apply, onClose }: { apply: (progress: Progress) => v
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [sparks] = useState(() => [...burst(28, 50, 34, 0.9), ...burst(22, 22, 20, 1.35), ...burst(22, 78, 24, 1.7)])
-  const [stars] = useState(() =>
-    Array.from({ length: 50 }, () => ({ left: `${Math.random() * 100}%`, top: `${Math.random() * 100}%`, '--t': `${1.5 + Math.random() * 2.5}s`, '--s': `${1 + Math.random() * 2}px` }) as CSSProperties),
-  )
   const [rain] = useState(() =>
     Array.from({ length: 60 }, (_, i) => ({
       left: `${Math.random() * 100}%`,
@@ -67,22 +64,12 @@ export function Milestone({ apply, onClose }: { apply: (progress: Progress) => v
   return createPortal(
     <dialog ref={dialog} onCancel={e => { e.preventDefault(); if (!pending) onClose() }}
       className={`${s.wrap} ${opened ? s.isOpen : ''}`} role="dialog" aria-modal="true" aria-label={`Nivelul ${level} atins`}>
-      <div className={s.stars} aria-hidden="true">{stars.map((st, i) => <i key={i} style={st} />)}</div>
       <div className={s.rays} aria-hidden="true" />
       <div className={s.waves} aria-hidden="true"><i /><i /><i /></div>
       <div className={s.sparks} aria-hidden="true">{sparks.map((st, i) => <i key={i} style={st} />)}</div>
       {opened && <div className={s.rain} aria-hidden="true">{rain.map((st, i) => <i key={i} style={st} />)}</div>}
 
       <div className={s.content}>
-        <div className={s.badge}>
-          <svg viewBox="0 0 200 200" aria-hidden="true">
-            <circle cx="100" cy="100" r="92" className={s.track} />
-            <circle cx="100" cy="100" r="92" className={s.progress} />
-            <ellipse cx="100" cy="100" rx="98" ry="26" transform="rotate(-18 100 100)" className={s.orbit} />
-          </svg>
-          <strong>{level}</strong>
-        </div>
-
         <p className={s.kicker}>Legendă NIBIRU · Demo</p>
         <h2 className={s.title} aria-label={`Nivelul ${level}`}>
           {`NIVELUL ${level}`.split('').map((ch, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{ch === ' ' ? ' ' : ch}</span>)}

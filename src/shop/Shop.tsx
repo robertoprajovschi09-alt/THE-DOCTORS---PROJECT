@@ -2,7 +2,8 @@ import { restaurantOffer } from '../visit/nowRules'
 import { useVisit, visitPerson } from '../visit/profile'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Clock3, Crown, LockKeyhole, Shirt, Sparkles, Tickets, X } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Clock3, Crown, LockKeyhole, Shirt, Tickets, X } from 'lucide-react'
+import { usePrefs } from '../ui/prefs'
 import { activeDemo } from '../demo/session'
 import { sendAction, usePassport } from '../passport/progress'
 import type { Progress } from '../passport/types'
@@ -11,7 +12,7 @@ import s from './Shop.module.css'
 
 const art = import.meta.glob<string>('./art/*.svg', { eager: true, import: 'default' })
 const image = (name: string) => art['./art/' + name + '.svg']
-const golden = (progress: Progress) => progress.stamps.some(stamp => stamp.id === 'worlds')
+const golden = (progress: Progress) => progress.stamps.some(entry => entry.id === 'worlds')
 const pathTo = (id: string) => '/shop?item=' + id
 const gifts = ITEMS.filter(item => !item.cost)
 
@@ -67,21 +68,19 @@ function Balance({ value }: { value: number }) {
 }
 
 function GoldenTicket({ progress }: { progress: Progress }) {
+  const en = usePrefs().lang === 'en'
   const hasTicket = golden(progress)
-  const days = hasTicket ? 3 : new Set(progress.steps.filter(s => s.id === 'worlds').map(s => s.day)).size
   return (
     <section className={s.gold}>
       <img src={image('ticket')} alt="" />
-      <small><Sparkles size={12} /> Dream Weekend · Demo</small>
+      <small>Dream Weekend · Demo</small>
       <h2>Golden<br /><em>Ticket.</em></h2>
-      <p>{hasTicket ? 'Bilet de colecție deblocat în pașaport.' : 'Termină 3 Days, 3 Worlds pentru biletul tău.'}</p>
-      <div className={s.days}>
-        {[1, 2, 3].map(n => <i key={n} className={days >= n ? s.filled : ''} />)}
-        {days}/3 zile
-      </div>
-      {hasTicket ? <b><Check size={16}/> Obținut gratuit</b>
-        : <Link to="/adventures">Vezi misiunile <ChevronRight size={16}/></Link>}
-      <span>Simulare fără tragere la sorți sau premii reale.</span>
+      <p>{hasTicket
+        ? (en ? 'Find your ticket in My account → Vouchers.' : 'Găsești biletul în Contul meu → Vouchere.')
+        : (en ? 'Finish 3 Days, 3 Worlds to unlock your ticket.' : 'Termină 3 Days, 3 Worlds pentru biletul tău.')}</p>
+      {hasTicket ? <b><Check size={16}/> {en ? 'Unlocked for free' : 'Obținut gratuit'}</b>
+        : <Link to="/adventures">{en ? 'View quests' : 'Vezi misiunile'} <ChevronRight size={16}/></Link>}
+      <span>{en ? 'Demo only. No prize draw or real prizes.' : 'Simulare fără tragere la sorți sau premii reale.'}</span>
     </section>
   )
 }

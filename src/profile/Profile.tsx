@@ -1,5 +1,5 @@
 import { VisitLink } from '../visit/VisitCard'
-import { activeDemo } from '../demo/session'
+import { activeDemo, endSession, example } from '../demo/session'
 import { DemoSummary, ProfileLink } from '../demo/Profiles'
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -53,7 +53,7 @@ export default function Profile() {
   const prefs = usePrefs()
   const { tickets } = useSelection()
   const t = useT()
-  const navigate = useNavigate()
+  const [exitFailed, setExitFailed] = useState(false)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState({ name: prefs.name, email: prefs.email })
 
@@ -61,7 +61,13 @@ export default function Profile() {
     <main className={s.page}>
       <h1 className={s.title}>{t('account')}</h1>
 
-      {activeDemo ? <DemoSummary person={activeDemo} /> : <>
+      {activeDemo ? <DemoSummary person={activeDemo} /> : example ? <>
+        <div className={s.card}>
+          <div className={s.avatar}>{example.name[0]}</div>
+          <div className={s.who}><strong>{example.name}</strong><span>Profil fictiv · Demo</span></div>
+        </div>
+        <ProfileLink />
+      </> : <>
       <div className={s.card}>
         <div className={s.avatar}>{prefs.name.trim().charAt(0).toUpperCase() || '?'}</div>
         {editing ? (
@@ -143,11 +149,17 @@ export default function Profile() {
         {(['privacy', 'campaigns', 'terms', 'cookies'] as const).map(k => <Link key={k} to={`/profile/${k}`}>{t(k)}</Link>)}
       </nav>
 
-      {activeDemo ? <Link className={s.row} to="/demo">Schimbă profilul demo</Link> : <button className={`${s.row} ${s.logout}`} onClick={() => { clearSelection(); resetPrefs(); navigate('/') }}>
+      {activeDemo ? <Link className={s.row} to="/demo">Schimbă profilul demo</Link> : <button className={`${s.row} ${s.logout}`} onClick={() => {
+        try {
+          if (!example) { clearSelection(); resetPrefs() }
+          endSession()
+        } catch { setExitFailed(true) }
+      }}>
         <LogOut size={24} className={s.rowIcon} />
         <span className={s.rowLabel}>{t('logout')}</span>
         <ChevronRight size={18} className={s.chev} />
       </button>}
+      {exitFailed && <p role="alert">Nu am putut închide sesiunea. Reîncearcă.</p>}
     </main>
   )
 }

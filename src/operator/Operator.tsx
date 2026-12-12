@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { ArrowLeft, ArrowUpRight, Check, Copy, LayoutDashboard, Printer, QrCode, RefreshCw, X, Activity } from 'lucide-react'
+import { usePrefs } from '../ui/prefs'
 import { STATIONS } from '../adventures/quests'
 import { getProgress } from '../passport/progress'
 import HeatMap, { type Adjustment } from './HeatMap'
@@ -13,21 +14,26 @@ import Presentation from './Presentation'
 import presentation from './Presentation.module.css'
 
 const base = window.location.origin + '/#/'
-const posters: Poster[] = [{
-  series: 'Primul QR',
-  name: 'Promenada',
-  message: 'Scanează pentru prima ștampilă. Primești 50 XP și 10 monede.',
-  href: base + 'misiune/promenada-p7x3k9',
-  code: 'promenada-p7x3k9',
-}]
-for (const station of STATIONS) {
-  if (!station.code) continue
-  const secret = station.quest === 'secret'
-  posters.push({
-    series: secret ? 'Secret Planet' : 'Summer Dump', name: station.name,
-    code: station.code, href: base + 'scan/' + station.code,
-    message: secret ? 'Scanează și adună un fragment din planeta secretă.' : 'Scanează și bifează un loc din albumul verii.',
-  })
+function stationPosters(en: boolean): Poster[] {
+  const items: Poster[] = [{
+    series: en ? 'First QR' : 'Primul QR',
+    name: 'Promenada',
+    message: en ? 'Scan and confirm your visit to earn 50 XP and 10 coins.' : 'Scanează și confirmă vizita pentru 50 XP și 10 monede.',
+    href: base + 'misiune/promenada-p7x3k9',
+    code: 'promenada-p7x3k9',
+  }]
+  for (const station of STATIONS) {
+    if (!station.code) continue
+    const secret = station.quest === 'secret'
+    items.push({
+      series: secret ? 'Secret Planet' : 'Summer Dump', name: station.name,
+      code: station.code, href: base + 'scan/' + station.code,
+      message: secret
+        ? (en ? 'Scan to confirm this clue for Secret Planet.' : 'Scanează și confirmă indiciul din Secret Planet.')
+        : (en ? 'Scan to confirm this summer photo spot.' : 'Scanează și bifează un loc din albumul verii.'),
+    })
+  }
+  return items
 }
 
 type Issue = { code: string; expires: number }
@@ -245,6 +251,7 @@ export function SessionBoard() {
 }
 
 export default function Operator() {
+  const en = usePrefs().lang === 'en'
   const { pathname } = useLocation()
   const showPosters = pathname.startsWith('/afise')
   return <main className={showPosters ? s.page : s.page + ' ' + presentation.page}>
@@ -255,6 +262,6 @@ export default function Operator() {
         <NavLink to="/afise"><Printer size={17}/> Afișe QR</NavLink>
       </div>
     </nav>
-    {showPosters ? <Posters items={posters} /> : <Presentation />}
+    {showPosters ? <Posters items={stationPosters(en)} /> : <Presentation />}
   </main>
 }

@@ -59,32 +59,9 @@
   text-wrap: balance;
 }
 
-.earned, .outline {
-  display: block;
-  width: clamp(132px, 24dvh, 194px);
-  max-width: 82%;
-  margin: clamp(14px, 3dvh, 26px) auto;
-  color: var(--pink);
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: .23em;
-  transform: rotate(-12deg);
-}
-
-.outline { color: #cca3d4; opacity: .8; }
-.earned { filter: drop-shadow(0 0 16px #ff95cc35); }
-@media (prefers-reduced-motion: no-preference) {
-  .earned { animation: imprint .42s ease-out; }
-}
-
-@keyframes imprint {
-  0% { opacity: 0; transform: rotate(-4deg) scale(1.32); }
-  65% { opacity: 1; transform: rotate(-13deg) scale(.96); }
-}
-
 .message {
   max-width: 32ch;
-  margin: auto;
+  margin: 20px auto;
   font-size: 14px;
   line-height: 1.45;
   color: #e6dce6;
@@ -146,7 +123,6 @@
   .header { margin-bottom: 8px; }
   .ticket { padding-top: 16px; }
   .ticket h1 { font-size: 26px; }
-  .earned, .outline { width: 123px; margin-block: 12px; }
   .message { font-size: 13px; }
   .reward { margin-top: 14px; padding-block: 14px; }
   .action { margin-top: 12px; }

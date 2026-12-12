@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRight, ChevronRight, Gift } from 'lucide-react'
+import { usePrefs } from '../ui/prefs'
 import { usePassport } from '../passport/progress'
 import type { Progress } from '../passport/types'
 import { LEVELS, QUEST_XP, rankOf, type QuestId } from '../passport/rules'
@@ -11,16 +12,17 @@ const legacy = new Set<QuestId>(['luno', 'roata', 'hype', 'parola', 'quiz'])
 const rewards = ['Limonadă gratis la Luno', 'Tură gratis cu roata panoramică', 'Intrare gratis la Hype Play', 'Shot de espresso la Berărie']
 
 export function Rewards({ progress, fromVouchers = false }: { progress: Progress; fromVouchers?: boolean }) {
-  const { level, stamps, purchases } = progress
+  const en = usePrefs().lang === 'en'
+  const { level, stamps: completions, purchases } = progress
   // The retired demo unlocked the level 3 voucher at 200 XP.
-  const oldXp = stamps.reduce((total, { id }) => total + (legacy.has(id) || id === 'promenada' ? QUEST_XP[id] : 0), 0)
+  const oldXp = completions.reduce((total, { id }) => total + (legacy.has(id) || id === 'promenada' ? QUEST_XP[id] : 0), 0)
   const unlocked = rewards.slice(0, Math.max(level - 1, oldXp >= 200 ? 2 : 0))
-  const bunzo = !fromVouchers && stamps.some(stamp => stamp.id === 'taste') && !purchases.some(item => item.id === 'bunzo')
-  const ticket = !fromVouchers && stamps.some(stamp => stamp.id === 'worlds')
+  const bunzo = !fromVouchers && completions.some(entry => entry.id === 'taste') && !purchases.some(item => item.id === 'bunzo')
+  const ticket = !fromVouchers && completions.some(entry => entry.id === 'worlds')
   if (!unlocked.length && !bunzo && !ticket) return null
   return (
     <section className={s.list}>
-      <h3>Recompensele tale</h3>
+      <h3>{en ? 'Your rewards' : 'Recompensele tale'}</h3>
       {!fromVouchers && level >= 5 && !purchases.some(item => item.id === 'vip5') && <Link className={s.perk} to="/shop?item=vip5">
         <span><small>Nivel 5 · Cadou gratuit</small>Acces VIP Nibiru Arena</span><Gift size={20} />
       </Link>}
@@ -33,7 +35,7 @@ export function Rewards({ progress, fromVouchers = false }: { progress: Progress
       {unlocked.map((reward, i) => (
         <div key={reward} className={s.voucher}>
           <div>
-            <small>{level < i + 2 ? 'Arhiva demo' : 'Voucher · ' + LEVELS[i + 1].name}</small>
+            <small>{level < i + 2 ? (en ? 'Unlocked voucher' : 'Voucher deblocat') : 'Voucher · ' + LEVELS[i + 1].name}</small>
             <strong>{reward}</strong>
           </div>
           <span>Demo</span>
@@ -62,14 +64,16 @@ export function ProfileVouchers() {
 }
 
 export function PassportBand({ progress, fromVouchers = false }: { progress: Progress; fromVouchers?: boolean }) {
-  const { xp, coins, stamps } = progress
+  const en = usePrefs().lang === 'en'
+  const { xp, coins } = progress
   const { level, name, target, percent } = rankOf(xp)
-  const collected = stamps.filter(item => !legacy.has(item.id)).length
   return (
     <Link to="/pasaport" state={{ fromQuests: !fromVouchers, fromVouchers }} className={s.band}
-      aria-label={`Vezi pașaportul, nivel ${level}, ${xp} XP, ${coins} monede, ${name}, ${collected} din 6 ștampile`}>
+      aria-label={en
+        ? 'View passport, level ' + level + ', ' + xp + ' XP, ' + coins + ' coins, ' + name
+        : 'Vezi pașaportul, nivel ' + level + ', ' + xp + ' XP, ' + coins + ' monede, ' + name}>
       <div className={s.level}>
-        <small>{level === 5 ? <Gift size={14} aria-label="Nivel cu premiu" /> : 'Nivel'}</small>
+        <small>{level === 5 ? <Gift size={14} aria-label={en ? 'Level reward' : 'Nivel cu premiu'} /> : (en ? 'Level' : 'Nivel')}</small>
         <strong>{level}</strong>
       </div>
       <div className={s.xp}>
@@ -77,12 +81,12 @@ export function PassportBand({ progress, fromVouchers = false }: { progress: Pro
           <strong>{name} <ArrowUpRight size={14} strokeWidth={3} /></strong>
           <span>{xp} XP</span>
         </div>
-        <div className={s.bar} title={target ? 'Următorul nivel la ' + target + ' XP' : 'Nivel maxim'}>
+        <div className={s.bar} title={target ? (en ? 'Next level at ' : 'Următorul nivel la ') + target + ' XP' : (en ? 'Max level' : 'Nivel maxim')}>
           <i style={{ width: percent + '%' }} />
         </div>
         <div className={s.bottom}>
-          <span><b className={s.coin}>N</b>{coins} monede</span>
-          <span>{collected}/6 ștampile</span>
+          <span><b className={s.coin}>N</b>{coins} {en ? 'coins' : 'monede'}</span>
+          <span>{en ? 'My passport' : 'Pașaportul meu'}</span>
         </div>
       </div>
     </Link>

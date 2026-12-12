@@ -82,14 +82,15 @@ type RequestOffer = Extract<Action,{action:'offer'}>
 export async function reserve(c: Context, request: RequestOffer, progress: Progress) {
   const { db,hash,room,now } = c
   if (progress.offer) return 'Ai deja o invitație. Am reluat-o.'
-  const size = request.size ?? c.demo?.size ?? 1
+  const size = request.size ?? c.demo?.size
+  if (size === undefined) throw new Problem('Confirmă numărul de persoane pentru această vizită.', 409)
   if (!Number.isInteger(size) || size<1 || size>6 || (request.id && !byId(request.id)) ||
     (request.station && !byStation(request.station))) throw new Problem('Verifică opțiunile alese.')
   const skipped = await db.prepare(`SELECT station FROM quest_offers WHERE visitor=? AND room=?
     AND closed='released' AND created>? ORDER BY created DESC LIMIT 4`).bind(hash,room,now-300000).all<{station:string}>()
   const day = dayInRomania(now)
   const interest = request.interest ?? (c.demo ? 'profile' : '')
-  const priorities = c.demo?.quests ?? request.priorities ?? []
+  const priorities = request.priorities ?? c.demo?.quests ?? []
   if (!Array.isArray(priorities) || priorities.length > 3 || priorities.some(id => typeof id !== 'string' || !byId(id))) {
     throw new Problem('Verifică misiunile preferate.')
   }

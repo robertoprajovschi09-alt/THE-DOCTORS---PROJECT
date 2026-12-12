@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { activeDemo, readAnswers, scopedKey } from '../demo/session'
+import { readLegacy } from '../passport/legacy'
+import { activeDemo, readAnswers, suffix } from '../demo/session'
 import { pickSponsored, track, useCampaigns } from './adsData'
 import { SponsoredCard } from './SponsoredCard'
 
@@ -13,7 +14,7 @@ export const ADS_DEMO = 'nibiru.adsDemo'
 
 function passportFoods(): string[] {
   try {
-    const answers = activeDemo ? readAnswers(activeDemo) : JSON.parse(localStorage.getItem(scopedKey('nibiru.passport.answers.v1')) ?? 'null')
+    const answers = activeDemo ? readAnswers(activeDemo) : readLegacy(suffix).answers
     const list: unknown = answers?.mancare
     return Array.isArray(list) ? list.map(v => FOOD[String(v)]).filter(Boolean) : []
   } catch {

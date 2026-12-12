@@ -1,4 +1,4 @@
-import { personFor } from '../src/demo/people.ts'
+import { personFor, passportExample } from '../src/demo/people.ts'
 import { coinsFor, levelOf, QUEST_XP, type QuestId } from '../src/passport/rules.ts'
 import type { Action, Progress } from '../src/passport/types.ts'
 import { ensureTables, Problem, type Context } from './db.ts'
@@ -46,9 +46,9 @@ export async function snapshot(c: Context): Promise<Progress> {
   ])
   const rows = claims.results.filter(row => Object.hasOwn(QUEST_XP,row.id))
   // Only the server preset can seed a demo balance. No stamps or visits are invented.
-  const initial = c.demo?.xp ?? 0
+  const initial = c.account?.xp ?? c.demo?.xp ?? 0
   const xp = rows.reduce((acc,row)=>acc+row.xp,initial)
-  const coins = rows.reduce((acc,row)=>acc+row.coins,coinsFor(initial))-spentCoins(purchases)
+  const coins = rows.reduce((acc,row)=>acc+row.coins,c.account?.coins ?? coinsFor(initial))-spentCoins(purchases)
   const earnedAt = rows.find(row=>row.id==='promenada')?.earnedAt ?? null
   return { xp,coins,level:levelOf(xp),completed:!!earnedAt,earnedAt,
     stamps: rows.map(({id,earnedAt})=>({id,earnedAt})), ...visits, offer, purchases, room:c.room || null,
@@ -73,7 +73,7 @@ async function act(c: Context, a: Action) {
       return scan(c,a.code)
     }
     case 'buy': case 'redeem': {
-      try { message = await shopAction(c.db,c.hash,a.action,a.id,c.demo) }
+      try { message = await shopAction(c.db,c.hash,a.action,a.id,c.demo ?? c.account) }
       catch (e) {
         if (e instanceof ShopError) throw new Problem(e.message)
         throw e
@@ -86,7 +86,7 @@ async function act(c: Context, a: Action) {
 }
 
 export async function passportApi(request: Request, db: D1Database, route: string) {
-  const headers = new Headers({ 'Cache-Control':'private, no-store', Vary:'Cookie, X-Nibiru-Demo' })
+  const headers = new Headers({ 'Cache-Control':'private, no-store', Vary:'Cookie, X-Nibiru-Demo, X-Nibiru-Guest' })
   const fail = (status:number,error:string)=>Response.json({ok:false,error},{status,headers})
   const ok = (data:unknown)=>Response.json({ok:true,data},{headers})
   const method = route==='/api/passport' ? 'GET' : route==='/api/operator' ? 'GET, POST' : 'POST'
@@ -109,11 +109,15 @@ export async function passportApi(request: Request, db: D1Database, route: strin
   try {
     const selected = route === '/api/operator' ? null : request.headers.get('X-Nibiru-Demo')
     const demo = personFor(selected)
-    if (selected !== null && !demo) return fail(400, 'Profil demo necunoscut.')
-    const hash = await passportHash(demo ? session + ':demo:' + demo.id : session)
+    const account = passportExample(selected) ?? undefined
+    if (selected !== null && !demo && !account) return fail(400, 'Profil demo necunoscut.')
+    const guest = route !== '/api/operator' && !selected && request.headers.get('X-Nibiru-Guest')
+    if (guest && !/^[a-f0-9-]{36}$/.test(guest)) return fail(400, 'Sesiune invalidă.')
+    const scope = selected ? ':demo:' + selected : guest ? ':guest:' + guest : ''
+    const hash = await passportHash(session + scope)
     await ensureTables(db)
     const room = await db.prepare('SELECT room FROM quest_guests WHERE visitor=?').bind(hash).first<string>('room') ?? ''
-    const context: Context = { db,hash,room,now:Date.now(),demo:demo ?? undefined }
+    const context: Context = { db,hash,room,now:Date.now(),account,demo:demo ?? undefined }
     if (route==='/api/operator') return ok(await operator(context, request.method==='POST' ? await parseBody(request) : undefined))
     if (route==='/api/passport') return ok(await snapshot(context))
     if (route==='/api/quests/promenada/claim') {

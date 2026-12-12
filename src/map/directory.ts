@@ -33,7 +33,7 @@ export const PLACES = [
   place('museum', 'Muzeul Planetelor', 'play', Orbit, 'Caută intrarea din parcul cu planete.', 'Muzeul Planetelor', 'muzeu'),
   place('stage', 'Center Stage', 'venue', MicVocal, 'Scena dinspre mare. După intrare, cere codul de participare.', 'Center Stage', undefined, 'central stage spectacol'),
   place('parc', 'Parcul de distracții', 'play', RollerCoaster, 'Atracții și carusele lângă intrarea de vest.', 'Parc de distracții', 'parc'),
-  place('promenada', 'Promenada Nibiru', 'play', Footprints, 'Începe de aici. Scanează afișul de pe Promenadă pentru prima ștampilă.', 'Promenada', 'promenada'),
+  place('promenada', 'Promenada Nibiru', 'play', Footprints, 'Scanează codul QR de pe afișul Promenadei și confirmă vizita pentru 50 XP și 10 monede.', 'Promenada', 'promenada'),
   place('bunzo', 'BUNZO', 'food', Hamburger, 'Burgeri și bubble waffles pe aleea de nord.'),
   place('hype', 'Hype Play', 'play', Rocket, 'Spațiu de joacă lângă intrarea dinspre mare.', 'Hype Play', 'hype', 'familie copii'),
   place('beraria', 'Berăria Nibiru', 'venue', Music2, 'Concerte live lângă intrarea de vest.', 'Berăria', 'beraria'),

@@ -1,4 +1,3 @@
-import type { DemoPerson } from '../src/demo/people.ts'
 import { coinsFor, LEVELS } from '../src/passport/rules.ts'
 import { itemFor } from '../src/shop/catalog.ts'
 import type { Purchase } from '../src/passport/types.ts'
@@ -29,7 +28,7 @@ export function spentCoins(purchases: Purchase[]) {
   return purchases.reduce((sum, item) => sum + item.cost, 0)
 }
 
-export async function shopAction(db: D1Database, hash: string, action: 'buy' | 'redeem', id: string, demo?: DemoPerson) {
+export async function shopAction(db: D1Database, hash: string, action: 'buy' | 'redeem', id: string, demo?: { xp: number; coins?: number }) {
   const item = itemFor(id)
   if (!item) throw new ShopError('Oferta nu există în această ediție.')
   if (action === 'redeem') {
@@ -56,7 +55,7 @@ export async function shopAction(db: D1Database, hash: string, action: 'buy' | '
           SELECT 1 FROM quest_claims WHERE passport_hash = ?1 AND quest_id = ?5
         ))
     ON CONFLICT (passport_hash, item_id) DO NOTHING
-  `).bind(hash, id, item.cost, code, item.requires ?? null, coinsFor(initial), initial, threshold).run()
+  `).bind(hash, id, item.cost, code, item.requires ?? null, demo?.coins ?? coinsFor(initial), initial, threshold).run()
   if (entered.meta.changes === 1) return 'Voucher salvat în Profil → Vouchere.'
   if ((await purchasesFor(db, hash)).some(p => p.id === id)) return 'Ai primit deja acest voucher.'
   if (item.minLevel) throw new ShopError('Ai nevoie de nivelul ' + item.minLevel + ' pentru acest cadou.')

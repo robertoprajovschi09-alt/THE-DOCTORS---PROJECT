@@ -2,18 +2,20 @@ import { useCatalog } from '../home/catalog'
 import { eventsDuring } from '../planner/itineraries'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { ArrowRight, BookOpen, Clock3, Map, Music2, Pencil, ShoppingBag, Sparkles } from 'lucide-react'
+import { ArrowRight, BookOpen, Clock3, Map, Music2, Pencil, ShoppingBag, Radio } from 'lucide-react'
 import { QuestArt } from '../adventures/QuestArt'
 import { activeDemo } from '../demo/session'
+import { usePrefs } from '../ui/prefs'
 import { usePassport } from '../passport/progress'
-import { useVisit, visitPerson } from './profile'
+import { useQuestProfile } from '../passport/context'
 import { nextMission, restaurantOffer } from './nowRules'
 import s from './Now.module.css'
 
 export function Now() {
-  const visit = useVisit()
+  const en = usePrefs().lang === 'en'
+  const { visit, original, person: effective, size } = useQuestProfile()
   const { beerEvents } = useCatalog()
-  const person = activeDemo ?? (visit && visitPerson(visit))
+  const person = original && effective && size ? { ...original, ...effective, size } : null
   const { progress, refresh, error } = usePassport()
   const [now, setNow] = useState(Date.now)
   const expiry = progress?.offer?.expires
@@ -27,7 +29,7 @@ export function Now() {
   const showMusic = visit?.interests.includes('muzica')
   const events = showMusic ? eventsDuring(person.planner, beerEvents) : []
   const artist = events.find(event => person.answers.artisti.includes(event.artist)) ?? events[0]
-  const label = person.name + (visit && visit.size > 1 ? ' · ' + visit.size : '')
+  const label = person.name + (visit && person.size > 1 ? ' · ' + person.size : '')
   const pick = progress && !error ? nextMission(person, progress, now) : null
   const deal = progress && pick ? restaurantOffer(person, progress, pick) : undefined
   const map = pick?.state === 'quest' ? '/map?pin=' + pick.zone.id + '&from=promenada' : '/map'
@@ -35,7 +37,7 @@ export function Now() {
 
   return <section className={s.card} aria-label="NIBIRU NOW" style={{ '--accent': 'var(--' + color + ')' } as CSSProperties}>
     <header>
-      <h2><Sparkles size={15} strokeWidth={2.5} /> NIBIRU NOW</h2>
+      <h2><Radio aria-hidden="true" size={15} strokeWidth={2.5} /> NIBIRU NOW</h2>
       <Link to={activeDemo ? '/demo' : '/start'} aria-label={(activeDemo ? 'Schimbă profilul ' : 'Modifică vizita ') + label}>
         {label} <Pencil size={13} />
       </Link>
@@ -58,7 +60,7 @@ export function Now() {
         <span className={s.body}>
           <strong>{pick.state === 'complete' ? 'Ai bifat cele 5 misiuni!' : pick.state === 'tomorrow'
             ? 'Revino mâine pentru o lume nouă' : 'Nicio oprire disponibilă'}</strong>
-          <span>{pick.state === 'unavailable' ? 'Vezi zonele pe hartă sau revino mai târziu.' : 'Vezi ștampilele din pașaport.'}</span>
+          <span>{pick.state === 'unavailable' ? 'Vezi zonele pe hartă sau revino mai târziu.' : (en ? 'View your passport.' : 'Vezi pașaportul tău.')}</span>
         </span>
         <ArrowRight size={20} />
       </Link>}

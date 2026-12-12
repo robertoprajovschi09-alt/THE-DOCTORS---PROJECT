@@ -49,7 +49,7 @@ export class Problem extends Error {
     this.status = status
   }
 }
-export type Context = { demo?: DemoPerson; db: D1Database; hash: string; now: number; room: string }
+export type Context = { account?: { xp: number; coins: number }; demo?: DemoPerson; db: D1Database; hash: string; now: number; room: string }
 export const dayInRomania = (time: number) => new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(time)

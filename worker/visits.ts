@@ -71,7 +71,7 @@ export async function scan(c: Context, raw: string): Promise<{awarded:QuestId[];
   const code = raw.trim().toUpperCase()
   if (code==='PROMENADA-P7X3K9') {
     const won = await welcome(c,code.toLowerCase())
-    return { awarded: won ? ['promenada'] : [], message: won ? 'Promenada · +50 XP și +10 monede' : 'Ai deja ștampila Promenada.' }
+    return { awarded: won ? ['promenada'] : [], message: won ? 'Promenada · +50 XP și +10 monede' : 'Ai validat deja vizita pe Promenadă. Soldul a rămas neschimbat.' }
   }
   const fixed = STATIONS.find(st=>st.code===code)
   const token = fixed ? null : code

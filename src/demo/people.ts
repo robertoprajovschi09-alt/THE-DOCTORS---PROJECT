@@ -105,3 +105,11 @@ export const PEOPLE: DemoPerson[] = [
 ]
 
 export const personFor = (id: unknown) => PEOPLE.find(person => person.id === id) ?? null
+
+// Fictitious account results, independent of the three preplanned visit demos.
+// These are pre-existing balances, never grants for issuing a passport.
+export const passportExamples = [
+  { id: 'mara', name: 'Mara', xp: 250, coins: 20, confirmedSize: 2 },
+  { id: 'daria', name: 'Daria', xp: 0, coins: 0, confirmedSize: undefined },
+]
+export const passportExample = (id: unknown) => passportExamples.find(p => p.id === id) ?? null

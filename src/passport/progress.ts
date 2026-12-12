@@ -1,10 +1,21 @@
-import { activeDemo, scopedKey } from '../demo/session.ts'
+import { identity, guestId, scopedKey } from '../demo/session.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { QUEST_XP } from './rules.ts'
 import type { Action, Progress, Result } from './types.ts'
 export type { Action, Progress, Result, Stamp, Step, Series } from './types.ts'
 
 const changeKey = scopedKey('nibiru.passport.changed')
+const summaryKey = scopedKey('nibiru.passport.summary.v1')
+type Summary = Pick<Progress, 'xp' | 'level' | 'coins' | 'offer'>
+function readSummary(): Summary | null {
+  try {
+    const row = JSON.parse(sessionStorage.getItem(summaryKey) ?? 'null')
+    if (row && [row.xp, row.coins, row.level].every(Number.isInteger)) return row
+  } catch { /* A missing cache never implies a zero balance. */ }
+  return null
+}
+let confirmed = readSummary()
+export const lastConfirmed = () => confirmed
 
 function isProgress(data: Progress | null): data is Progress {
   return !!data && Number.isInteger(data.xp) && Number.isInteger(data.coins) &&
@@ -12,6 +23,12 @@ function isProgress(data: Progress | null): data is Progress {
     Array.isArray(data.steps) && Array.isArray(data.purchases) && Array.isArray(data.zones) &&
     Array.isArray(data.stamps) && data.stamps.every(stamp =>
       Object.hasOwn(QUEST_XP, stamp?.id) && typeof stamp?.earnedAt === 'string' && Number.isFinite(Date.parse(stamp.earnedAt)))
+}
+
+// Older Workers may still send retired reward copy during a rollout.
+function message(text: string) {
+  if (!/([șşs]tampil|\bstamps?\b|\bvisas?\b|colec[țţt]i|\bbadges?\b)/i.test(text)) return text
+  return document.documentElement.lang === 'en' ? 'Check your mission progress.' : 'Verifică progresul misiunii.'
 }
 
 class ClientError extends Error {}
@@ -22,16 +39,22 @@ async function requestProgress(action?: Action): Promise<Result> {
     const response = await fetch(action ? '/api/action' : '/api/passport', {
       headers: {
         ...(action && { 'Content-Type': 'application/json' }),
-        ...(activeDemo && { 'X-Nibiru-Demo': activeDemo.id }),
+        ...(identity && { 'X-Nibiru-Demo': identity.id }),
+        ...(guestId && { 'X-Nibiru-Guest': guestId }),
       },
       ...(action && { method: 'POST', body: JSON.stringify(action) }),
       cache: 'no-store', credentials: 'same-origin', signal: controller.signal,
     })
     const body = await response.json()
     if (response.ok && body.ok && isProgress(body.data) && (!action || Array.isArray(body.data.awarded))) {
-      return { awarded: [], ...body.data }
+      const result = { awarded: [], ...body.data }
+      if (typeof result.message === 'string') result.message = message(result.message)
+      const { xp, coins, level, offer } = result
+      confirmed = { xp, coins, level, offer }
+      try { sessionStorage.setItem(summaryKey, JSON.stringify(confirmed)) } catch { /* In-memory only. */ }
+      return result
     }
-    if (typeof body.error === 'string') throw new ClientError(body.error)
+    if (typeof body.error === 'string') throw new ClientError(message(body.error))
   } catch (error) {
     if (error instanceof ClientError) throw error
   } finally { window.clearTimeout(timer) }
@@ -44,9 +67,10 @@ let loading: Promise<Progress> | undefined
 let saving: Promise<Result> | undefined
 export function getProgress(): Promise<Progress> {
   if (saving) return saving.catch(() => getProgress())
-  loading ??= (navigator.locks
-    ? navigator.locks.request('doctors-passport', () => requestProgress())
-    : requestProgress()).finally(() => { loading = undefined })
+  loading ??= (async () => {
+    if (navigator.locks) return await navigator.locks.request('doctors-passport', () => requestProgress())
+    return await requestProgress()
+  })().finally(() => { loading = undefined })
   return loading
 }
 

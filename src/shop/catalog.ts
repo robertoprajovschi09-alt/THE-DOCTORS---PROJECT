@@ -37,12 +37,12 @@ export const ITEMS: Item[] = [
   { id: 'bunzo', name: '−50% la meniu', brand: 'BUNZO', cost: 0, tone: 'orange', art: 'bunzo',
     detail: 'Ai terminat Taste the World. Ai jumătate de preț la următorul meniu BUNZO din demo.', requires: 'taste' },
   { id: 'sticker', name: 'Abțibild NIBIRU', brand: 'Orbit 01', cost: 10, tone: 'violet', art: 'sticker',
-    detail: 'Primul abțibild din colecția Orbit, de la punctul de informații.' },
+    detail: 'Ridică abțibildul de la punctul de informații.' },
   { id: 'fries', name: 'Cartofi gratuiți', brand: 'BUNZO', cost: 20, tone: 'orange', art: 'fries',
     detail: 'Primești o porție de cartofi la un burger.' },
   { id: 'ice', name: 'O cupă de înghețată', brand: 'Gelato', cost: 30, tone: 'rose', art: 'ice',
     detail: 'Îți alegi aroma la Gelato. Nu trebuie să cumperi altceva.' },
-  { id: 'bracelet', name: 'Brățară de colecție', brand: 'NIBIRU Exclusive', cost: 30, tone: 'pink', art: 'bracelet',
+  { id: 'bracelet', name: 'Brățară textilă NIBIRU', brand: 'NIBIRU Exclusive', cost: 30, tone: 'pink', art: 'bracelet',
     detail: 'Brățară textilă în ediție limitată, de la standul NIBIRU Exclusive.' },
   { id: 'game', name: 'Sesiune de gaming', brand: 'Gaming Café', cost: 80, tone: 'violet', art: 'game',
     detail: 'O sesiune pentru o persoană, în intervalele disponibile la Gaming Café.' },
@@ -58,7 +58,7 @@ export function itemFor(id: string): Item | undefined {
 
 export function locked(progress: Pick<Progress, 'level' | 'stamps'>, item: Item) {
   return progress.level < (item.minLevel ?? 0)
-    || !!item.requires && !progress.stamps.some(stamp => stamp.id === item.requires)
+    || !!item.requires && !progress.stamps.some(entry => entry.id === item.requires)
 }
 
 export function unclaimedGifts(progress: Progress) {

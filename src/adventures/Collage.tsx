@@ -134,7 +134,7 @@ async function poster(photos: string[]) {
   c.fillRect(0, 1810, 1080, 110)
   c.fillStyle = '#fff'
   c.font = '900 42px Inter, sans-serif'
-  c.fillText('PAȘAPORTUL MEU     ✦     NIBIRU', 540, 1880, 930)
+  c.fillText('PAȘAPORTUL MEU     ·     NIBIRU', 540, 1880, 930)
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(b => b ? resolve(b) : reject(new Error()), 'image/jpeg', 0.94))
   return new File([blob], 'nibiru-summer-dump.jpg', { type: blob.type })

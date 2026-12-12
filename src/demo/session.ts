@@ -1,27 +1,49 @@
-import { personFor, type DemoPerson } from './people.ts'
+import { personFor, passportExample, type DemoPerson } from './people.ts'
+import { readLegacy } from '../passport/legacy.ts'
 
 const key = 'nibiru.demo.profile.v1'
+const guestKey = 'nibiru.guest.session'
 function selected() {
-  try { return personFor(sessionStorage.getItem(key)) } catch { return null }
+  try { return sessionStorage.getItem(key) } catch { return null }
+}
+function guest() {
+  try {
+    const value = localStorage.getItem(guestKey)
+    return value && /^[a-f0-9-]{36}$/.test(value) ? value : ''
+  } catch { return '' }
 }
 export function readAnswers(person: DemoPerson) {
-  try {
-    const saved = JSON.parse(localStorage.getItem('nibiru.passport.answers.v1.' + person.id) ?? 'null')
-    if (saved && Object.keys(person.answers).every(k =>
-      Array.isArray(saved[k]) && saved[k].length <= 50 &&
-      saved[k].every((v: unknown) => typeof v === 'string' && v.length <= 100))) return saved as DemoPerson['answers']
-  } catch { /* Start from the supplied demo preferences. */ }
-  return person.answers
+  return readLegacy('.' + person.id, personFor(person.id)?.answers).answers
 }
 
-const profile = selected()
+const profile = personFor(selected())
 export const activeDemo = profile ? { ...profile, answers: readAnswers(profile) } : null
-export const scopedKey = (base: string) => activeDemo ? base + '.' + activeDemo.id : base
+export const example = passportExample(selected())
+export const identity = activeDemo ?? example
+export const guestId = identity ? '' : guest()
+export const suffix = identity ? '.' + identity.id : guestId ? '.guest.' + guestId : ''
+export const scopedKey = (base: string) => base + suffix
 
 // A fresh document also discards pending fetches, photos and component state for the old visitor.
-export function switchProfile(person: DemoPerson | null, to: '/profile' | '/start' = '/profile') {
+export function switchProfile(person: { id: string } | null, to = '/profile') {
+  sessionStorage.removeItem(scopedKey('nibiru.passport.summary.v1'))
   if (person) sessionStorage.setItem(key, person.id)
   else sessionStorage.removeItem(key)
   window.history.replaceState(null, '', '#' + to)
   window.location.reload()
+}
+
+export function endSession() {
+  // Keep the historical namespace intact. A new guest never inherits its data.
+  if (!identity) localStorage.setItem(guestKey, crypto.randomUUID())
+  switchProfile(null, '/')
+}
+
+if (typeof window !== 'undefined') {
+  const checkSession = () => {
+    if ((personFor(selected()) ?? passportExample(selected()))?.id !== identity?.id ||
+        (!identity && guestId !== guest())) window.location.reload()
+  }
+  window.addEventListener('storage', e => { if (e.key === guestKey || e.key === null) checkSession() })
+  window.addEventListener('pageshow', e => { if (e.persisted) checkSession() })
 }
