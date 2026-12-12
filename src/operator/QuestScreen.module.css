@@ -3,3 +3,14 @@
 .screens > div:has(> article:only-child) { display:block; max-width:540px; margin:auto }
 .full { color:inherit; font-weight:700; display:inline-block; padding:12px }
 @media print { .screens { display:none } }
+.finish { padding-block: 14px; }
+.finish .stop {
+  width: min(100%,252px); padding: 10px 12px; margin: 12px 0 16px;
+  min-height: 44px; border: 1.5px solid #0006; border-radius: 12px;
+  color-scheme: light; color: #080808; background: #ffffff55; font: 700 15px var(--font);
+}
+.finish .stop:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+.finish article > div:last-child { padding-block: 16px; }
+@media (min-width: 930px) {
+  .finish > div:last-child { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}

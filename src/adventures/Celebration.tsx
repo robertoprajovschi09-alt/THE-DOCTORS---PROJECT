@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom'
 import { coinsFor, levelOf, rankOf } from '../passport/rules'
 import { usePrefs } from '../ui/prefs'
 import { completionDate, type Win } from './quests'
+import { QuestArt } from './QuestArt'
+import { Wordmark } from '../map/FestivalMap'
 import s from './Celebration.module.css'
 
 // One clock keeps both counters and the variable-length level bar in sync.
@@ -45,7 +47,8 @@ function Award({ win, onNext, hasNext }: CelebrationProps) {
   const { quest: q, fromXp, toXp } = win
   const dialog = useRef<HTMLDialogElement>(null)
   const ratio = useProgress(win)
-  const total = fromXp + Math.round((toXp - fromXp) * ratio)
+  const earned = toXp - fromXp
+  const total = fromXp + Math.round(earned * ratio)
   const { level, name, percent, target } = rankOf(total)
   const levelUp = levelOf(toXp) > levelOf(fromXp)
   useEffect(() => {
@@ -72,11 +75,19 @@ function Award({ win, onNext, hasNext }: CelebrationProps) {
         {pieces.map((style, i) => <i key={i} style={style} />)}
       </div>
       <div className={s.content}>
+        <div className={s.brand}><Wordmark/></div>
+        <div className={s.scene} aria-hidden="true">
+          <div className={s.orbit}><i/><i/></div>
+          <div className={s.art}><QuestArt level={q.level}/></div>
+          <div className={s.burst}>
+            {Array.from({length:14},(_,i)=><i key={i} style={{'--angle':(i*360/14)+'deg'} as CSSProperties}/>)}
+          </div>
+        </div>
         <p className={s.kicker}>{en ? 'Quest completed' : 'Misiune finalizată'} · {completionDate(win.earnedAt, en)}</p>
         <h2 className={s.head}>{q.title}</h2>
-        <div className={s.stats}>
-          <div><strong>+{Math.round(q.xp * ratio)}</strong><span>XP</span></div>
-          <div><strong>+{Math.round(coinsFor(q.xp) * ratio)}</strong><span>{en ? 'coins' : 'monede'}</span></div>
+        <div className={s.stats} data-finished={ratio===1}>
+          <div><strong>+{Math.round(earned * ratio)}</strong><span>XP</span></div>
+          <div><strong>+{Math.round(coinsFor(earned) * ratio)}</strong><span>{en ? 'coins' : 'monede'}</span></div>
         </div>
         <div className={s.levelRow}>
           <span key={level} className={s.levelPop}>{en ? 'Level' : 'Nivel'} {level} · {name}</span>

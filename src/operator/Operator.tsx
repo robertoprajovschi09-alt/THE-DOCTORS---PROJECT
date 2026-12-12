@@ -1,4 +1,4 @@
-import { QuestScreen } from './QuestScreen'
+import { QuestScreen, DemoFinishScreens } from './QuestScreen'
 import { screens } from '../adventures/venue'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
@@ -250,7 +250,9 @@ export default function Operator() {
   const en = usePrefs().lang === 'en'
   const { pathname, search } = useLocation()
   const showPosters = pathname.startsWith('/afise')
-  const start = new URLSearchParams(search).get('start')
+  const params = new URLSearchParams(search)
+  const start = params.get('start')
+  if(showPosters && params.get('demo')==='final')return <main className={s.page}><DemoFinishScreens/></main>
   if(showPosters && start && screens.includes(start))return <main className={s.page}><QuestScreen only={start}/></main>
   return <main className={showPosters ? s.page : s.page + ' ' + presentation.page}>
     <nav className={s.nav} aria-label="Instrumente demo">

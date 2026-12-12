@@ -165,6 +165,7 @@ export default function Passport() {
   const recent = progress?.steps.filter(step => step.id !== 'worlds').at(-1)
   const mission = byId(offer?.id ?? recent?.id ?? '')
   const completed = mission && progress ? progress.steps.filter(step => step.id === mission.id).length : 0
+  const finished = mission && progress?.stamps.some(row=>row.id===mission.id)
   const action = !offer ? 'Quests' : offer.accepted ? en ? 'Resume quest' : 'Reia misiunea' : en ? 'View invite' : 'Vezi invitația'
   const name = identity?.name ?? (prefs.name === 'Vizitator Demo' ? en ? 'Visitor' : 'Vizitator' : prefs.name.trim().split(/\s+/)[0])
   const optional = en ? 'Add preferences' : 'Adaugă preferințe'
@@ -196,9 +197,9 @@ export default function Passport() {
     {(error || !progress) && <div role="status" className={s.stale}>{en ? 'Last confirmed data' : 'Ultimele date confirmate'} {error && retry}</div>}
     {mission && progress && (offer?.accepted || completed>0) && <Link className={s.constellation} to="/adventures">
       <strong>{en ? 'Your constellation' : 'Constelația ta'}</strong>
-      <span>{completed} {en ? 'of' : 'din'} {mission.total}</span>
+      <span>{finished && completed<mission.total ? en ? 'Completed · Demo' : 'Finalizată · Demo' : `${completed} ${en ? 'of' : 'din'} ${mission.total}`}</span>
       <small>{mission.title}</small>
-      <div aria-hidden="true"><i style={{width:100*completed/mission.total+'%'}}><Planet size={27}/></i></div>
+      <div aria-hidden="true"><i style={{width:finished ? '100%' : 100*completed/mission.total+'%'}}><Planet size={27}/></i></div>
     </Link>}
     <h2>{en ? 'My preferences' : 'Preferințele mele'}</h2>
     {hasPrefs ? <>

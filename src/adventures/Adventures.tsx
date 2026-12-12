@@ -71,6 +71,7 @@ function Catalog({p,show}:{p:Progress;show:(id:Series)=>void}) {
 
 function ProgressLine({p,q}:{p:Progress;q:Quest}) {
   const n=stepsFor(p,q.id).length
+  if(done(p,q.id) && n<q.total) return <div className={v.progress}><div><i data-done="true"/></div><b>Finalizată · Demo</b></div>
   return <div className={v.progress}><div>{Array.from({length:q.total},(_,i)=><i key={i} data-done={i<n}/>)}</div>
     <b>{done(p,q.id)?q.total:n} din {q.total}</b></div>
 }
@@ -221,7 +222,7 @@ export default function Adventures() {
         {[...p.steps].reverse().map(step=><div key={step.id+step.step} className={v.record}><strong>{byId(step.id)?.title}</strong>
           <small>{byStation(step.station)?.name} · {completionDate(step.earnedAt,en)}</small></div>)}</section>
     : chosen && (view==='catalog'||view==='result')?<section className={v.card}>
-        <Cover tag={view==='catalog'?chosen.tag:done(p,chosen.id)?'Aventură încheiată':'Etapă validată'} point={byStation(stepsFor(p,chosen.id).at(-1)?.station??'')}/>
+        <Cover tag={view==='catalog'?chosen.tag:done(p,chosen.id)?'Misiune finalizată':'Etapă validată'} point={byStation(stepsFor(p,chosen.id).at(-1)?.station??'')}/>
         <div className={v.body}>
         <ProgressLine p={p} q={chosen}/><h2>{chosen.title}</h2>
         {view==='catalog'?<><p>{chosen.text}</p><b>{chosen.cost} · {chosen.duration}</b>

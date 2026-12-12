@@ -77,3 +77,55 @@ test('Profilurile păstrează pașapoarte, coduri, rezervări și solduri separa
   assert.equal(rerouted.offer.size, 4)
   assert.equal(rerouted.purchases[0].code, order.purchases[0].code)
 })
+
+test('QR de final demo · profilul, oprirea și acceptarea sunt obligatorii. O singură recompensă.', async t => {
+  const { env, dispose } = await getPlatformProxy({ persist: false, remoteBindings: false })
+  t.after(() => dispose())
+  const db = env.PASAPORT_DB
+  const { demoFinishCode, byStation } = await import('../src/adventures/quests.ts')
+  const base = 'https://demo.test/api/'
+  const cookie = (await worker.fetch(new Request(base+'passport'),env)).headers.get('set-cookie').split(';')[0]
+  async function send(person, action, status = 200) {
+    const headers = { cookie, 'Content-Type': 'application/json' }
+    if(person)headers['X-Nibiru-Demo']=person
+    const response=await worker.fetch(new Request(base+(action?'action':'passport'),{
+      headers,method:action?'POST':'GET',body:JSON.stringify(action),
+    }),env)
+    const result=await response.json()
+    assert.equal(response.status,status,result.error)
+    return result.data
+  }
+  for(const [id,size,priorities,station,code,xp] of [
+    ['familia_popescu',4,['secret','summer','taste'],'museum','DEMO-FAM-MUSEUM',150],
+    ['alex_explorer',1,['beat','secret','taste'],'museum','DEMO-ALEX-MUSEUM',150],
+    ['maria_david',2,['summer','taste','worlds'],'sunset','DEMO-DUO-SUNSET',100],
+  ]) {
+    const request=await activate(db,{size,priorities})
+    const before=await send(id,request)
+    assert.equal(before.offer.station,station)
+    assert.equal(demoFinishCode(id,byStation(station)),code)
+    const offerId=before.offer.key
+    const claim={action:'scan',code,offerId}
+    await send(id,claim,409)
+    await send(id,{action:'accept',offerId,signal:request.signal})
+    for(const other of [null,'mara','daria',id==='alex_explorer'?'familia_popescu':'alex_explorer']){
+      await send(other,claim,403)
+    }
+    await send(id,{...claim,code:demoFinishCode(id,byStation('wheel'))},409)
+    await send(id,{...claim,offerId:'expired'},409)
+    const [one,two]=await Promise.all([send(id,claim),send(id,claim)])
+    assert.deepEqual([...one.awarded,...two.awarded],[before.offer.id])
+    assert.deepEqual((await send(id,claim)).awarded,[])
+    const after=await send(id)
+    assert.equal(after.offer,null)
+    assert.equal(after.simulated,true)
+    assert.equal(after.gate.total,1)
+    assert.equal(after.steps.length,1)
+    assert.equal(after.steps[0].station,station)
+    assert.equal(after.xp,before.xp+xp)
+    assert.equal(after.coins,before.coins+xp/5)
+  }
+  assert.equal(await db.prepare('SELECT count(*) AS n FROM quest_visits WHERE simulated=0').first('n'),0)
+  assert.equal(demoFinishCode('familia_popescu',byStation('pizza')),undefined)
+  assert.equal(demoFinishCode('mara',byStation('museum')),undefined)
+})

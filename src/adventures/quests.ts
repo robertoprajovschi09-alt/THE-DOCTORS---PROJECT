@@ -59,3 +59,13 @@ export const STATIONS: Station[] = [
 ]
 export const byId = (id: string) => QUESTS.find(q => q.id === id)
 export const byStation = (id: string) => STATIONS.find(s => s.id === id)
+
+// These codes are confined to the three fictional accounts and identify one stop.
+const demoKeys = new Map([
+  ['familia_popescu','FAM'], ['alex_explorer','ALEX'], ['maria_david','DUO'],
+])
+export function demoFinishCode(profile:string, point:Station) {
+  const key=demoKeys.get(profile)
+  if (!key || !['summer','secret','beat'].includes(point.quest)) return
+  return 'DEMO-'+key+'-'+point.id.toUpperCase()
+}

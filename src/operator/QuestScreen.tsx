@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { screenLabel, screens } from '../adventures/venue'
+import { byId, byStation, demoFinishCode, STATIONS, QUESTS } from '../adventures/quests'
+import { PEOPLE, type DemoPerson } from '../demo/people'
+import { coinsFor } from '../passport/rules'
 import Code from './Code'
 import s from './Operator.module.css'
 import q from './QuestScreen.module.css'
@@ -41,6 +44,50 @@ export function QuestScreen({only}:{only?:string}) {
           </div>
         </article>
       })}
+    </div>
+  </section>
+}
+
+// Baseline recommendations from Promenada Sud. The phone's accepted stop wins if traffic changes.
+function DemoFinishCard({person}:{person:DemoPerson}) {
+  const [stop,setStop]=useState(person.kind==='cuplu'?'sunset':'museum')
+  const point=byStation(stop)!
+  const quest=byId(point.quest)!
+  const code=demoFinishCode(person.id,point)!
+  return <article className={s.poster} data-series={quest.title}>
+    <div className={s.posterTop}>
+      <strong>{person.name}</strong>
+      <span className={s.eyebrow}>Demo</span>
+    </div>
+    <div className={s.posterBody}>
+      <h2>{quest.title}</h2>
+      <select className={q.stop} aria-label={'Oprirea pentru '+person.name} value={stop} onChange={e=>setStop(e.target.value)}>
+        {QUESTS.map(item=>{
+          const options=STATIONS.filter(st=>st.quest===item.id && demoFinishCode(person.id,st))
+          return options.length>0 && <optgroup key={item.id} label={item.title}>
+            {options.map(st=><option key={st.id} value={st.id}>{st.name}</option>)}
+          </optgroup>
+        })}
+      </select>
+      <Code href={window.location.origin+'/#/scan/'+code} label={person.name+' · '+point.name}/>
+      <span className={s.eyebrow}>Cod manual</span>
+      <b>{code}</b>
+    </div>
+    <div className={s.posterActions}><strong>+{quest.xp} XP</strong><strong>+{coinsFor(quest.xp)} monede</strong></div>
+  </article>
+}
+
+export function DemoFinishScreens() {
+  return <section className={q.finish}>
+    <div className={s.postIntro}>
+      <div>
+        <h1>Finalizare Quests · Demo</h1>
+        <p>Acceptă misiunea pe telefon. Alege mai jos oprirea din invitație, apoi apasă „Am ajuns” → „Scanează QR”.</p>
+        <p>Doar pentru aceste trei profiluri, un singur QR finalizează misiunea și acordă recompensa o singură dată.</p>
+      </div>
+    </div>
+    <div className={s.posters}>
+      {PEOPLE.map(person=><DemoFinishCard key={person.id} person={person}/>)}
     </div>
   </section>
 }
