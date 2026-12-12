@@ -212,6 +212,12 @@
 .secHead { display: flex; justify-content: space-between; align-items: baseline; }
 .secHead h3 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.3px; }
 .secHead span { color: var(--muted); font-size: 14px; }
+.secHead:has(.mapLink) { align-items: center; gap: 8px; flex-wrap: wrap; }
+.mapLink {
+  display: inline-flex; gap: 6px; align-items: center; min-height: 44px;
+  margin-left: auto; color: var(--pink-text); font-size: 14px; font-weight: 750; text-decoration: none;
+}
+.mapLink:hover { text-decoration: underline; }
 .stamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; text-decoration: none; padding: 5px 0; }
 .stamp {
   display: grid;
@@ -290,6 +296,14 @@
 .step > span:first-of-type { flex: 1; }
 .step small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; line-height: 1.4; margin-top: 2px; }
 .step:enabled:hover { border-color: var(--c); }
+.step.picked { border-color: var(--c); background: color-mix(in srgb, var(--c) 11%, var(--surface-2)); }
+.pickedBadge {
+  display: flex; align-items: center; gap: 4px; width: fit-content; margin-bottom: 6px;
+  border-radius: 12px; background: var(--c); color: var(--on-accent); padding: 3px 8px;
+  font-size: 11px; font-weight: 800;
+}
+.mapOffer { height: auto; min-height: 48px; padding: 8px 12px; font-size: 14px; }
+.mapOffer svg { flex: none; }
 .checked b { color: var(--on-accent); background: var(--c); }
 .checked b { background: #b7ee76; }
 .details { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 12px; }

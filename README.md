@@ -7,9 +7,17 @@ Prototip independent pentru Hackstage 2026, în React și TypeScript pe Cloudfla
 ## Ce putem arăta
 
 1. În **Acasă**, căutați „Galaxia”. Urmați **Adaugă în coș → Simulează comanda → Biletele mele**. Biletele există doar în fila curentă. Aplicația nu procesează plăți și nu emite bilete reale.
-2. În **Locații**, alegeți **Nibiru Arena** pentru programul său. În **Calendar** apar toate evenimentele în ordine. Locațiile sunt prezentate ca listă.
+2. În [Locații](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/map), căutați **Nibiru Arena** și apăsați **Program**. În **Calendar** apar toate evenimentele în ordine.
 3. În **Profil → Pașaportul meu**, apăsați **Deschide pașaportul**. Pe pagina 5 apar toate ștampilele obținute. Preferințele din carnet se resetează la redeschidere. Soldul și ștampilele se păstrează în Cloudflare D1.
 4. Numele de test, emailul, tema și limba meniului se păstrează în browser. **Deconectează-te** resetează profilul local și biletele. Pașaportul folosește un vizitator fictiv separat. Unele opțiuni din profil sunt doar ilustrative.
+
+## Harta interactivă
+
+1. Măriți harta cu două degete sau cu **+**. Atingeți un grup de puncte ca să vedeți locațiile din zonă. Căutați o locație, un festival ori un artist din programul Berăriei. Semnul de carte salvează locul în browser.
+2. Căutați **SOLIA**, alegeți **Traseu** și schimbați punctul de plecare. Puteți trimite linkul traseului altui vizitator. [Exemplu de traseu de la Promenadă la Muzeul Planetelor](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/map?pin=museum&from=promenada).
+3. Filtrați după **Quests** și deschideți o probă din fișa locului. Rezervarea începe la cererea ofertei. După acceptare, apăsați **Deschide harta** pentru traseul spre destinația misiunii.
+
+Planul și traseele pietonale sunt orientative. Amplasamentele restaurantelor fictive sunt alese pentru demo. Ocuparea este simulată, iar punctul de plecare se alege manual, fără GPS.
 
 ## Repetiția la Hackstage
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { Clock3, Footprints, Ticket, Store, Users, ArrowLeft, ArrowUpRight, MapPin, ChevronRight } from 'lucide-react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Clock3, Footprints, Ticket, Store, Users, ArrowLeft, ArrowUpRight, MapPin, Map as MapIcon, ChevronRight } from 'lucide-react'
 import { IcArrowRight, IcCheck, IcPin, IcScan } from '../ui/icons'
 import { sendAction, usePassport } from '../passport/progress'
 import { coinsFor, QUEST_XP } from '../passport/rules'
@@ -35,12 +35,16 @@ type Commands = {
 
 export default function Adventures() {
   const { code, room } = useParams()
+  const [query] = useSearchParams()
+  const linked = room || code ? undefined : questById(query.get('quest'))
+  const spot = linked && stationById(query.get('spot') ?? undefined)
   const navigate = useNavigate()
   const { progress, error, refresh, apply } = usePassport()
   const [entered, setEntered] = useState(inFestival)
   const [travelling, travel] = useState(false)
   const [wins, setWins] = useState<Win[]>([])
-  const [selected, select] = useState<Series | null>(null)
+  const [selection, select] = useState<Series | null>(null)
+  const selected = linked?.id ?? selection
   const [pending, setPending] = useState('')
   const [notice, setNotice] = useState<{ text: string; bad?: boolean; key?: string }>()
   const [prefs, setPrefs] = useState<Preferences>({ interest: '', size: 1, freeOnly: false })
@@ -76,7 +80,7 @@ export default function Adventures() {
     select(id)
     setPending('')
     setNotice(undefined)
-    if (room || code) navigate('/adventures', { replace: true })
+    if (room || code || query.has('quest') || query.has('spot')) navigate('/adventures', { replace: true })
     top()
   }
 
@@ -137,7 +141,7 @@ export default function Adventures() {
   return (
     <div className={s.page}>
       <header className={s.title}>
-        {q && !offer && !room && !scan && <button className={s.go} onClick={() => show(null)} disabled={commands.busy} aria-label="Înapoi la lista de misiuni"><ArrowLeft size={20} /></button>}
+        {inside && q && !offer && !room && !scan && <button className={s.go} onClick={() => show(null)} disabled={commands.busy} aria-label="Înapoi la lista de misiuni"><ArrowLeft size={20} /></button>}
         <h1>Quests</h1>
         {canScan && <button className={s.go} aria-label="Mergi la scanare" onClick={() => document.getElementById('qr-scan')?.scrollIntoView({ block: 'center' })}><IcScan size={22} /></button>}
         {inside ? <span className={s.here}><i />{progress?.room ? `Sesiune ${progress.room}` : 'În NIBIRU'}</span>
@@ -150,7 +154,7 @@ export default function Adventures() {
             <PassportBand progress={progress} />
             {notice && (!notice.key || notice.key === offer?.key) && <div role={notice.bad ? 'alert' : 'status'} className={s.message}>{notice.text}</div>}
             {room || scan ? <Confirm code={scan} room={room} {...commands} />
-              : q ? <Mission key={q.id} q={q} progress={progress} {...commands} />
+              : q ? <Mission key={q.id} q={q} progress={progress} spot={spot?.quest === q.id && !offer ? spot : undefined} {...commands} />
               : <>
                 <Discovery progress={progress} setPrefs={setPrefs} searching={action === 'offer'} {...commands} />
                 <Catalog progress={progress} show={show} busy={commands.busy} />
@@ -361,6 +365,7 @@ function Catalog({ progress, show, busy }: Pick<Commands,'show' | 'busy'> & { pr
       <div className={s.secHead}>
         <h3>Misiunile tale</h3>
         <span className={s.mono}>{QUESTS.filter(q => done(progress, q.id)).length}/{QUESTS.length}</span>
+        <Link className={s.mapLink} to="/map"><MapIcon size={16} />Hartă</Link>
       </div>
       <div className={s.series}>{QUESTS.map(q => {
         const earned = done(progress, q.id)
@@ -381,7 +386,14 @@ function Catalog({ progress, show, busy }: Pick<Commands,'show' | 'busy'> & { pr
   )
 }
 
-function Mission({ progress, q, ...commands }: Commands & { progress: Progress; q: Quest }) {
+function availability(st: Station, progress: Progress, prefs: Preferences) {
+  const zone = progress.zones.find(z => z.id === st.zone)
+  const status = prefs.freeOnly && st.cost !== 'Gratuit' ? 'Cu plată' :
+    zone?.open === false ? 'Închis' : !zone || zone.free < prefs.size ? 'Indisponibil' : ''
+  return { zone, status }
+}
+
+function Mission({ progress, q, spot, ...commands }: Commands & { progress: Progress; q: Quest; spot?: Station }) {
   const { busy, run, show, onCode, prefs } = commands
   const p = progress
   const list = stepsFor(p, q.id)
@@ -391,6 +403,9 @@ function Mission({ progress, q, ...commands }: Commands & { progress: Progress; 
   const target = stationById(offer?.station)
   const needsChoice = q.id === 'beat' || q.id === 'taste'
   const worlds = q.id === 'worlds'
+  const visited = spot && list.some(step => step.step === spot.step)
+  const preferred = spot && !visited ? spot : undefined
+  const status = preferred && availability(preferred, p, prefs).status
   return <>
     <article className={s.quest} style={accent(q)}>
       <div className={s.qHead}>
@@ -417,10 +432,17 @@ function Mission({ progress, q, ...commands }: Commands & { progress: Progress; 
               {prefs.freeOnly && <p className={s.mini}>Ai selectat doar experiențe gratuite. Modifică preferințele din radar pentru a vedea toate ofertele.</p>}
             </>}
             {worlds ? <Worlds progress={p} {...commands} /> : null}
+            {!earned && visited && <p className={s.mini}>Ai bifat deja etapa aleasă pe hartă.</p>}
+            {!earned && preferred && !needsChoice && (
+              <button className={`${s.primary} ${s.mapOffer}`} data-station={preferred.id} disabled={busy || !!status}
+                onClick={() => run({ action: 'offer', ...prefs, id: q.id, station: preferred.id })}>
+                <MapPin size={17} />{status ? `Punct pe hartă · ${status}` : 'Cere punctul ales pe hartă'}
+              </button>
+            )}
             {!earned && (needsChoice
-              ? <Picker q={q} progress={p} {...commands} />
-              : <button className={s.primary} disabled={busy} onClick={() => run({ action: 'offer', ...prefs, id: q.id })}>
-                  {busy ? 'Caut un loc…' : n ? 'Continuă misiunea' : 'Cere quest'}
+              ? <Picker q={q} progress={p} spot={preferred} {...commands} />
+              : <button className={preferred ? s.routeLink : s.primary} disabled={busy} onClick={() => run({ action: 'offer', ...prefs, id: q.id })}>
+                  {busy ? 'Caut un loc…' : preferred ? 'Lasă radarul să aleagă' : n ? 'Continuă misiunea' : 'Cere quest'}
                 </button>)}
             {!earned && worlds && <div id="qr-scan"><Scanner onCode={onCode} busy={busy} /></div>}
             {!!n && !worlds && <div className={s.list}>
@@ -463,6 +485,9 @@ function Target({ station: st, progress, busy, run, onCode }: Commands & { stati
       <button className={s.accept} disabled={busy} onClick={() => run({ action: 'accept', offerId: offer.key })}>Accept</button>
       <button className={s.refuse} disabled={busy} onClick={() => run({ action: 'release', offerId: offer.key })}>Nu acum</button>
     </div> : <>
+      <Link to={`/map?pin=${st.zone}&from=promenada`} className={s.primary}>
+        <MapIcon size={18} />Deschide harta<ArrowUpRight size={17} />
+      </Link>
       <details className={s.details}>
         <summary>Arată traseul</summary>
         <Radar mode="found" zones={progress.zones} target={st.zone} size={offer.size} />
@@ -477,21 +502,24 @@ function Target({ station: st, progress, busy, run, onCode }: Commands & { stati
   </>
 }
 
-function Picker({ q, progress, prefs, run, busy }: Commands & { progress: Progress; q: Quest }) {
+function Picker({ q, progress, prefs, run, busy, spot }: Commands & { progress: Progress; q: Quest; spot?: Station }) {
   const groups = q.id === 'taste' ? [['street', 'Street Food'], ['drink', 'Băuturi fără alcool'], ['sweet', 'Desert']] : [['play', 'Alege o provocare']]
+  if (spot) groups.sort(([a], [b]) => Number(b === spot.step) - Number(a === spot.step))
   const list = stepsFor(progress, q.id)
   return <>
     {groups.filter(([key]) => !list.some(t => t.step === key)).map(([key, title]) =>
       <div key={key} className={s.list}>
         <p className={s.eyebrow}>{title}</p>
-        {STATIONS.filter(st => st.quest === q.id && st.step === key).map(st => {
-          const zone = progress.zones.find(z => z.id === st.zone)
-          const status = prefs.freeOnly && st.cost !== 'Gratuit' ? 'Cu plată' :
-            zone?.open === false ? 'Închis' : !zone || zone.free < prefs.size ? 'Indisponibil' : ''
+        {STATIONS.filter(st => st.quest === q.id && st.step === key)
+          .sort((a,b) => Number(b === spot) - Number(a === spot)).map(st => {
+          const { zone, status } = availability(st, progress, prefs)
           return (
-            <button key={st.id} data-station={st.id} className={s.step} disabled={busy || !!status}
+            <button key={st.id} data-station={st.id} className={`${s.step} ${spot === st ? s.picked : ''}`} disabled={busy || !!status}
               onClick={() => run({ action: 'offer', ...prefs, id: q.id, station: st.id })}>
-              <span>{st.name}<small>{st.walk} min · {st.cost} · {status || `${zone?.occupancy}% ocupat`}</small></span>
+              <span>
+                {spot === st && <span className={s.pickedBadge}><MapPin size={13} />Ales pe hartă</span>}
+                {st.name}<small>{st.walk} min · {st.cost} · {status || `${zone?.occupancy}% ocupat`}</small>
+              </span>
               {!status && <ChevronRight size={17} />}
             </button>
           )

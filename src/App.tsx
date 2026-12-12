@@ -7,6 +7,7 @@ import { Calendar, Faq, Places } from './sections/Explore'
 import { BottomNav } from './shell/BottomNav'
 import Tickets from './tickets/Tickets'
 
+const PlacesMap = lazy(() => import('./map/PlacesMap'))
 const Adventures = lazy(() => import('./adventures/Adventures'))
 const Operator = lazy(() => import('./operator/Operator'))
 const Shop = lazy(() => import('./shop/Shop'))
@@ -38,8 +39,10 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/tickets/:id?" element={<Tickets />} />
           <Route path="/cart" element={<Tickets basket />} />
-          <Route path="/map/:id?" element={<Places />} />
-          <Route path="/locations/:id?" element={<Places />} />
+          <Route path="/map" element={<PlacesMap />} />
+          <Route path="/map/:id" element={<Places />} />
+          <Route path="/locations" element={<Navigate to="/map" replace />} />
+          <Route path="/locations/:id" element={<Places />} />
           <Route path="/shop" element={<Shop />} />
           <Route path="/scan/:code" element={<Adventures />} />
           <Route path="/room/:room" element={<Adventures />} />

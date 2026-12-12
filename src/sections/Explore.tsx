@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { useCatalog } from '../home/catalog'
 import { IcChevronDown, IcChevronLeft, IcChevronRight, IcPadel, IcPin } from '../ui/icons'
 import { Poster } from '../ui/Poster'
@@ -59,7 +59,6 @@ export function Calendar() {
 export function Places() {
   const { locations } = useCatalog()
   const { id } = useParams()
-  const t = useT()
   const place = locations.find(l => l.id === id)
 
   if (place || id === 'padel') {
@@ -70,6 +69,7 @@ export function Places() {
           {place ? <><Poster title={place.name} hue={place.hue} src={place.img} className={s.cover} />{!place.img && <IcPin size={48} />}</> : <IcPadel size={52} />}
         </div>
         <p>{place?.sub ?? 'Padel apare în lista de activități. Rezervările de teren sunt indisponibile în demo.'}</p>
+        <Link to={'/map?pin=' + (id === 'muzeu' ? 'museum' : id)} className={s.showOnMap}><IcPin size={18}/> Vezi pe hartă</Link>
         {(id === 'beraria' || id === 'arena') && (
           <section><h2>Evenimente</h2><Programme venue={id} /></section>
         )}
@@ -77,23 +77,7 @@ export function Places() {
     )
   }
 
-  return (
-    <main className={s.page}>
-      <Heading title={t('map')} />
-      {locations.map(l => (
-        <Link key={l.id} to={`/map/${l.id}`} className={s.row}>
-          <Poster title={l.name} hue={l.hue} src={l.img} className={s.cover} />
-          <span className={s.info}><strong>{l.name}</strong><span>{l.sub}</span></span>
-          <IcChevronRight size={18} />
-        </Link>
-      ))}
-      <Link to="/map/padel" className={s.row}>
-        <span className={s.date}><IcPadel size={26} /></span>
-        <strong className={s.info}>Padel</strong>
-        <IcChevronRight size={18} />
-      </Link>
-    </main>
-  )
+  return <Navigate to="/map" replace />
 }
 
 const answers = [
