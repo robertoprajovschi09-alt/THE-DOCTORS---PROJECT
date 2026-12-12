@@ -1,0 +1,32 @@
+# Dependencies, builds and local tools
+node_modules/
+dist/
+dist-ssr/
+.wrangler/
+.vite/
+*.tsbuildinfo
+coverage/
+*.log
+*.local
+worker-configuration.d.ts
+
+# Credentials, reference material and local data
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+*.sqlite*
+*.db
+references/
+capturi/
+screenshots/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+*.sw?
