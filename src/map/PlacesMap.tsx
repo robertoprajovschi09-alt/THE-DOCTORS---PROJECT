@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { ArrowDownUp, ArrowLeft, ArrowUpRight, Bookmark, Check, ChevronRight, Compass, Footprints, List, Map as MapIcon, MapPin, Search, X, type LucideIcon } from 'lucide-react'
 import { useCatalog } from '../home/catalog'
 import { byId, byStation, type Station } from '../adventures/quests'
+import { band, loadPercent } from '../adventures/traffic'
 import { usePassport } from '../passport/progress'
 import type { Progress } from '../passport/types'
 import { GROUPS, PLACES, findPlace, keywords, normalize, stationsFor, type Place, type Group } from './directory'
@@ -42,6 +43,7 @@ function Details({ place:p, from, progress, onRoute, onSelect, onClose, starred,
   const onTrip = byStation(offer?.station ?? '')?.zone===p.id
   const items = stationsFor(p.id)
   const available = z?.open && (z.free>0 || onTrip)
+  const availabilityColor = z && {low:'#1b9661',medium:'#d6a80e',high:'#ee7913',critical:'#c13542',closed:'#6c727f'}[band(z)]
   const primary = p.id === 'promenada' ? 'gateWest' : 'promenada'
   const walking = items[0]?.walk
   return <section className={s.detail} aria-label="Detalii locație" style={tone(p)}>
@@ -55,8 +57,8 @@ function Details({ place:p, from, progress, onRoute, onSelect, onClose, starred,
       <button className={s.round} aria-label="Închide detaliile" onClick={onClose}><X size={20}/></button>
     </div>
     {!from && <p className={s.info}>{p.info}</p>}
-    {z && <div className={s.availability}><i style={{background: !available ? '#c13542' : z.occupancy<55 ? '#1b9661':'#df930e'}}/>
-      <b>{!z.open ? 'Închis' : !available ? 'Fără locuri' : z.occupancy+'% ocupat'}</b>
+    {z && <div className={s.availability}><i style={{background: availabilityColor}}/>
+      <b>{!z.open ? 'Închis' : !available ? 'Fără locuri' : loadPercent(z)+'% ocupat'}</b>
       <span>{z.open && (z.free===1 ? '1 loc liber · ':z.free+' locuri libere · ')}Simulare</span>
     </div>}
     {retry && items.length>0 && <button className={s.retry} onClick={retry}>Disponibilitate necunoscută · Reîncearcă</button>}
@@ -123,9 +125,9 @@ export default function PlacesMap() {
   const target = byStation(activeOffer?.station ?? '')
   const live = error ? null : progress
   useEffect(()=>{
-    const timer = window.setInterval(refresh,20000)
+    const timer = window.setInterval(refresh,progress?.room ? 6000 : 20000)
     return ()=>window.clearInterval(timer)
-  },[refresh])
+  },[refresh,progress?.room])
   useEffect(()=>{
     if (scroll.current) scroll.current.scrollTop = 0
   },[filter,query,selected])

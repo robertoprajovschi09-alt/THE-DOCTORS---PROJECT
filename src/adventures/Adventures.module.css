@@ -51,10 +51,12 @@
 .zone { color: var(--muted); fill: currentColor; transition: color 0.4s; }
 .zone text { font: 700 9.5px var(--font); text-anchor: middle; letter-spacing: 0.02em; fill: var(--muted); }
 .halo { opacity: 0; }
-.free { color: #6fd34b; }
-.busy { color: var(--pink); }
-.few { color: var(--yellow); }
-.free .halo, .busy .halo, .few .halo { opacity: 0.18; }
+.low { color: #2bd991; }
+.medium { color: #ffda45; }
+.high { color: #ff902f; }
+.critical { color: #ff504b; }
+.closed { color: #a8a8b6; }
+.zone:is(.low,.medium,.high,.critical,.closed) .halo { opacity: 0.18; }
 .target .halo { animation: ping 1.1s ease-out infinite; opacity: 0.5; }
 .target text { fill: var(--text); }
 @keyframes ping { from { transform: scale(0.6); opacity: 0.7; } to { transform: scale(2.2); opacity: 0; } }
@@ -130,11 +132,11 @@
   background: var(--surface);
 }
 .consoleHead { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
-.legend { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; }
-.legend i { width: 7px; height: 7px; border-radius: 50%; }
-.lgFree { background: #6fd34b; }
-.lgBusy { background: var(--pink); margin-left: 2px; }
-.lgFew { background: var(--yellow); margin-left: 2px; }
+.legend, .unavailable { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.legend i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.legend i:not(:first-child) { margin-left: 4px; }
+
 .console .radar { max-width: clamp(204px, 31svh, 255px); }
 
 .ask {
@@ -255,7 +257,7 @@
 .notice strong { font-size: 21px; }
 .retry { display: block; border: 0; padding: 14px; border-radius: 28px; background: var(--pink); color: var(--on-accent); text-decoration: none; text-align: center; font-weight: 800; }
 @media (max-width: 370px) {
-  .legend, .consoleHead { font-size: 10px; }
+  .legend, .consoleHead, .unavailable { font-size: 10px; }
   .legend { gap: 3px; }
   .stamps { gap: 10px 6px; }
 }

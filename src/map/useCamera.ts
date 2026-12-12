@@ -36,7 +36,7 @@ function gesture(points: Map<number,Point>) {
   const [a, b] = Array.from(points.values())
   return b ? [(a[0]+b[0])/2, (a[1]+b[1])/2, Math.hypot(a[0]-b[0], a[1]-b[1])] : [...a, 0]
 }
-export function useCamera(focus: Point[], selected: boolean, key: string, close: () => void) {
+export function useCamera(focus: Point[], selected: boolean, key: string, close: () => void, embedded = false) {
   const canvas = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const [cam, move] = useState<Camera>({x:0,y:0,k:0})
@@ -45,37 +45,52 @@ export function useCamera(focus: Point[], selected: boolean, key: string, close:
   const moved = useRef(false)
   const down = useRef<Point>([0,0])
 
-  const reset = () => {
+  // In an embedded map the parent may scroll. Keep geometry and gestures
+  // relative to the canvas, including while its viewport position changes.
+  const rect = () => {
     const r = frame.current!.getBoundingClientRect()
+    if (!embedded) return r
+    const box = canvas.current!.getBoundingClientRect()
+    return new DOMRect(r.left - box.left, r.top - box.top, r.width, r.height)
+  }
+  const pointer = (e: { clientX:number; clientY:number }):Point => {
+    const box = embedded ? canvas.current!.getBoundingClientRect() : null
+    return [e.clientX - (box?.left ?? 0), e.clientY - (box?.top ?? 0)]
+  }
+  const reset = () => {
+    const r = rect()
     const base = initial(r)
-    if (!focus.length) move(base)
+    if (embedded && focus.length) move(framePoints(focus,r,2.1))
+    else if (!focus.length) move(base)
     else move(framePoints(focus,r,selected ? (focus.length > 1 ? 2.45 : Math.min(1.8, Math.max(1.05, base.k*1.35))) : Math.max(1, base.k*1.45)))
   }
   const reframe = useEffectEvent(reset)
   useLayoutEffect(() => {
     const observer = new ResizeObserver(reframe)
     observer.observe(frame.current!)
-    reframe()
     return () => observer.disconnect()
   }, [key])
 
+  const handleWheel = useEffectEvent((e:WheelEvent) => {
+    if (embedded && !e.ctrlKey && !e.metaKey) return
+    e.preventDefault()
+    const r = rect()
+    const factor = Math.exp(clamp(-e.deltaY * (e.deltaMode || e.ctrlKey ? 0.03 : 0.003), -.55, .55))
+    const [x,y] = pointer(e)
+    move(c => zoomAt(c, factor,x,y,r))
+  })
   useLayoutEffect(() => {
     const el = canvas.current!
-    function wheel(e: WheelEvent) {
-      e.preventDefault()
-      const r = frame.current!.getBoundingClientRect()
-      const factor = Math.exp(clamp(-e.deltaY * (e.deltaMode || e.ctrlKey ? 0.03 : 0.003), -.55, .55))
-      move(c => zoomAt(c, factor, e.clientX,e.clientY,r))
-    }
+    const wheel = (e:WheelEvent) => handleWheel(e)
     el.addEventListener('wheel',wheel,{passive:false})
     return () => el.removeEventListener('wheel',wheel)
   }, [])
 
   const zoom = (factor:number) => {
-    const r = frame.current!.getBoundingClientRect()
+    const r = rect()
     move(c=>zoomAt(c,factor,r.left+r.width/2,r.top+r.height/2,r))
   }
-  const fit = (points:Point[]) => move(framePoints(points,frame.current!.getBoundingClientRect(),3.4))
+  const fit = (points:Point[]) => move(framePoints(points,rect(),3.4))
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button!==0) return
     const points = contacts.current
@@ -83,7 +98,7 @@ export function useCamera(focus: Point[], selected: boolean, key: string, close:
       down.current = [e.clientX,e.clientY]
       moved.current = false
     } else moved.current = true
-    points.set(e.pointerId, [e.clientX,e.clientY])
+    points.set(e.pointerId, pointer(e))
     // Keep ordinary taps targeted at the original button.
     const target = e.target as Element
     const surface = target.closest('button') ?? e.currentTarget
@@ -96,9 +111,9 @@ export function useCamera(focus: Point[], selected: boolean, key: string, close:
     moved.current = true
     setDragging(true)
     const [x,y,d] = gesture(points)
-    points.set(e.pointerId, [e.clientX,e.clientY])
+    points.set(e.pointerId, pointer(e))
     const [nx,ny,nd] = gesture(points)
-    const r = frame.current!.getBoundingClientRect()
+    const r = rect()
     move(c => {
       const k = d > 1 && nd > 1 ? limit(c.k*nd/d) : c.k
       return bound({x:nx+(c.x-x)*k/c.k,y:ny+(c.y-y)*k/c.k,k},r)
@@ -112,7 +127,7 @@ export function useCamera(focus: Point[], selected: boolean, key: string, close:
     const delta:Record<string,Point> = { ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60] }
     if (Object.hasOwn(delta,e.key)) {
       const [x,y] = delta[e.key]
-      const r = frame.current!.getBoundingClientRect()
+      const r = rect()
       move(c => bound({...c,x:c.x+x,y:c.y+y},r))
     } else if (e.key==='+' || e.key==='=') zoom(1.45)
     else if (e.key==='-') zoom(1/1.45)

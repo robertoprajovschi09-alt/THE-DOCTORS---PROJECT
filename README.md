@@ -19,6 +19,17 @@ Prototip independent pentru Hackstage 2026, în React și TypeScript pe Cloudfla
 
 Planul și traseele pietonale sunt orientative. Amplasamentele restaurantelor fictive sunt alese pentru demo. Ocuparea este simulată, iar punctul de plecare se alege manual, fără GPS.
 
+## Harta aglomerației
+
+1. Deschideți [panoul organizatorului](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/operator) pe laptop. Butonul roz **Sesiune** afișează codul QR. Scanați cu telefonul și apăsați **Intră în sesiune**. Un al doilea laptop cu propriul panou va avea o sesiune diferită.
+2. Pe laptop, selectați **Muzeul Planetelor**. În **Recomandare**, lăsați **Secret Planet** și o persoană. Într-o sesiune nouă, muzeul este la 25% și apare pe traseul mov.
+3. Apăsați **100%**. Harta previzualizează destinația **SOLIA**. Apăsați **Aplică** pentru a salva în sesiune. Pe un pașaport nou din acea sesiune selectați **Secret Planet → Cere quest → Accept → Deschide harta**. Urmăriți rezervarea și traseul. La final, folosiți **25% → Aplică** la muzeu pentru a readuce valoarea inițială.
+4. Testați și alte grupuri de 1–6 persoane. Secțiunea **Recomandare** calculează prima oprire pentru un pașaport nou, fără preferințe sau refuzuri, și nu face rezervări. La **Beat the Game** și **Taste the World**, alegeți **Lasă radarul să aleagă** pentru recomandarea automată. Vizitatorii pot alege și manual un punct disponibil.
+
+Harta folosește 16 zone de quest pe planul NIBIRU. Verde înseamnă 0–49%, galben 50–69%, portocaliu 70–89% și roșu 90–100%. Gri indică o zonă închisă. Rezervările active se adaugă la ocuparea simulată. Când nu mai încape nicio persoană, harta arată 100%. Radarul preferă o oprire sub 90% dacă este eligibilă. Nu oferă locuri într-o zonă închisă sau care nu poate primi întregul grup.
+
+Harta organizatorului, harta vizitatorului și radarul din aceeași sesiune verifică datele la 6 secunde cât timp pagina este vizibilă. Cererile noi consultă direct disponibilitatea din D1. Schimbarea procentului păstrează invitațiile deja emise. Închiderea confirmată a zonei le anulează. Harta nu folosește date GPS și nu măsoară prezența fizică.
+
 ## Repetiția la Hackstage
 
 [Quests](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/adventures) · [Panou operator](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/operator) · [Afișe A4](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/afise) · [Weekly Shop](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/shop)

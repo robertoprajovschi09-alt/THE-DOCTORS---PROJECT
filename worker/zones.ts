@@ -1,7 +1,9 @@
-import { STATIONS, ZONES, byStation, byId } from '../src/adventures/quests.ts'
-import type { Station } from '../src/adventures/quests.ts'
+import { ZONES, byStation, byId } from '../src/adventures/quests.ts'
+import { baselineFree, recommend } from '../src/adventures/traffic.ts'
 import type { Action, Occupancy, Offer, Progress, Series } from '../src/passport/types.ts'
 import { codeFor, dayInRomania, Problem, type Context } from './db.ts'
+
+export { recommend, worldFor } from '../src/adventures/traffic.ts'
 
 export async function zones({ db, room, now }: Context): Promise<Occupancy[]> {
   const results = await db.batch<Record<string, number | string>>([
@@ -15,8 +17,9 @@ export async function zones({ db, room, now }: Context): Promise<Occupancy[]> {
   return ZONES.map(z => {
     const [cap,closed,traffic,steps] = results.map(r => r.results.find(v => v.zone === z.id))
     const occupancy = Number(cap?.occupancy ?? z.occupancy)
-    const free = closed ? 0 : Math.max(0, Math.floor(z.capacity * (100 - occupancy) / 100) - Number(traffic?.reserved ?? 0))
-    return { ...z, open: !closed, occupancy, free, offered: Number(traffic?.offered ?? 0), accepted: Number(traffic?.accepted ?? 0), completed: Number(steps?.completed ?? 0) }
+    const reserved = Number(traffic?.reserved ?? 0)
+    const free = closed ? 0 : Math.max(0, baselineFree({ capacity: z.capacity, occupancy }) - reserved)
+    return { ...z, open: !closed, occupancy, reserved, free, offered: Number(traffic?.offered ?? 0), accepted: Number(traffic?.accepted ?? 0), completed: Number(steps?.completed ?? 0) }
   })
 }
 
@@ -76,40 +79,6 @@ export async function offerFor({ db,hash,now }: Context): Promise<Offer|null> {
 }
 
 type RequestOffer = Extract<Action,{action:'offer'}>
-export function worldFor(point: Station) {
-  if (point.quest==='taste') return 'food'
-  if (point.quest==='beat'||point.id==='museum') return 'play'
-  if (point.id==='show') return 'show'
-  return null
-}
-
-export function recommend(p: Progress, request: RequestOffer, today: string, skipped: string[]) {
-  const worlds = p.steps.filter(step => step.id==='worlds')
-  const includeWorld = request.id==='worlds' || (!request.id && !request.station &&
-    ['summer','secret','beat','taste'].every(id=>p.stamps.some(s=>s.id===id)))
-  const dayOpen = !worlds.some(s => s.day===today) && worlds.length<3
-  const size = request.size ?? 1
-  const available = STATIONS.flatMap(point => {
-    const area = p.zones.find(z=>z.id===point.zone)
-    if (!area || area.free<size || (request.freeOnly && point.cost !== 'Gratuit')) return []
-    if (request.station && point.id !== request.station) return []
-    const world = worldFor(point)
-    if (includeWorld || point.quest==='worlds') {
-      if (!world || !dayOpen || worlds.some(s=>s.step===world)) return []
-    } else if (p.steps.some(s=>s.id===point.quest && s.step===point.step) ||
-      p.stamps.some(s=>s.id===point.quest)) return []
-    if (request.id && !includeWorld && request.id!==point.quest) return []
-    // Include people on the way. A declined invitation yields to other matches.
-    const filled = 100 * (1-area.free/area.capacity)
-    const family = request.interest==='family' && ['museum','planet','sunset','basket','neon'].includes(point.id)
-    const score = filled + point.walk * 2 + (skipped.includes(point.id) ? 150 : 0)
-      - (request.interest===point.quest || family ? 28 : 0)
-      - (p.steps.some(s=>s.id===point.quest) ? 8 : 0)
-    return [{point,score}]
-  }).sort((a,b)=>a.score-b.score)
-  return available[0]?.point
-}
-
 export async function reserve(c: Context, request: RequestOffer, progress: Progress) {
   const { db,hash,room,now } = c
   if (progress.offer) return 'Ai deja o invitație. Am reluat-o.'

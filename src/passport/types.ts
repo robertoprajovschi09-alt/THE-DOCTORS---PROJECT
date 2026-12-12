@@ -2,7 +2,7 @@ import type { QuestId } from './rules.ts'
 export type Series = 'summer' | 'secret' | 'beat' | 'taste' | 'worlds'
 export type Stamp = { id: QuestId; earnedAt: string }
 export type Step = { id: Series; step: string; station: string; earnedAt: string; day: string }
-export type Zone = { open: boolean; id: string; name: string; occupancy: number; free: number; capacity: number }
+export type Zone = { open: boolean; id: string; name: string; occupancy: number; reserved?: number; free: number; capacity: number }
 export type Offer = { key: string; id: Series; station: string; expires: number; accepted: boolean; size: number }
 export type Purchase = { cost: number; id: string; code: string; earnedAt: string; usedAt: string | null }
 export type Progress = {
@@ -18,5 +18,5 @@ export type Action =
   | { action: 'scan'; code: string }
   | { action: 'join'; room: string }
   | { action: 'buy' | 'redeem'; id: string }
-export type Occupancy = Zone & { offered: number; accepted: number; completed: number }
+export type Occupancy = Zone & { reserved: number; offered: number; accepted: number; completed: number }
 export type Dashboard = { room: string; zones: Occupancy[] }

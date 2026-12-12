@@ -49,7 +49,7 @@ export async function snapshot(c: Context): Promise<Progress> {
   const earnedAt = rows.find(row=>row.id==='promenada')?.earnedAt ?? null
   return { xp,coins,level:levelOf(xp),completed:!!earnedAt,earnedAt,
     stamps: rows.map(({id,earnedAt})=>({id,earnedAt})), ...visits, offer, purchases, room:c.room || null,
-    zones:occupancy.map(({id,name,occupancy,capacity,free,open})=>({id,name,occupancy,capacity,free,open})) }
+    zones:occupancy.map(({id,name,occupancy,capacity,free,open,reserved})=>({id,name,occupancy,capacity,free,open,reserved})) }
 }
 
 async function act(c: Context, a: Action) {

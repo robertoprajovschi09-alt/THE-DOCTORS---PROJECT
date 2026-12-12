@@ -10,6 +10,7 @@ import { Celebration } from './Celebration'
 import { PassportBand, Rewards } from './Rewards'
 import { Scanner } from './Scanner'
 import { Collage } from './Collage'
+import { band, loadPercent } from './traffic'
 import { QuestArt } from './QuestArt'
 import s from './Adventures.module.css'
 
@@ -71,10 +72,10 @@ export default function Adventures() {
   useEffect(() => {
     if (!inside) return
     const read = () => { if (!sending.current) refresh() }
-    const timer = window.setInterval(read, 20000)
+    const timer = window.setInterval(read, progress?.room ? 6000 : 20000)
     const expiry = expires && window.setTimeout(read, Math.max(1000, expires - Date.now() + 500))
     return () => { clearInterval(timer); clearTimeout(expiry) }
-  }, [inside, expires, refresh])
+  }, [inside, expires, refresh, progress?.room])
 
   const show = (id: Series | null) => {
     select(id)
@@ -248,9 +249,11 @@ function Radar({ mode, zones = [], target, size = 1 }: {
   mode: 'away' | 'travel' | 'idle' | 'search' | 'found'; zones?: Zone[]; target?: string; size?: number
 }) {
   const off = mode === 'away' || mode === 'travel'
-  const points = zones.length ? zones.map(z => ({ ...z, free: z.free >= size || z.id === target, few: z.free / z.capacity <= 0.3 })) : [
+  const points = zones.length ? zones.map(z => ({
+    ...z, free: z.free >= size || z.id === target, heat: band(z),
+  })) : [
     'Sud', 'Parc', 'Muzeu', 'Scenă', 'Gaming', 'Plajă',
-  ].map(id => ({ id, name: id, free: false, few: false }))
+  ].map(id => ({ id, name: id, free: false, heat: 'closed' }))
   const places = points.map((z, i) => {
     const theta = 2 * Math.PI * i / points.length
     const radius = points.length > 9 ? i % 2 ? 68 : 120 : 109
@@ -271,9 +274,10 @@ function Radar({ mode, zones = [], target, size = 1 }: {
         <g className={s.sweep}><path d="M150 150 L150 18 A132 132 0 0 1 243 57 Z" fill="url(#sweep)" /></g>
         {dest && <path d={`M150 150 Q ${dest.x} 150 ${dest.x} ${dest.y}`} className={s.route} />}
         {places.map(z => (
-          <g key={z.id} className={`${s.zone} ${off ? '' : !z.free ? s.busy : z.few ? s.few : s.free} ${target === z.id ? s.target : ''}`} transform={`translate(${z.x} ${z.y})`}>
+          <g key={z.id} className={`${s.zone} ${off ? '' : s[z.heat]} ${target === z.id ? s.target : ''}`} transform={`translate(${z.x} ${z.y})`}>
             <circle r="13" className={s.halo} />
             <circle r="5.5" />
+            {!off && !z.free && <path d="M-6 6 6-6" stroke="var(--text)" strokeWidth="1.8" />}
             <text y={z.y > 150 ? 21 : -13}>{labels[z.id] ?? z.name.split(' ')[0].slice(0, 10)}</text>
           </g>
         ))}
@@ -327,8 +331,11 @@ function Discovery({ progress, prefs, run, busy, searching, setPrefs }: Commands
     <section className={s.console}>
       <div className={s.consoleHead}>
         <span>Radar NIBIRU</span>
-        <span className={s.legend}><i className={s.lgFree} />liber <i className={s.lgFew} />puține locuri <i className={s.lgBusy} />plin</span>
+        <span className={s.unavailable}>⊘ indisponibil pentru tine</span>
       </div>
+      <span className={s.legend}>
+        <i className={s.low}/>liber <i className={s.medium}/>moderat <i className={s.high}/>aglomerat <i className={s.critical}/>critic
+      </span>
       <Radar mode={searching ? 'search' : 'idle'} zones={progress.zones} size={prefs.size} />
       <button className={`${s.ask} ${searching ? s.asking : ''}`} onClick={() => run({ action: 'offer', ...prefs })} disabled={busy}>
         <span className={s.askLabel}>{searching ? 'Caut un loc…' : 'Cere quest'}</span>
@@ -479,7 +486,7 @@ function Target({ station: st, progress, busy, run, onCode }: Commands & { stati
     <ul className={s.meta}>
       {!riddle && <li><MapPin size={16} />{zone?.name}</li>}
       <li><Footprints size={16} />~{70 * st.walk} m · {st.walk} min · {st.cost}</li>
-      <li><Users size={16} />{zone?.occupancy}% ocupat <span>· {offer.size === 1 ? '1 loc' : `${offer.size} locuri`} până la {until}</span></li>
+      <li><Users size={16} />{zone && loadPercent(zone)}% ocupat <span>· {offer.size === 1 ? '1 loc' : `${offer.size} locuri`} până la {until}</span></li>
     </ul>
     {!offer.accepted ? <div className={s.actions}>
       <button className={s.accept} disabled={busy} onClick={() => run({ action: 'accept', offerId: offer.key })}>Accept</button>
@@ -507,6 +514,9 @@ function Picker({ q, progress, prefs, run, busy, spot }: Commands & { progress: 
   if (spot) groups.sort(([a], [b]) => Number(b === spot.step) - Number(a === spot.step))
   const list = stepsFor(progress, q.id)
   return <>
+    <button className={s.primary} disabled={busy} onClick={() => run({ action: 'offer', ...prefs, id: q.id })}>
+      {busy ? 'Caut un loc…' : 'Lasă radarul să aleagă'}
+    </button>
     {groups.filter(([key]) => !list.some(t => t.step === key)).map(([key, title]) =>
       <div key={key} className={s.list}>
         <p className={s.eyebrow}>{title}</p>
@@ -518,7 +528,7 @@ function Picker({ q, progress, prefs, run, busy, spot }: Commands & { progress: 
               onClick={() => run({ action: 'offer', ...prefs, id: q.id, station: st.id })}>
               <span>
                 {spot === st && <span className={s.pickedBadge}><MapPin size={13} />Ales pe hartă</span>}
-                {st.name}<small>{st.walk} min · {st.cost} · {status || `${zone?.occupancy}% ocupat`}</small>
+                {st.name}<small>{st.walk} min · {st.cost} · {status || `${zone && loadPercent(zone)}% ocupat`}</small>
               </span>
               {!status && <ChevronRight size={17} />}
             </button>

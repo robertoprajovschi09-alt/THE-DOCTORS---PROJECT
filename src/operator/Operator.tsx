@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
-import { ArrowLeft, ArrowUpRight, Check, Copy, LayoutDashboard, Printer, QrCode, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, Copy, LayoutDashboard, Printer, QrCode, RefreshCw, X, Activity } from 'lucide-react'
 import { STATIONS } from '../adventures/quests'
 import { getProgress } from '../passport/progress'
-import type { Dashboard, Occupancy } from '../passport/types'
+import HeatMap, { type Adjustment } from './HeatMap'
+import { Wordmark } from '../map/FestivalMap'
+import type { Dashboard } from '../passport/types'
 import Code from './Code'
 import Posters, { type Poster } from './Posters'
 import s from './Operator.module.css'
@@ -27,7 +29,7 @@ for (const station of STATIONS) {
 }
 
 type Issue = { code: string; expires: number }
-type Change = { action: 'opening'; zone: string; open: boolean } | { action: 'capacity'; zone: string; occupancy: number } | { action: 'issue'; station: string }
+type Change = Adjustment | { action: 'issue'; station: string }
 
 async function request<T>(body?: Change): Promise<T> {
   const controller = new AbortController()
@@ -140,39 +142,6 @@ function Counter({ total, label }: { total: number; label: string }) {
   return <div><strong>{total}</strong><span>{label}</span></div>
 }
 
-function ZoneRow({ zone, update, busy }: { zone: Occupancy; update: (change: Change) => Promise<boolean>; busy: boolean }) {
-  const [draft, setDraft] = useState<number | null>(null)
-  const [error, setError] = useState('')
-  const amount = draft ?? zone.occupancy
-  const color = amount >= 90 ? 'var(--pink)' : amount >= 65 ? 'var(--yellow)' : '#9fe290'
-  return <li data-zone={zone.id}>
-    <div className={s.point}>
-      <strong>{zone.name}</strong>
-      <small>{zone.free} din {zone.capacity} locuri libere</small>
-    </div>
-    <div className={s.counts}>
-      <Counter total={zone.offered} label="Oferte" />
-      <Counter total={zone.accepted} label="Acceptări" />
-      <Counter total={zone.completed} label="Validări" />
-    </div>
-    <button className={s.open} aria-label={`Program · ${zone.name}`} aria-pressed={zone.open} disabled={busy}
-      onClick={async()=>{ if (await update({ action: 'opening', zone: zone.id, open: !zone.open })) setDraft(null) }}>
-      {zone.open ? 'Deschis · Închide zona' : 'Închis · Redeschide zona'}
-    </button>
-    <div className={s.slider}>
-      <input type="range" min="0" max="100" step="1" value={amount} aria-label={`Ocupare · ${zone.name}`} aria-valuetext={amount + '%'}
-        disabled={busy} style={{ accentColor: color }} onChange={e => { setDraft(Number(e.target.value)); setError('') }}/>
-      <strong>{amount}%</strong>
-      <button disabled={busy || zone.occupancy === amount} onClick={async () => {
-        setError('')
-        if (await update({ action: 'capacity', zone: zone.id, occupancy: amount })) setDraft(null)
-        else setError('Nu s-a salvat. Reîncearcă.')
-      }}>Aplică</button>
-    </div>
-    {error && <p role="alert">{error}</p>}
-  </li>
-}
-
 function Board() {
   const [data, setData] = useState<Dashboard | null>(null)
   const [busy, setBusy] = useState(false)
@@ -180,8 +149,17 @@ function Board() {
   const revision = useRef(0)
   const writing = useRef(false)
   const ready = useRef(false)
+  const reading = useRef(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [stamp, setStamp] = useState('')
+  function receive(next: Dashboard) {
+    setData(next)
+    setStamp(new Date().toLocaleTimeString('ro-RO',{timeZone:'Europe/Bucharest'}))
+    setError('')
+  }
   async function refresh() {
-    if (writing.current || document.hidden) return
+    if (writing.current || reading.current || document.hidden) return
+    reading.current = true
     const seq = ++revision.current
     try {
       if (!ready.current) {
@@ -189,20 +167,17 @@ function Board() {
         ready.current = true
       }
       const next = await request<Dashboard>()
-      if (seq === revision.current) {
-        setData(next)
-        setError('')
-      }
+      if (seq === revision.current) receive(next)
     } catch (e) {
       if (seq === revision.current) {
         ready.current = false
         setError((e as Error).message)
       }
-    }
+    } finally { reading.current = false }
   }
   useEffect(() => {
     const initial = window.setTimeout(refresh, 0)
-    const timer = window.setInterval(refresh, 12000)
+    const timer = window.setInterval(refresh, 6000)
     document.addEventListener('visibilitychange', refresh)
     return () => {
       window.clearTimeout(initial)
@@ -210,48 +185,59 @@ function Board() {
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [])
-  async function setCapacity(change: Change) {
+  async function setCapacity(change: Adjustment) {
     if (writing.current) return false
     writing.current = true
     revision.current++
     setBusy(true)
     try {
-      setData(await request<Dashboard>(change))
-      setError('')
+      receive(await request<Dashboard>(change))
       return true
     } catch (e) {
       setError((e as Error).message)
       return false
     } finally { writing.current = false; setBusy(false) }
   }
-  const total = (key: 'offered' | 'accepted' | 'completed') => data!.zones.reduce((sum, z) => sum + z[key], 0)
+  const total = (key: 'offered' | 'accepted' | 'completed' | 'reserved') => data!.zones.reduce((sum,z)=>sum+z[key],0)
   return <>
-    <div className={s.sectionTitle}>
-      <h1>Panou operator</h1>
-      <button onClick={refresh} disabled={busy} aria-label="Actualizează datele"><RefreshCw size={17}/></button>
+    <div className={s.headline}>
+      <div>
+        <h1>Harta aglomerației</h1>
+        <div className={s.clock}>
+          <span>Simulare</span>
+          {stamp && <><i data-error={!!error}/>{error ? 'Date neactualizate' : 'Actualizat la '+stamp+' · automat la 6 s'}</>}
+          <button onClick={refresh} disabled={busy} aria-label="Actualizează datele"><RefreshCw size={14}/></button>
+        </div>
+      </div>
+      {data && <button className={s.cta} onClick={()=>dialog.current?.showModal()} aria-haspopup="dialog">
+        <QrCode size={18}/> Sesiune {data.room}
+      </button>}
     </div>
     {error && <p role="alert">{error} <button onClick={refresh}>Reîncearcă</button></p>}
     {!data && !error && <p role="status">Se deschide sesiunea…</p>}
-    {data && <div className={s.board}>
-      <div className={s.summary}>
+    {data && <>
+      <HeatMap key={data.room} zones={data.zones} busy={busy} update={setCapacity} stale={!!error}/>
+      <section className={s.summary} aria-label="Activitatea sesiunii">
+        <div className={s.activity}><Activity size={21}/><strong>Activitatea sesiunii</strong></div>
+        <Counter total={total('reserved')} label="Locuri rezervate acum" />
         <Counter total={total('offered')} label="Oferte" />
         <Counter total={total('accepted')} label="Acceptări" />
         <Counter total={total('completed')} label="Validări" />
-      </div>
-      <aside className={s.sidebar}>
+      </section>
+      <div className={s.tools}>
         <Room room={data.room}/>
         <Issuer/>
-      </aside>
-      <section className={s.zones}>
-        <div className={s.sectionTitle}>
-          <h2>Ocupare simulată</h2>
-          <span className={s.eyebrow}>Actualizare · 12 s</span>
-        </div>
-        <p>Modifică procentul și apasă „Aplică”. Doar vizitatorii sesiunii primesc noile recomandări. Locurile libere țin cont de rezervări. Închiderea zonei eliberează locurile rezervate.</p>
-        <p>Validările includ fiecare etapă distinctă, inclusiv scanările directe.</p>
-        <ul>{data.zones.map(z => <ZoneRow key={z.id} zone={z} busy={busy} update={setCapacity}/>)}</ul>
-      </section>
-    </div>}
+      </div>
+      <p className={s.help}>
+        Harta combină ocuparea simulată cu locurile rezervate temporar. La 90% sau mai mult, radarul caută întâi alte opriri.
+        Schimbările se aplică noilor cereri din această sesiune. Confirmarea închiderii unei zone eliberează rezervările ei.
+        Ofertele, acceptările și etapele validate se cumulează pe durata sesiunii.
+      </p>
+      <dialog ref={dialog} className={s.dialog} aria-label="Conectează un telefon">
+        <button onClick={()=>dialog.current?.close()} aria-label="Închide codul QR"><X size={20}/></button>
+        <Room room={data.room}/>
+      </dialog>
+    </>}
   </>
 }
 
@@ -259,7 +245,7 @@ export default function Operator() {
   const { pathname } = useLocation()
   return <main className={s.page}>
     <nav className={s.nav} aria-label="Instrumente demo">
-      <Link to="/adventures"><ArrowLeft size={18}/> Nibiru Quests <span>DEMO</span></Link>
+      <Link to="/adventures" className={s.home} aria-label="Înapoi la Nibiru Quests"><Wordmark/><span><ArrowLeft size={15}/> Quests</span></Link>
       <div>
         <NavLink to="/operator"><LayoutDashboard size={17}/> Operator</NavLink>
         <NavLink to="/afise"><Printer size={17}/> Afișe QR</NavLink>
