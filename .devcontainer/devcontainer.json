@@ -3,11 +3,14 @@
   "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
   "postCreateCommand": "npm ci && npm run cf-typegen",
   "postStartCommand": "bash .devcontainer/start.sh",
-  "forwardPorts": [5173],
+  "forwardPorts": [
+    5173
+  ],
   "portsAttributes": {
     "5173": {
       "label": "Pașaport · React și Worker",
       "onAutoForward": "notify"
     }
-  }
+  },
+  "postAttachCommand": "bash .devcontainer/start.sh"
 }
