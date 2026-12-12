@@ -9,6 +9,8 @@ import type { Dashboard } from '../passport/types'
 import Code from './Code'
 import Posters, { type Poster } from './Posters'
 import s from './Operator.module.css'
+import Presentation from './Presentation'
+import presentation from './Presentation.module.css'
 
 const base = window.location.origin + '/#/'
 const posters: Poster[] = [{
@@ -142,7 +144,8 @@ function Counter({ total, label }: { total: number; label: string }) {
   return <div><strong>{total}</strong><span>{label}</span></div>
 }
 
-function Board() {
+// Keep session controls available in source without mounting them during the presentation.
+export function SessionBoard() {
   const [data, setData] = useState<Dashboard | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -243,7 +246,8 @@ function Board() {
 
 export default function Operator() {
   const { pathname } = useLocation()
-  return <main className={s.page}>
+  const showPosters = pathname.startsWith('/afise')
+  return <main className={showPosters ? s.page : s.page + ' ' + presentation.page}>
     <nav className={s.nav} aria-label="Instrumente demo">
       <Link to="/adventures" className={s.home} aria-label="Înapoi la Nibiru Quests"><Wordmark/><span><ArrowLeft size={15}/> Quests</span></Link>
       <div>
@@ -251,6 +255,6 @@ export default function Operator() {
         <NavLink to="/afise"><Printer size={17}/> Afișe QR</NavLink>
       </div>
     </nav>
-    {pathname.startsWith('/afise') ? <Posters items={posters} /> : <Board />}
+    {showPosters ? <Posters items={posters} /> : <Presentation />}
   </main>
 }
