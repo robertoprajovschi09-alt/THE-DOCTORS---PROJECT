@@ -3,6 +3,8 @@ import { screens } from '../adventures/venue'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { ArrowLeft, ArrowUpRight, Check, Copy, LayoutDashboard, Printer, QrCode, RefreshCw, X, Activity } from 'lucide-react'
+import { RomaniaClock } from '../ui/RomaniaClock'
+import { romaniaTime } from '../ui/romaniaTime'
 import { usePrefs } from '../ui/prefs'
 import { STATIONS } from '../adventures/quests'
 import { getProgress } from '../passport/progress'
@@ -160,7 +162,7 @@ export function SessionBoard() {
   const [stamp, setStamp] = useState('')
   function receive(next: Dashboard) {
     setData(next)
-    setStamp(new Date().toLocaleTimeString('ro-RO',{timeZone:'Europe/Bucharest'}))
+    setStamp(romaniaTime(Date.now()))
     setError('')
   }
   async function refresh() {
@@ -260,6 +262,7 @@ export default function Operator() {
   return <main className={showPosters ? s.page : s.page + ' ' + presentation.page}>
     <nav className={s.nav} aria-label="Instrumente demo">
       <Link to="/adventures" className={s.home} aria-label="Înapoi la Nibiru Quests"><Wordmark/><span><ArrowLeft size={15}/> Quests</span></Link>
+      <span className={s.localTime}><span>Ora României</span><RomaniaClock/></span>
       <div>
         <NavLink to="/operator"><LayoutDashboard size={17}/> Operator</NavLink>
         <NavLink to="/afise"><Printer size={17}/> Afișe QR</NavLink>

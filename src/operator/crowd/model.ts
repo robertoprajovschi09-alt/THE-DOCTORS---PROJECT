@@ -19,7 +19,6 @@ export const excess = origins.reduce((sum,id)=>sum+counts[id]-target,0)
 export const format = (n:number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')
 export const percent = (n:number) => String(n/10).replace('.',',')+'%'
 export const minute = (s:number) => Math.ceil(s/60)
-export const clock = (s:number) => Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 
 type Lane = {point:Point; distance:number; nearby:string; key:string}
 const network=new Map<string,Lane[]>()

@@ -1,3 +1,4 @@
+import { romaniaTime } from '../ui/romaniaTime'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { IcArrowRight, IcChevronLeft, IcPin } from '../ui/icons'
@@ -184,15 +185,6 @@ function openAsVisitor(navigate: (to: string) => void) {
 function LiveDemo({ list }: { list: Campaign[] }) {
   const events = useAdEvents()
   const navigate = useNavigate()
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 5000)
-    return () => clearInterval(t)
-  }, [])
-  const ago = (t: number) => {
-    const sec = Math.max(1, Math.round((now - t) / 1000))
-    return sec < 60 ? `acum ${sec} s` : sec < 3600 ? `acum ${Math.round(sec / 60)} min` : 'azi'
-  }
   const name = (id: string) => list.find(c => c.id === id)?.name ?? 'Campanie'
   const shown = events.filter(e => e.what === 'impressions').length
   const added = events.filter(e => e.what === 'plans').length
@@ -217,7 +209,7 @@ function LiveDemo({ list }: { list: Campaign[] }) {
             <li key={e.t + e.what}>
               <i className={e.what === 'plans' ? s.fPlan : s.fShow} />
               <span><b>{e.what === 'plans' ? 'Adăugat în plan' : 'Recomandare afișată'}</b> · {name(e.campaign)}{e.matched.length ? ` · potrivire: ${e.matched.join(', ')}` : ''}</span>
-              <time>{ago(e.t)}</time>
+              <time dateTime={new Date(e.t).toISOString()}>{romaniaTime(e.t)}</time>
             </li>
           ))}
           <li className={s.feedClear}><button onClick={clearAdEvents}>Golește activitatea</button></li>

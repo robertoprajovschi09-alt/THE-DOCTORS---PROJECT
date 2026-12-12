@@ -1,6 +1,7 @@
+import { duration } from '../../ui/romaniaTime.ts'
 import { byId } from '../../adventures/quests.ts'
 import {
-  clock, counts, excess, format, matchedInterest, origins, partyFor, percent, places, snapshot,
+  counts, excess, format, matchedInterest, origins, partyFor, percent, places, snapshot,
   target, zoneName, type Offer, type Scenario,
 } from './model.ts'
 
@@ -51,9 +52,9 @@ function describe(action:Action, present:Record<string,number>, holds:Record<str
   }else if(kind==='accepted' && trip){
     present[from]-=size
     const party=profile&&partyFor(trip)
-    summary=station.name+' · '+trip.distance+' m · '+clock(trip.arrival-at)+' min'
-    detail=zoneName(from)+' scade la '+percent(present[from])+'. Mers '+clock(trip.freeTime)+' + trafic '+
-      clock(trip.arrival-at-trip.freeTime)+'. Rezervarea rămâne activă până la sosire.'+
+    summary=station.name+' · '+trip.distance+' m · '+duration(trip.arrival-at)
+    detail=zoneName(from)+' scade la '+percent(present[from])+'. Mers '+duration(trip.freeTime)+' + trafic '+
+      duration(trip.arrival-at-trip.freeTime)+'. Rezervarea rămâne activă până la sosire.'+
       (party?' Pe traseu, opțional · '+party.name+' ('+party.load+'%).':'')
   }else{
     holds[to]-=size
@@ -137,5 +138,5 @@ export const normalize=(text:string)=>text.normalize('NFD').replace(/\p{M}/gu,''
 export function keywords(row:Entry){
   const o=row.offer
   return normalize([row.title,row.summary,row.group, o&&zoneName(o.from),o&&zoneName(o.station.zone),
-    o?.station.name,o&&byId(o.station.quest)?.title,clock(row.at)].join(' '))
+    o?.station.name,o&&byId(o.station.quest)?.title].join(' '))
 }

@@ -69,8 +69,8 @@ function Inspected({entry,time}:{entry:Entry;time:number}) {
   </g>
 }
 
-type Props={sim:Scenario;selected?:Entry;frame:Frame;time:number;selection:number;qr?:boolean;onSelect?:(i:number)=>void;zone?:(id:string)=>void;mobile?:boolean}
-export function CrowdMap({sim,frame,time,selection,selected,qr,onSelect,zone,mobile}:Props){
+type Props={sim:Scenario;highlighted?:string;selected?:Entry;frame:Frame;time:number;selection:number;qr?:boolean;onSelect?:(i:number)=>void;zone?:(id:string)=>void;mobile?:boolean}
+export function CrowdMap({sim,frame,time,selection,selected,qr,highlighted,onSelect,zone,mobile}:Props){
   const trip=sim.featured[selection]
   const party=trip && partyFor(trip)
   const box=trip&&!qr?focus(trip):whole
@@ -98,12 +98,12 @@ export function CrowdMap({sim,frame,time,selection,selected,qr,onSelect,zone,mob
     </OperatorDrawing>
     <div className={s.overlay} style={{aspectRatio:box.w+'/'+box.h,width:'min(100cqw,'+(100*box.w/box.h)+'cqh)'}}>
       {!zoomed && zones.map(({id,name})=>{
-        if(id==='stage')return <button key={id} style={pointStyle(labels.stage,box)} className={s.stage} onClick={()=>zone?.(id)}>
+        if(id==='stage')return mobile?null:<button key={id} style={pointStyle(labels.stage,box)} className={s.stage} onClick={()=>zone?.(id)}>
           <Music2 size={16}/> Center Stage · 4.000 <small>0 invitații</small>
         </button>
         if(!qr)return null
         return <button key={id} style={pointStyle(labels[id]??SPOTS[id],box)}
-          className={s.badge} aria-label={name+' · Ecrane QR'} onClick={()=>zone?.(id)}>
+          className={s.badge} aria-pressed={mobile?highlighted===id:undefined} aria-label={name+' · Ecrane QR'} onClick={()=>zone?.(id)}>
           <QrCode size={16}/>{(tag[id]??name).split(' ')[0]}
         </button>
       })}
@@ -117,8 +117,8 @@ export function CrowdMap({sim,frame,time,selection,selected,qr,onSelect,zone,mob
         </button>
       })}
       {zoomed && <>
-        <span className={s.start} data-up={trip.path[0][1]<trip.path.at(-1)![1]} style={pointStyle(trip.path[0],box)}>{zoneNameShort(trip.from)}</span>
-        <span className={s.finish} data-up={trip.path[0][1]>=trip.path.at(-1)![1]} style={pointStyle(trip.path.at(-1)!,box)}>{trip.station.name}</span>
+        <span className={s.start} data-up={trip.path[0][1]<trip.path.at(-1)![1]} style={pointStyle(trip.path[0],box)}>{mobile?<><QrCode size={14}/> QR start</>:zoneNameShort(trip.from)}</span>
+        <span className={s.finish} data-up={trip.path[0][1]>=trip.path.at(-1)![1]} style={pointStyle(trip.path.at(-1)!,box)}>{mobile?<><QrCode size={14}/> QR quest</>:trip.station.name}</span>
         {party&&<span className={s.dj} style={pointStyle(party.point,box)}><Music2 size={15}/>{mobile?'DJ':party.name}</span>}
       </>}
     </div>

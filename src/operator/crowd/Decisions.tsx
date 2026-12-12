@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Activity, CheckCheck, ChevronDown, Footprints, MapPinCheck, Music2, Search, Send, Sparkles, Undo2 } from 'lucide-react'
 import { byId } from '../../adventures/quests'
-import { clock, format, type Scenario } from './model'
+import { format, type Scenario } from './model'
 import { categories, keywords, normalize, through, type Entry } from './journal'
 import s from './Decisions.module.css'
 import panel from './Crowd.module.css'
@@ -9,11 +9,11 @@ import panel from './Crowd.module.css'
 const icons={scan:Activity, protected:Music2, sent:Send, accepted:Footprints, declined:Undo2, arrived:MapPinCheck, target:CheckCheck}
 const batch=40
 type Props={
-  log:{live:Entry[];all:Entry[]}; sim:Scenario; time:number; seek:(t:number)=>void
+  clock:(seconds:number)=>string; log:{live:Entry[];all:Entry[]}; sim:Scenario; time:number; seek:(t:number)=>void
   choose:(i:number)=>void; children:ReactNode; selected?:Entry; inspect:(entry?:Entry)=>void
 }
 
-function ActivityRow({entry,sim,time,seek,choose,isolate,selected,inspect}:Omit<Props,'children'|'log'>&{
+function ActivityRow({clock,entry,sim,time,seek,choose,isolate,selected,inspect}:Omit<Props,'children'|'log'>&{
   entry:Entry; isolate:(id:string)=>void
 }){
   const open=entry===selected
@@ -50,14 +50,14 @@ function ActivityRow({entry,sim,time,seek,choose,isolate,selected,inspect}:Omit<
   </div>
 }
 
-export function Decisions({log,sim,time,seek,choose,children,selected,inspect}:Props){
+export function Decisions({clock,log,sim,time,seek,choose,children,selected,inspect}:Props){
   const [tab,changeTab]=useState<'live'|'all'|'profiles'>('live')
   const [kind,filter]=useState('')
   const [query,search]=useState('')
   const [limit,setLimit]=useState(batch)
   const text=normalize(query.trim())
   const searching=!!text
-  const index=useMemo(()=>searching?log.all.map(keywords):[],[log,searching])
+  const index=useMemo(()=>searching?log.all.map(row=>keywords(row)+' '+clock(row.at)):[],[log,searching,clock])
   const entries=useMemo(()=>tab==='live'?log.live:log.all.filter((row,i)=>
     (!kind||kind===row.kind)&&(!text||index[i].includes(text))
   ),[tab,log,kind,text,index])
@@ -90,7 +90,7 @@ export function Decisions({log,sim,time,seek,choose,children,selected,inspect}:P
       <div key={tab+kind+query} className={s.list} aria-label={tab==='all'?'Jurnal de evenimente':'Flux de decizii'} role="region">
         {tab==='all'&&(kind||query)&&<div className={s.matches}><span>{format(count)} {count===1?'rezultat':'rezultate'}</span>
           <button onClick={()=>{inspect(undefined);search('');filter('');setLimit(batch)}}>Șterge filtrele</button></div>}
-        {recent.map(entry=><ActivityRow key={entry.at+entry.kind+(entry.group??entry.title)} entry={entry}
+        {recent.map(entry=><ActivityRow clock={clock} key={entry.at+entry.kind+(entry.group??entry.title)} entry={entry}
           sim={sim} time={time} seek={seek} choose={choose} isolate={isolate} selected={selected} inspect={inspect}/>)}
         {count>limit&&<button className={s.more} onClick={()=>{seek(time);setLimit(limit+batch)}}>Mai vechi · {format(count-limit)}</button>}
         {!count&&<p className={s.empty}>Niciun eveniment până la {clock(time)}.</p>}

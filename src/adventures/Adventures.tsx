@@ -1,3 +1,4 @@
+import { romaniaTime as clock } from '../ui/romaniaTime'
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, ArrowRight, ChevronRight, Clock3, Footprints, MapPin, Navigation, Pause } from 'lucide-react'
@@ -23,7 +24,6 @@ import v from './Journey.module.css'
 const accent=(q:Quest)=>({'--c':'var(--'+q.color+')'}) as CSSProperties
 const stepsFor=(p:Progress,id:Series)=>p.steps.filter(step=>step.id===id)
 const done=(p:Progress,id:Series)=>p.stamps.some(row=>row.id===id)
-const clock=(t:number)=>new Date(t).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Bucharest'})
 type View = 'home'|'activation'|'catalog'|'history'|'result'
 const top=()=>window.scrollTo(0,0)
 
@@ -45,7 +45,7 @@ function Intro({onScan,busy}:{onScan:(code:string)=>void;busy:boolean}) {
       <Scanner startOnly busy={busy} onCode={onScan}/>
       <button className={v.link} aria-expanded={guide} onClick={()=>setGuide(!guide)}>
         <MapPin size={17}/>Unde găsesc un ecran?</button>
-      {guide && screens.map(id=><Link className={v.row} to={'/map?pin='+id} key={id}>{screenLabel(id)}<ChevronRight size={18}/></Link>)}
+      {guide && screens.map(id=><Link className={v.row} to={'/map?qr=start&pin='+id} key={id}>{screenLabel(id)}<ChevronRight size={18}/></Link>)}
     </div>
   </section>
 }
@@ -88,7 +88,7 @@ function Invite({p,q,point,onScan,run,busy}:{p:Progress;q:Quest;point:Station;on
   const {zone}=useQuests()
   const cost=point.cost==='Gratuit'?'Gratuit':point.cost.includes('lei')?parseInt(point.cost,10)*offer.size+' lei în total':point.cost
   const arrived=zone===point.zone
-  const route='/map?pin='+point.zone+(zone && !arrived?'&from='+zone:'')
+  const route='/map?qr=quest&pin='+point.zone+(zone && !arrived?'&from='+zone:'')
   return <section className={v.card}>
     <Cover point={point} tag={offer.accepted?arrived?'Ai ajuns':'Pe drum':'Invitație'}/>
     <div className={v.body}>
@@ -219,7 +219,7 @@ export default function Adventures() {
     : view==='history'?<section className={v.body}><h2>Istoricul meu</h2>
         {p.steps.length===0 && <p>Încă nu ai validat nicio oprire.</p>}
         {[...p.steps].reverse().map(step=><div key={step.id+step.step} className={v.record}><strong>{byId(step.id)?.title}</strong>
-          <small>{byStation(step.station)?.name} · {completionDate(step.earnedAt,en)}</small></div>)}</section>
+          <small>{byStation(step.station)?.name} · {completionDate(step.earnedAt,en)} · {clock(Date.parse(step.earnedAt))}</small></div>)}</section>
     : chosen && (view==='catalog'||view==='result')?<section className={v.card}>
         <Cover tag={view==='catalog'?chosen.tag:done(p,chosen.id)?'Misiune finalizată':'Etapă validată'} point={byStation(stepsFor(p,chosen.id).at(-1)?.station??'')}/>
         <div className={v.body}>

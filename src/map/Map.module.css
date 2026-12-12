@@ -295,3 +295,35 @@ div.questLink {opacity:.67}
   .map .credit {bottom:calc(var(--dock) + 69px)}
   .map .controls button {width:36px;height:36px}
 }
+
+/* Start screens and validation stops share map coordinates with the venue. */
+.map [data-qr=start] {--qr:#9cddff}
+.map [data-qr=quest] {--qr:#ff93ca}
+.map .chip[data-qr] svg {padding:2px;box-sizing:content-box;border-radius:5px;color:var(--ink);background:var(--qr)}
+.map .chip[data-qr][aria-pressed=true] {background:var(--qr);color:var(--ink);border-color:#17111f25}
+.map .chip[data-qr][aria-pressed=true] svg {background:var(--ink);color:var(--qr)}
+.pin[data-qr] .dot,.qrThumb {border-radius:11px;background:var(--qr);color:var(--ink)}
+.pin[data-qr] .dot {border:2px solid #211927;box-shadow:0 0 0 2px white,0 3px 8px #2c104550}
+.pin[data-qr][data-mini=true] .dot {border-radius:9px}
+.pin[data-qr][data-active=true] .dot {box-shadow:0 0 0 3px white,0 0 0 7px color-mix(in srgb,var(--qr),transparent 40%)}
+.pin[data-qr][data-group=true] .dot {box-shadow:0 0 0 2px white,0 0 0 6px color-mix(in srgb,var(--qr),transparent 40%)}
+.qrMark {display:grid;place-items:center;position:absolute;top:-5px;right:-6px;background:#ff93ca;color:#17111f;border:1.5px solid white;width:17px;height:17px;border-radius:6px;box-shadow:0 1px 3px #24163844}
+.qrMark svg {width:11px;height:11px;stroke-width:2.6}
+.qrThumb {width:42px;height:42px;display:grid;place-items:center;flex:none}
+.scanPoint {margin-top:12px;padding:12px;border-radius:15px;background:color-mix(in srgb,var(--qr) 19%,white);font-size:13px;
+  --text:var(--ink);--muted:var(--mute);--line:#0002;--surface-2:#ffffffbb;--pink-text:#9b144b;--on-accent:var(--ink)}
+.scanPoint>strong,.scanPoint>a {display:flex;align-items:center;gap:6px;line-height:1.25;font-weight:780}
+.scanPoint>p {font-size:12px;line-height:1.4;margin-top:5px}
+.scanPoint>fieldset,.scanPoint>div,.map .scanPoint>a {margin-top:9px}
+.map .scanPoint>a {font-size:12px;font-weight:760}
+.map .scanPoint fieldset>button {color:var(--ink);background:var(--qr);font-size:14px;font-weight:780;min-height:40px}
+.map .scanPoint fieldset div button {background:white;font-weight:700;font-size:13px}
+.map .scanPoint form button {background:var(--qr)}
+.map .scanPoint form input {padding-left:12px;font-size:16px}
+.map .scanPoint>div button {background:#121015ce;color:white}
+.map .scanPoint [role=alert]{color:var(--pink-text)}
+.map .row span:nth-child(2){flex:1}
+@media(min-width:800px) and (max-width:1260px){
+  .map .head a{width:105px}
+  .map .head span{font-size:11px}
+}

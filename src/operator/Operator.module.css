@@ -193,3 +193,15 @@
   .headline {gap:3px}
   .headline .cta {padding:7px 12px;min-height:36px}
 }
+.localTime {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.localTime>span {font-size:12px;color:var(--muted);font-weight:550}
+@media(max-width:780px){.localTime>span{display:none}}
+@media(max-width:620px){
+  .nav .home span{display:none}
+  .nav .localTime {font-size:12px}
+}
+@media(max-width:400px){
+  .nav .home>svg{width:72px}
+  .page .nav>div a{padding-inline:6px;gap:3px}
+  .page .nav>div svg{display:none}
+}

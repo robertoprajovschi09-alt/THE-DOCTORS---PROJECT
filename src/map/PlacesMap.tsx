@@ -1,7 +1,12 @@
 import { scopedKey } from '../demo/session.ts'
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { ArrowDownUp, ArrowLeft, ArrowUpRight, Bookmark, Check, ChevronRight, Compass, Footprints, List, Map as MapIcon, MapPin, Search, X, type LucideIcon } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { ArrowDownUp, ArrowLeft, ArrowUpRight, Bookmark, Check, ChevronRight, Compass, Footprints, List, Map as MapIcon, MapPin, QrCode, Search, X, type LucideIcon } from 'lucide-react'
+import { activationPattern, screenLabel } from '../adventures/venue'
+import { Scanner } from '../adventures/Scanner'
+import { RomaniaClock } from '../ui/RomaniaClock'
+import { romaniaTime } from '../ui/romaniaTime'
+import { hasQr, qrKind, qrKeywords, qrName, type QrKind } from './qrPoints'
 import { useCatalog } from '../home/catalog'
 import { byId, byStation, type Station } from '../adventures/quests'
 import { band, loadPercent } from '../adventures/traffic'
@@ -35,8 +40,38 @@ function Thumb({ p }: { p:Place }) {
     <span className={s.thumb} style={tone(p)}><p.Icon size={23}/></span>
 }
 
-function Details({ place:p, from, progress, onRoute, onSelect, onClose, starred, onStar, retry }: {
-  place:Place; from?:Place; progress:Progress|null; onRoute:(id?:string)=>void
+function ScanPoint({kind,place,progress}:{kind:QrKind;place:Place;progress:Progress|null}) {
+  const navigate=useNavigate()
+  const [message,setMessage]=useState('')
+  const offer=progress?.offer
+  const point=byStation(offer?.station??'')
+  const here=point?.zone===place.id
+  const start=kind==='start'
+  const canScan=start?!offer:here&&offer?.accepted
+  const instructions=start
+    ? offer?'Ai deja o invitație. Verifică misiunea înainte de a porni alta.':'Scanează ecranul de la '+screenLabel(place.id)+' pentru a începe.'
+    : here&&offer?.accepted?point.hint:here?'Acceptă invitația înainte de scanare.':
+      offer?'Misiunea ta este la '+point?.name+'.':'Scanează aici după ce accepți o misiune pentru această oprire.'
+  const scan=(code:string)=>{
+    if(activationPattern.test(code.toUpperCase())!==start){
+      setMessage(start?'Folosește QR-ul de pornire de pe ecran.':'Folosește codul misiunii acceptate.')
+      return
+    }
+    // A pin never issues a code or grants progress. Use the same validation
+    // path as opening a physical QR from the phone's camera.
+    navigate('/scan/'+encodeURIComponent(code))
+  }
+  return <section className={s.scanPoint} data-qr={kind} aria-label={qrName[kind]}>
+    <strong><QrCode size={17}/>{qrName[kind]}{here&&offer?.accepted&&!start&&' · până la '+romaniaTime(offer.expires)}</strong>
+    <p>{instructions}</p>
+    {canScan&&<Scanner startOnly={start} busy={false} onCode={scan}/>}
+    {message&&<p role="alert">{message}</p>}
+    {!start&&!offer&&!progress?.gate?.active&&<Link to="/map?qr=start">Găsește un QR de pornire <ChevronRight size={14}/></Link>}
+  </section>
+}
+
+function Details({ place:p, from, progress, qr, onRoute, onSelect, onClose, starred, onStar, retry }: {
+  place:Place; from?:Place; qr?:QrKind; progress:Progress|null; onRoute:(id?:string)=>void
   onSelect:(p:Place,from?:string)=>void; onClose:()=>void; starred:boolean; onStar:()=>void; retry?():void
 }) {
   const z = progress?.zones.find(v=>v.id===p.id)
@@ -45,7 +80,9 @@ function Details({ place:p, from, progress, onRoute, onSelect, onClose, starred,
   const items = stationsFor(p.id)
   const available = z?.open && (z.free>0 || onTrip)
   const availabilityColor = z && {low:'#1b9661',medium:'#d6a80e',high:'#ee7913',critical:'#c13542',closed:'#6c727f'}[band(z)]
-  const primary = p.id === 'promenada' ? 'gateWest' : 'promenada'
+  const source=findPlace(progress?.gate?.zone??null)
+  const primary = source && source!==p ? source.id : p.id === 'promenada' ? 'gateWest' : 'promenada'
+  const kind=qrKind(p.id,qr,onTrip?p.id:undefined)
   const walking = items[0]?.walk
   return <section className={s.detail} aria-label="Detalii locație" style={tone(p)}>
     <div className={s.detailTop}>
@@ -57,7 +94,8 @@ function Details({ place:p, from, progress, onRoute, onSelect, onClose, starred,
       <button className={s.round} aria-pressed={starred} aria-label={starred ? 'Elimină din salvate' : 'Salvează locația'} onClick={onStar}><Bookmark size={19} fill={starred ? 'currentColor':'none'}/></button>
       <button className={s.round} aria-label="Închide detaliile" onClick={onClose}><X size={20}/></button>
     </div>
-    {!from && <p className={s.info}>{p.info}</p>}
+    {kind&&<ScanPoint key={kind} kind={kind} place={p} progress={progress}/>}
+    {!from && !qr && !hasQr(p.id,'start') && <p className={s.info}>{p.info}</p>}
     {z && <div className={s.availability}><i style={{background: availabilityColor}}/>
       <b>{!z.open ? 'Închis' : !available ? 'Fără locuri' : loadPercent(z)+'% ocupat'}</b>
       <span>{z.open && (z.free===1 ? '1 loc liber · ':z.free+' locuri libere · ')}Simulare</span>
@@ -100,10 +138,11 @@ function Details({ place:p, from, progress, onRoute, onSelect, onClose, starred,
   </section>
 }
 
-type Filter = 'all' | 'quest' | 'saved' | Group
+type Filter = 'all' | QrKind | 'saved' | Group
 const chips: { id:Filter; text:string; Icon?:LucideIcon }[] = [
   {id:'all',text:'Toate'},
-  {id:'quest',text:'Quests',Icon:Compass},
+  {id:'start',text:'QR start',Icon:QrCode},
+  {id:'quest',text:'QR quest',Icon:QrCode},
   ...groupKeys.map(id=>({id,text:GROUPS[id].title,Icon:GROUPS[id].Icon})),
 ]
 export default function PlacesMap() {
@@ -114,7 +153,10 @@ export default function PlacesMap() {
   const desktop = useSyncExternalStore(listen,()=>media.matches)
   const [list,setList] = useState(false)
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
+  const [category, setFilter] = useState<Filter>('all')
+  const mode=params.get('qr')
+  const qr=mode==='start'||mode==='quest'?mode:undefined
+  const filter=qr??category
   const [saved, save] = useState(loadSaved)
   const query = normalize(search)
   const input = useRef<HTMLInputElement>(null)
@@ -134,24 +176,26 @@ export default function PlacesMap() {
   },[filter,query,selected])
   const matches = PLACES.filter(p=>{
     if (filter==='saved' && !saved.includes(p.id)) return false
-    if (filter==='quest' && !stationsFor(p.id).length) return false
+    if (qr && !hasQr(p.id,qr)) return false
     if (groupKeys.includes(filter as Group) && p.group!==filter) return false
     const shows = p.id==='arena' ? catalog.festivals.map(f=>f.name) : p.id==='beraria' ? catalog.beerEvents.map(b=>b.artist) : []
-    return !query || (keywords(p)+' '+normalize(shows.join(' '))).includes(query)
+    return !query || (keywords(p)+qrKeywords(p.id)+' '+normalize(shows.join(' '))).includes(query)
   })
   const filtered = !!query || filter!=='all'
   function clearSelection() {
-    if (selected) setParams({}, {replace:true})
+    if (selected) setParams(qr?{qr}:{}, {replace:true})
   }
   function changeFilter(tag:Filter) {
-    setFilter(tag)
-    clearSelection()
-    if(tag==='all') setSearch('')
+    const isQr=tag==='start'||tag==='quest'
+    setFilter(isQr?'all':tag)
+    if(selected||qr||isQr)setParams(isQr?{qr:tag}:{},{replace:true})
+    if(tag==='all'||isQr)setSearch('')
+    if(isQr){input.current?.blur();setList(false)}
   }
   function open(p:Place, origin?:string) {
     input.current?.blur()
     setList(false)
-    setParams({pin:p.id,...(origin && {from:origin})},{replace:!!selected})
+    setParams({pin:p.id,...(qr&&hasQr(p.id,qr)&&{qr}),...(origin && {from:origin})},{replace:!!selected})
   }
   function toggle(p:Place) {
     const ids = saved.includes(p.id) ? saved.filter(s=>s!==p.id) : [...saved,p.id]
@@ -177,26 +221,26 @@ export default function PlacesMap() {
         onClick={()=>{changeFilter(filter==='saved' ? 'all':'saved');setSearch('')}}><Bookmark size={20} fill={filter==='saved' ? 'currentColor' : 'none'}/></button>
     </div>
     <div className={s.filters} role="group" aria-label="Filtre locații">
-      {chips.map(({id,text,Icon})=><button key={id} className={s.chip} aria-pressed={filter===id} onClick={e=>{
+      {chips.map(({id,text,Icon})=><button key={id} className={s.chip} data-qr={id==='start'||id==='quest'?id:undefined} aria-pressed={filter===id} onClick={e=>{
         changeFilter(id===filter ? 'all':id)
         e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest'})
       }}>{Icon && <Icon size={15} strokeWidth={2.2}/>}{text}</button>)}
     </div>
   </div>
   const count = matches.length
-  const listTitle = filter==='saved' ? 'Locații salvate' : query ? 'Rezultate' : filter==='all' ? 'Toate locațiile' : chips.find(c=>c.id===filter)?.text
+  const listTitle = qr==='start'?'Ecrane de pornire':qr==='quest'?'Locații de quest':filter==='saved' ? 'Locații salvate' : query ? 'Rezultate' : filter==='all' ? 'Toate locațiile' : chips.find(c=>c.id===filter)?.text
   return <main className={s.map} data-list={showList} data-detail={!!selected} data-trip={!!from}
     onKeyDown={e=>{ if(e.key==='Escape')cancel() }}>
     <h1 className={s.sr}>Harta Nibiru</h1>
-    <FestivalMap places={matches} selected={selected} from={from} filtering={filtered}
+    <FestivalMap qr={qr} target={activeOffer?.accepted?target?.zone:undefined} places={matches} selected={selected} from={from} filtering={filtered}
       onClear={cancel} onSelect={open} hidden={!desktop && showList}/>
     <div className={s.panel}>
       {desktop && <div className={s.head}>
         <Link to="/" aria-label="Acasă"><Wordmark/></Link>
-        <span><MapPin size={13}/> Costinești</span>
+        <span><MapPin size={13}/> Costinești · <RomaniaClock/></span>
       </div>}
       {(!selected || desktop) && browse}
-      {selected && <Details key={selected.id} place={selected} from={from} progress={live} onClose={clearSelection}
+      {selected && <Details key={selected.id} place={selected} qr={qr} from={from} progress={live} onClose={clearSelection}
         onRoute={origin=>open(selected,origin)} onSelect={open} starred={saved.includes(selected.id)} onStar={()=>toggle(selected)}
         retry={error ? refresh : undefined}/>}
       {showList && <div className={s.directory}>
@@ -209,10 +253,10 @@ export default function PlacesMap() {
             const loc = catalog.locations.find(l=>l.id===p.page)
             const z = live?.zones.find(v=>v.id===p.id)
             return <button key={p.id} className={s.row} onClick={()=>open(p)}>
-              <Thumb p={p}/>
+              {qr?<span className={s.qrThumb} data-qr={qr}><QrCode size={21}/></span>:<Thumb p={p}/>}
               <span>
                 <strong>{p.title}{saved.includes(p.id) && <Bookmark size={13} fill="currentColor"/>}</strong>
-                <small>{z && !z.open ? 'Închis' : loc?.sub ?? (p.group==='food' ? stationsFor(p.id).filter(v=>v.quest==='taste').map(a=>a.name.split(' · ')[1]).join(' · ') : GROUPS[p.group].title)}</small>
+                <small>{z && !z.open ? 'Închis' : qr==='start'?qrName.start+' · '+screenLabel(p.id):qr==='quest'?[...new Set(stationsFor(p.id).map(st=>byId(st.quest)?.title))].join(' · '):loc?.sub ?? (p.group==='food' ? stationsFor(p.id).filter(v=>v.quest==='taste').map(a=>a.name.split(' · ')[1]).join(' · ') : GROUPS[p.group].title)}</small>
               </span>
               <ChevronRight size={18}/>
             </button>
@@ -224,9 +268,9 @@ export default function PlacesMap() {
         <button className={s.openList} onClick={()=>setList(true)}><List size={20}/>{listTitle}<b>{count}</b><span>Vezi lista</span></button>
         {!count && <button className={s.noResults} onClick={()=>changeFilter('all')}>{filter==='saved' ? 'Nicio locație salvată' : 'Niciun rezultat'} · Arată tot</button>}
       </div>}
-      {!selected && activeOffer?.accepted && target && <button className={s.active} onClick={()=>open(findPlace(target.zone)!, 'promenada')}><Compass size={18}/>Traseul misiunii<ChevronRight size={17}/></button>}
+      {!selected && activeOffer?.accepted && target && <button className={s.active} onClick={()=>setParams({qr:'quest',pin:target.zone,from:progress?.gate?.zone??'promenada'})}><Compass size={18}/>Traseul misiunii<ChevronRight size={17}/></button>}
       {desktop && <footer>Plan orientativ · Demo Hackstage</footer>}
     </div>
-    {!desktop && !showList && !selected && <div className={s.credit}>Hartă demo · Costinești</div>}
+    {!desktop && !showList && !selected && <div className={s.credit}>Costinești · <RomaniaClock/></div>}
   </main>
 }
