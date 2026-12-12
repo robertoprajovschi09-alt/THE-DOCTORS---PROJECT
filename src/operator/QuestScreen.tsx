@@ -82,7 +82,7 @@ export function DemoFinishScreens() {
     <div className={s.postIntro}>
       <div>
         <h1>Finalizare Quests · Demo</h1>
-        <p>Acceptă misiunea pe telefon. Alege mai jos oprirea din invitație, apoi apasă „Am ajuns” → „Scanează QR”.</p>
+        <p>Acceptă misiunea pe telefon. Alege mai jos oprirea din invitație, apoi apasă „Scanează QR” în Quests.</p>
         <p>Doar pentru aceste trei profiluri, un singur QR finalizează misiunea și acordă recompensa o singură dată.</p>
       </div>
     </div>

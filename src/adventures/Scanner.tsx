@@ -23,7 +23,7 @@ function decode(canvas: HTMLCanvasElement, qr: Decoder) {
   return qr(pixels.data, width, height)?.data
 }
 
-function Camera({ read, close }: { read: Props['onCode']; close: (error?: string) => void }) {
+function Camera({ stream, read, close }: { stream: MediaStream | null; read: Props['onCode']; close: (error?: string) => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
   const scanned = useEffectEvent(read)
@@ -31,27 +31,21 @@ function Camera({ read, close }: { read: Props['onCode']; close: (error?: string
   useEffect(() => {
     const player = video.current!
     let cancelled = false
-    let stream: MediaStream | undefined
     let frame = 0
 
     const hide = () => {
       cancelled = true
-      stream?.getTracks().forEach(track => track.stop())
       finish()
     }
-    const leave = () => { if (document.hidden) hide() }
+    const leave = () => { if (stream && document.hidden) hide() }
     const fail = () => { if (!cancelled) finish('Camera nu este disponibilă. ' + fallback) }
     const timeout = window.setTimeout(() => finish('Scanarea s-a oprit. Încearcă din nou sau scrie codul.'), 60000)
 
-    async function start() {
+    async function start(source: MediaStream) {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } })
-        if (cancelled) {
-          stream.getTracks().forEach(track => track.stop())
-          return
-        }
-        stream.getVideoTracks()[0].addEventListener('ended', fail)
-        player.srcObject = stream
+        source.getVideoTracks()[0].addEventListener('ended', fail, { once: true })
+        player.muted = true
+        player.srcObject = source
         await player.play()
         const { default: qr } = await import('jsqr')
         if (cancelled) return
@@ -73,13 +67,10 @@ function Camera({ read, close }: { read: Props['onCode']; close: (error?: string
           } catch { fail() }
         }
         tick()
-      } catch (error) {
-        if (cancelled) return
-        if (error instanceof DOMException && error.name === 'NotAllowedError') finish('Permite accesul la cameră din browser. ' + fallback)
-        else fail()
-      }
+      } catch { fail() }
     }
-    void start()
+    player.scrollIntoView({block:'center'})
+    if (stream) void start(stream)
     window.addEventListener('pagehide', hide)
     document.addEventListener('visibilitychange', leave)
     return () => {
@@ -88,10 +79,9 @@ function Camera({ read, close }: { read: Props['onCode']; close: (error?: string
       clearTimeout(timeout)
       window.removeEventListener('pagehide', hide)
       document.removeEventListener('visibilitychange', leave)
-      stream?.getTracks().forEach(track => track.stop())
       player.srcObject = null
     }
-  }, [])
+  }, [stream])
 
   return (
     <div className={s.camera}>
@@ -126,15 +116,46 @@ export function Scanner({ onCode, busy, startOnly }: Props) {
   const [mode, setMode] = useState<'idle' | 'camera' | 'manual' | 'file'>('idle')
   const [error, setError] = useState('')
   const [value, setValue] = useState('')
+  const [stream, setStream] = useState<MediaStream | null>(null)
+  const attempt = useRef(0)
   const alive = useRef(false)
   useEffect(() => {
     alive.current = true
-    return () => { alive.current = false }
+    return () => { alive.current = false; attempt.current++ }
   }, [])
+  useEffect(() => () => { stream?.getTracks().forEach(track => track.stop()) }, [stream])
+
+  function closeCamera(message = '') {
+    attempt.current++
+    setStream(null)
+    setError(message)
+    setMode(message && !startOnly ? 'manual' : 'idle')
+  }
+
+  // Request the stream in the tap handler, while the browser still has user activation.
+  async function openCamera() {
+    const id = ++attempt.current
+    setError('')
+    setMode('camera')
+    try {
+      const source = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } })
+      if (id !== attempt.current || document.hidden) {
+        source.getTracks().forEach(track => track.stop())
+        if (id === attempt.current) closeCamera()
+        return
+      }
+      setStream(source)
+    } catch (e) {
+      if (id !== attempt.current) return
+      const denied = e instanceof DOMException && e.name === 'NotAllowedError'
+      closeCamera((denied ? 'Permite accesul la cameră din browser. ' : 'Camera nu este disponibilă. ') + fallback)
+    }
+  }
 
   function read(raw: string) {
     const code = extract(raw)
-    if (mode !== 'manual') setMode('idle')
+    if (mode === 'camera') closeCamera()
+    else if (mode !== 'manual') setMode('idle')
     if (!code) return setError('Cod nerecunoscut. Folosește QR-ul sau codul scurt de la punctul de validare.')
     setError('')
     setValue('')
@@ -157,12 +178,12 @@ export function Scanner({ onCode, busy, startOnly }: Props) {
   }
 
   if (mode === 'camera') {
-    return <Camera read={read} close={message => { setError(message || ''); setMode('idle') }} />
+    return <Camera stream={stream} read={read} close={closeCamera} />
   }
 
   return (
     <fieldset className={s.scan} disabled={busy || mode === 'file'} aria-label="Validare misiune">
-      <button className={s.main} type="button" onClick={() => { setError(''); setMode('camera') }}>
+      <button className={s.main} type="button" onClick={openCamera}>
         <ScanLine size={21} />
         {busy ? 'Se verifică…' : mode === 'file' ? 'Citesc imaginea…' : 'Scanează QR'}
       </button>
