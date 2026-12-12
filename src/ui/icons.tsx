@@ -73,3 +73,10 @@ export function Logo({ size = 32 }: { size?: number }) {
     </svg>
   )
 }
+
+/* Adventures */
+export const IcCompass = makeIcon(<g {...line}><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></g>)
+export const IcScan = makeIcon(<g {...line}><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M4 12h16" /></g>)
+export const IcCheck = makeIcon(<path {...line} strokeWidth={2.6} d="m5 12.5 4.5 4.5L19 7.5" />)
+export const IcExternal = makeIcon(<g {...line}><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></g>)
+export const IcClose = makeIcon(<path {...line} d="M6 6l12 12M18 6 6 18" />)

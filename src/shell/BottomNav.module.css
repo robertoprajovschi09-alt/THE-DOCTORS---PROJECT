@@ -1,4 +1,4 @@
-/* Măsurat din captura 1169 px (scară 3): capsula 131×42, pictograme la 56 px una de alta. */
+/* Măsurat din captura 1169 px (scară 3): capsula 42 px înălțime. Cu 6 tab-uri (Quests), capsula ia cât îi trebuie, iar pictogramele împart restul. */
 .nav {
   position: fixed;
   left: 0;
@@ -10,9 +10,9 @@
   z-index: 20;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 4px;
   /* iPhone: bara începe la 88 px de jos, capsula la 11 px sub linia de sus */
-  padding: 11px 17px max(env(safe-area-inset-bottom), 14px);
+  padding: 11px 12px max(env(safe-area-inset-bottom), 14px);
   border-top: 1px solid var(--line);
   background: var(--bg);
 }
@@ -21,23 +21,22 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  flex: 0 1 48px;
+  flex: 1 1 0;
   min-width: 0;
   height: 42px;
   border-radius: 21px;
   color: var(--text);
   text-decoration: none;
-  transition: flex-basis 0.2s ease, background-color 0.2s ease;
+  transition: flex-grow 0.2s ease, background-color 0.2s ease;
 }
-.label { display: none; font: 800 16px/1 var(--font); text-transform: uppercase; }
-.active { flex: 0 0 131px; background: var(--pink); color: var(--on-accent); }
+.label { display: none; font: 800 16px/1 var(--font); text-transform: uppercase; white-space: nowrap; }
+.active { flex: 0 0 auto; padding: 0 18px; background: var(--pink); color: var(--on-accent); }
 .active .label { display: inline; }
 
 @media (max-width: 388px) {
   .nav { gap: 2px; padding-inline: 8px; }
-  .tab:not(.active) { flex: 1 1 0; }
 }
 @media (max-width: 359px) {
-  .active { flex-basis: 116px; gap: 5px; }
+  .active { padding: 0 12px; gap: 5px; }
   .label { font-size: 13px; }
 }

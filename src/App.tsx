@@ -6,6 +6,7 @@ import Profile, { ProfilePage } from './profile/Profile'
 import { Calendar, Faq, Places } from './sections/Explore'
 import { BottomNav } from './shell/BottomNav'
 import Tickets from './tickets/Tickets'
+import Adventures from './adventures/Adventures'
 
 const Passport = lazy(() => import('./passport/Passport'))
 const Quest = lazy(() => import('./passport/Quest'))
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/cart" element={<Tickets basket />} />
           <Route path="/map/:id?" element={<Places />} />
           <Route path="/locations/:id?" element={<Places />} />
+          <Route path="/adventures" element={<Adventures />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/faq/:id?" element={<Faq />} />
           <Route path="/profile" element={<Profile />} />
