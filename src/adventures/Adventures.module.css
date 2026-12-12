@@ -20,7 +20,7 @@
   padding: calc(env(safe-area-inset-top) + 12px) var(--gutter) 16px;
   background: var(--bg);
 }
-.title h1 { margin: 0; font-size: 34px; font-weight: 900; letter-spacing: -0.5px; }
+.title h1 { margin: 0; font-size: clamp(22px, calc(17vw - 32px), 34px); font-weight: 900; letter-spacing: -0.5px; }
 .here, .away {
   display: inline-flex;
   align-items: center;
@@ -35,6 +35,10 @@
 .here { background: #1c2b17; color: #6fd34b; }
 .here i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: blink 1.6s ease-in-out infinite; }
 .away { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+@media (max-width: 359px) {
+  .title { gap: 6px; }
+  .away, .here { padding-inline: 7px; font-size: 10px; }
+}
 @keyframes blink { 50% { opacity: 0.25; } }
 
 /* ---------------- Radar ---------------- */

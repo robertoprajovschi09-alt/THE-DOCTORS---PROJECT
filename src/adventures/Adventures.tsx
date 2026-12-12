@@ -306,16 +306,21 @@ function ActiveQuest({ q, onDone }: { q: Quest; onDone: () => void }) {
 /** Mică pauză ca să se vadă bifa verde înainte de felicitare. */
 function useFinish(onDone: () => void) {
   const [ok, setOk] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
   const finish = () => {
+    if (timer.current !== undefined) return
     setOk(true)
     navigator.vibrate?.(30)
-    setTimeout(onDone, 650)
+    timer.current = window.setTimeout(onDone, 650)
   }
   return [ok, finish] as const
 }
 
 function QrCheck({ q, onDone }: { q: Quest; onDone: () => void }) {
   const [scanning, setScanning] = useState(false)
+  const scanTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(scanTimer.current), [])
   const [ok, finish] = useFinish(onDone)
   return (
     <div className={s.check}>
@@ -329,7 +334,7 @@ function QrCheck({ q, onDone }: { q: Quest; onDone: () => void }) {
         disabled={scanning || ok}
         onClick={() => {
           setScanning(true)
-          setTimeout(finish, 1400)
+          scanTimer.current = window.setTimeout(finish, 1400)
         }}
       >
         <IcScan size={20} />{scanning ? 'Se scanează…' : 'Scanează codul (demo)'}
