@@ -132,6 +132,26 @@
   .level b { font-size: 21px; font-weight: 900; color: var(--yellow); }
   .level .awards { font-size: 12px; color: var(--pink); font-weight: 700; }
   .head #level { color: var(--yellow); font-size: 12px; }
+  .rank {
+    display: grid; gap: 7px; margin-block: 15px 10px;
+    color: var(--text); font-size: 11px; font-weight: 700;
+  }
+  .rank > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .rank b { font-size: 13px; font-weight: 850; color: var(--pink); }
+  .rank span { font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; }
+  .rank i { display: block; height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+  .rank i::after { display: block; content: ""; height: 100%; width: var(--fill, 0%); background: var(--foil); border-radius: inherit; }
+  .inBook {
+    display: inline-flex; align-items: center; justify-content: space-between; width: 100%;
+    border: 0; border-radius: 9px; padding: 9px 10px; cursor: pointer;
+    background: var(--paper-2); color: var(--pink); font: 800 12px Inter, system-ui, sans-serif;
+  }
+  .inBook::after { content: '→'; font-size: 14px; }
+  .inBook[hidden], .archive[hidden], .stamps[hidden] { display: none; }
+  .archive { display: grid; gap: 8px; margin-bottom: 10px; }
+  .archive div { padding: 8px; border-bottom: 1px solid var(--line); display: grid; gap: 3px; }
+  .archive b { display: flex; justify-content: space-between; color: var(--yellow); font-size: 13px; }
+  .archive small { font-size: 11px; color: var(--muted); }
   .mrz {
     margin: auto -20px -16px -24px; padding: 10px 14px 14px 24px;
     background: rgb(255 255 255 / .04); border-top: 1px solid var(--line);
@@ -173,7 +193,7 @@
     display: grid;
     align-content: center;
     justify-items: center;
-    gap: 3px;
+    gap: 2px;
     width: calc(var(--w) * .33);
     aspect-ratio: 1;
     border-radius: 50%;
@@ -185,9 +205,26 @@
     line-height: 1.1;
     white-space: nowrap;
   }
-  .stamp.rect { border-radius: 12px; width: 87%; aspect-ratio: 1.36; }
-  .stamp small { font: 700 clamp(8px, 2.4vw, 9.5px)/1.15 "Space Mono", monospace; }
-  .stamp b { font-size: clamp(10px, 3.15vw, 12px); letter-spacing: .025em; font-weight: 900; }
+  .stamp.rect { border-radius: 12px; width: 87%; aspect-ratio: 1.23; }
+  .stamp small { font: 700 clamp(7.7px, 2.4vw, 9.5px)/1.15 "Space Mono", monospace; }
+  .stamp b {
+    font-size: clamp(9.5px, 3.05vw, 12px); font-weight: 900; line-height: 1.05;
+    text-align: center; white-space: normal; text-wrap: balance; max-width: 82%;
+  }
+  .stamp:not(.rect) b { max-width: 83%; }
+  .stamp.empty small { text-transform: none; }
+  .archiveSwitch { margin-top: 8px; }
+  .archiveSwitch[aria-expanded=true]::after { content: '←'; }
+  @media (max-width: 364px) {
+    .rank { gap: 5px; margin-block: 10px 8px; font-size: 10px; }
+    .rank b { font-size: 12px; }
+    .inBook { padding-block: 7px; }
+    .archive div { padding: 6px; }
+    .archive { gap: 6px; }
+    .stamp:not(.rect) { width: calc(var(--w) * .32); }
+
+    .stamp.rect { aspect-ratio: 1.21; }
+  }
   .stamp .reward { text-align: center; white-space: pre; text-transform: none; }
   .page.active .stamp:not(.empty) { animation: thump .38s cubic-bezier(.3,1.4,.5,1) backwards; animation-delay: calc(var(--i) * 90ms + .35s); }
   @keyframes thump { from { opacity: 0; transform: rotate(var(--r)) scale(1.35); } }
@@ -292,6 +329,11 @@
         <div><div class="sig">Vizitator D.</div><small>Semnătura titularului</small></div>
         <div class="level"><b id="xp">— XP</b><div class="awards" id="coins">— monede</div></div>
       </div>
+      <div class="rank">
+        <div><b id="rankName">—</b><span id="rankNext"></span></div>
+        <i id="rankBar"></i>
+        <button class="inBook" id="showStamps">Vezi ștampilele</button>
+      </div>
       <div class="mrz" id="mrz"></div>
     </section>
 
@@ -332,27 +374,29 @@
 
     <!-- Pagina 5 · ștampile -->
     <section class="leaf page" data-title="Ștampile">
-      <div class="head"><b>Vize & ștampile</b><span id="stampCount" aria-live="polite">— / 6</span></div>
+      <div class="head"><b id="stampTitle">Vize & ștampile</b><span id="stampCount" aria-live="polite">— / 6</span></div>
       <div class="stamps">
         <div id="promenade" class="stamp empty" data-quest="promenada" data-hint="Cod QR" style="--c:var(--pink);--r:-9deg;--i:0">
           <small id="date">Cod QR</small><b>Promenada</b><small class="reward" id="reward"></small>
         </div>
-        <div class="stamp rect empty" data-quest="luno" data-hint="Cod QR" style="--c:var(--yellow);--r:6deg;--i:1">
-          <small>Cod QR</small><b>Luno</b><small class="reward"></small>
+        <div class="stamp rect empty" data-quest="summer" data-hint="3 puncte foto" style="--c:var(--pink);--r:6deg;--i:1">
+          <small>3 puncte foto</small><b>Summer Dump</b><small class="reward"></small>
         </div>
-        <div class="stamp rect empty" data-quest="roata" data-hint="Ghicitoare" style="--c:var(--blue);--r:7deg;--i:2">
-          <small>Ghicitoare</small><b>Roata</b><small class="reward"></small>
+        <div class="stamp rect empty" data-quest="secret" data-hint="3 indicii" style="--c:#c9a5ff;--r:7deg;--i:2">
+          <small>3 indicii</small><b>Secret Planet</b><small class="reward"></small>
         </div>
-        <div class="stamp empty" data-quest="hype" data-hint="Check-in" style="--c:#c9a5ff;--r:-7deg;--i:3">
-          <small>Check-in</small><b>Hype Play</b><small class="reward"></small>
+        <div class="stamp empty" data-quest="beat" data-hint="O probă" style="--c:var(--blue);--r:-7deg;--i:3">
+          <small>O probă</small><b>Beat the Game</b><small class="reward"></small>
         </div>
-        <div class="stamp empty" data-quest="parola" data-hint="Parolă" style="--c:var(--yellow);--r:8deg;--i:4">
-          <small>Parolă</small><b>Berăria</b><small class="reward"></small>
+        <div class="stamp empty" data-quest="taste" data-hint="3 categorii" style="--c:var(--yellow);--r:8deg;--i:4">
+          <small>3 categorii</small><b>Taste the World</b><small class="reward"></small>
         </div>
-        <div class="stamp rect empty" data-quest="quiz" data-hint="Quiz" style="--c:var(--pink);--r:-5deg;--i:5">
-          <small>Quiz</small><b>Arena</b><small class="reward"></small>
+        <div class="stamp rect empty" data-quest="worlds" data-hint="3 zile" style="--c:var(--pink);--r:-5deg;--i:5">
+          <small>3 zile</small><b>3 Days,<br>3 Worlds</b><small class="reward"></small>
         </div>
       </div>
+      <div class="archive" id="archive" hidden></div>
+      <button class="inBook archiveSwitch" id="archiveSwitch" aria-controls="archive" aria-expanded="false" hidden>Arhivă</button>
       <div class="folio"><span>NB 2027 004821</span><span>05</span></div>
     </section>
   </div>
@@ -372,6 +416,22 @@
     day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Bucharest'
   })
   const slots = document.querySelectorAll('.stamp[data-quest]')
+  const archive = document.getElementById('archive')
+  const archiveSwitch = document.getElementById('archiveSwitch')
+  const stampCount = document.getElementById('stampCount')
+  const oldNames = { luno: 'Luno', roata: 'Roata', hype: 'Hype Play', parola: 'Berăria', quiz: 'Arena' }
+  let collected = 0
+  function showArchive(show) {
+    const n = archive.childElementCount
+    archive.hidden = !show
+    document.querySelector('.stamps').hidden = show
+    document.getElementById('stampTitle').textContent = show ? 'Arhiva demo' : 'Vize & ștampile'
+    stampCount.textContent = show ? n : collected + ' / ' + slots.length
+    archiveSwitch.hidden = n === 0
+    archiveSwitch.setAttribute('aria-expanded', show)
+    archiveSwitch.textContent = show ? 'Ștampilele curente' : 'Arhiva demo · ' + n
+  }
+  archiveSwitch.onclick = () => showArchive(archive.hidden)
   window.addEventListener('message', event => {
     const data = event.data
     if (event.source !== parent || data?.type !== 'passport-progress') return
@@ -380,7 +440,10 @@
     document.getElementById('coins').textContent = data.coins + ' monede'
     document.getElementById('level').textContent = 'Nivel ' + data.level
 
-    let count = 0
+    document.getElementById('rankName').textContent = data.rank || ''
+    document.getElementById('rankNext').textContent = data.target ? (data.target - data.xp) + ' XP până la niv. ' + (data.level + 1) : 'Nivel maxim'
+    document.getElementById('rankBar').style.setProperty('--fill', Math.min(100, Math.max(0, data.percent || 0)) + '%')
+    collected = 0
     for (const slot of slots) {
       const stamp = data.stamps.find(item => item?.id === slot.dataset.quest)
       const date = Date.parse(stamp?.earnedAt)
@@ -388,9 +451,20 @@
       slot.classList.toggle('empty', !earned)
       slot.querySelector('small').textContent = earned ? stampDate.format(date) : slot.dataset.hint
       slot.querySelector('.reward').textContent = earned ? `+${stamp.xp} XP\n+${stamp.coins} monede` : ''
-      if (earned) count++
+      if (earned) collected++
     }
-    document.getElementById('stampCount').textContent = count + ' / ' + slots.length
+    archive.replaceChildren()
+    for (const item of data.stamps) {
+      if (!Object.hasOwn(oldNames, item?.id) || !Number.isFinite(Date.parse(item.earnedAt))) continue
+      const row = document.createElement('div')
+      const title = document.createElement('b')
+      const details = document.createElement('small')
+      title.textContent = oldNames[item.id]
+      details.textContent = stampDate.format(Date.parse(item.earnedAt)) + ' · +' + item.xp + ' XP · +' + item.coins + ' monede'
+      row.append(title, details)
+      archive.append(row)
+    }
+    showArchive(!archive.hidden && archive.childElementCount > 0)
   })
   const app = document.getElementById('app')
   const leaves = [...document.querySelectorAll('.leaf')]
@@ -457,11 +531,13 @@
     moving.classList.add('turning')
     setTimeout(() => moving.classList.remove('turning'), 850)
     current = n
+    if (current !== pages.length) showArchive(false)
     render()
   }
 
   document.getElementById('cover').onclick = () => go(1)
   document.getElementById('open').onclick = () => go(1)
+  document.getElementById('showStamps').onclick = () => go(pages.length)
   document.getElementById('next').onclick = () => go(current + 1)
   document.getElementById('prev').onclick = () => go(current - 1)
   document.getElementById('close').onclick = () => go(0)

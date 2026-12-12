@@ -58,15 +58,15 @@ if [[ "${1:-}" == --restart ]]; then
   done
 fi
 
-if ready; then
-  show_link
-  exit 0
-fi
-
-if [[ ! -x node_modules/.bin/vite ]]; then
+if [[ ! -x node_modules/.bin/vite || ! -f node_modules/jsqr/package.json || ! -f node_modules/qrcode/package.json ]]; then
   echo "Instalez pachetele proiectului…"
   npm ci --no-fund --no-audit
   npm run cf-typegen
+fi
+
+if ready; then
+  show_link
+  exit 0
 fi
 
 # Only the local D1 emulator is migrated inside Codespaces.

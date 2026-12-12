@@ -1,36 +1,54 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coinsFor, norm } from '../src/passport/rules.ts'
-import { QUESTS, levelOf, nextQuest, victory, rewardsFor } from '../src/adventures/quests.ts'
+import { rankOf, levelOf, coinsFor, QUEST_XP } from '../src/passport/rules.ts'
+import { QUESTS, STATIONS, ZONES } from '../src/adventures/quests.ts'
+import { dayInRomania } from '../worker/db.ts'
+import { recommend } from '../worker/zones.ts'
+import { deriveSteps } from '../worker/visits.ts'
 
-const byId = id => QUESTS.find(q => q.id === id)
-const base = { done: [], skipped: [] }
-
-test('normalizarea păstrează răspunsurile indiferent de litere mari, diacritice sau spații', () => {
-  assert.equal(norm('Roata Panoramică'), 'roatapanoramica')
-  assert.equal(norm(' orbita '), 'orbita')
-  assert.notEqual(norm('planeta'), norm('ORBITA'))
+test('Pragurile cumulative și totalul catalogului', () => {
+  assert.deepEqual([0,99,100,299,300,599,600,999,1000,1280].map(levelOf), [1,1,2,2,3,3,4,4,5,5])
+  assert.equal(rankOf(200).percent,50)
+  assert.equal(rankOf(900).percent,75)
+  assert.equal(rankOf(1000).name,'Legendă NIBIRU')
+  assert.equal(rankOf(1280).percent,100)
+  assert.deepEqual(QUESTS.map(q=>q.xp),[100,150,150,200,350])
+  const xp = QUESTS.reduce((a,q)=>a+q.xp, QUEST_XP.promenada)
+  assert.deepEqual([xp,coinsFor(xp)],[1000,200])
 })
 
-test('aceleași sume pe card și la fiecare prag de nivel', () => {
-  assert.deepEqual(QUESTS.map(q => coinsFor(q.xp)), [10, 8, 12, 10, 6])
-  const first = victory(byId('luno'), 50, '2026-12-12T10:00:00Z')
-  assert.equal(first.reward, null)
-  const second = victory(byId('luno'), 100, '2026-12-12T10:00:00Z')
-  assert.equal(second.fromXp, 50)
-  assert.equal(second.reward, rewardsFor(2)[0])
-  assert.equal(rewardsFor(3).length, 2)
+test('Codurile afișelor, zonele, probele și categoriile sunt distincte', () => {
+  assert.equal(new Set(STATIONS.map(st=>st.id)).size,STATIONS.length)
+  assert.equal(new Set(STATIONS.filter(st=>st.code).map(st=>st.code)).size,6)
+  assert.equal(STATIONS.filter(s=>s.quest==='beat').length,5)
+  for(const s of STATIONS) assert.ok(ZONES.some(z=>z.id===s.zone))
+  for(const q of QUESTS.filter(q=>q.id!=='worlds')) {
+    assert.equal(new Set(STATIONS.filter(st=>st.quest===q.id).map(s=>s.step)).size,q.total)
+  }
 })
 
-test('nivelul crește la fiecare 100 XP', () => {
-  assert.equal(levelOf(99), 1)
-  assert.equal(levelOf(110), 2)
+test('Recomandări după locuri, preferințe, refuz și preț', () => {
+  const p = { steps:[], stamps:[], zones:ZONES.map(z=>({...z,free:z.capacity})) }
+  const pick = (options,skip=[]) => recommend(p,options,'2026-12-12',skip)
+  assert.equal(pick({interest:'secret'}).quest,'secret')
+  assert.equal(pick({id:'beat',freeOnly:true}).id,'basket')
+  assert.equal(pick({station:'gaming',freeOnly:true}),undefined)
+  const first = pick({id:'summer'})
+  assert.notEqual(pick({id:'summer'},[first.id]).id,first.id)
+  p.zones.forEach(z=>{z.free=2})
+  assert.equal(pick({size:3}),undefined)
+  assert.ok(pick({size:2}))
 })
 
-test('cere quest: întâi cele neîncepute, apoi cele refuzate, apoi nimic', () => {
-  assert.equal(nextQuest(base).id, 'luno')
-  assert.equal(nextQuest({ ...base, skipped: ['luno'] }).id, 'roata')
-  const others = QUESTS.map(q => q.id).filter(id => id !== 'quiz')
-  assert.equal(nextQuest({ ...base, done: others, skipped: ['quiz'] }).id, 'quiz')
-  assert.equal(nextQuest({ ...base, done: QUESTS.map(q => q.id) }), null)
+test('O zi se schimbă la miezul nopții în România inclusiv vara', () => {
+  assert.equal(dayInRomania(Date.parse('2026-07-12T21:30Z')),'2026-07-13')
+  assert.equal(dayInRomania(Date.parse('2026-12-12T21:30Z')),'2026-12-12')
+})
+
+test('O lume pe zi, cu reatribuire când aceeași categorie este bifată mai târziu', () => {
+  const steps = [['food',1],['play',1],['show',2],['show',3],['food',3]]
+    .map(([world,d])=>({id:'worlds',world,step:world,day:'2026-12-0'+d}))
+  assert.equal(deriveSteps(steps.slice(0,2)).length,1)
+  assert.equal(deriveSteps(steps.slice(0,4)).length,2)
+  assert.deepEqual(deriveSteps(steps).map(s=>s.step),['play','show','food'])
 })

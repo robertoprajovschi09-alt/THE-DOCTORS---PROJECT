@@ -6,7 +6,10 @@ import Profile, { ProfilePage } from './profile/Profile'
 import { Calendar, Faq, Places } from './sections/Explore'
 import { BottomNav } from './shell/BottomNav'
 import Tickets from './tickets/Tickets'
-import Adventures from './adventures/Adventures'
+
+const Adventures = lazy(() => import('./adventures/Adventures'))
+const Operator = lazy(() => import('./operator/Operator'))
+const Shop = lazy(() => import('./shop/Shop'))
 
 const Passport = lazy(() => import('./passport/Passport'))
 const Quest = lazy(() => import('./passport/Quest'))
@@ -21,18 +24,25 @@ export default function App() {
       <Routes><Route path="/misiune/:code?" element={<Quest />} /></Routes>
     </Suspense>
   }
+  if (/^\/(operator|afise)\/?$/.test(pathname)) {
+    return <Suspense fallback={<p role="status">Se deschide panoul…</p>}><Operator /></Suspense>
+  }
   if (pathname === '/pasaport') {
     return <Suspense fallback={<p role="status">Se deschide pașaportul…</p>}><Passport /></Suspense>
   }
   return (
     <CatalogContext.Provider value={catalog}>
       <div style={{ paddingBottom: 'calc(72px + env(safe-area-inset-bottom))' }}>
+        <Suspense fallback={<p role="status">Se încarcă…</p>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/tickets/:id?" element={<Tickets />} />
           <Route path="/cart" element={<Tickets basket />} />
           <Route path="/map/:id?" element={<Places />} />
           <Route path="/locations/:id?" element={<Places />} />
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/scan/:code" element={<Adventures />} />
+          <Route path="/room/:room" element={<Adventures />} />
           <Route path="/adventures" element={<Adventures />} />
           <Route path="/adventures/luno/:code" element={<Adventures />} />
           <Route path="/calendar" element={<Calendar />} />
@@ -41,6 +51,7 @@ export default function App() {
           <Route path="/profile/:page" element={<ProfilePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
         <BottomNav />
       </div>
     </CatalogContext.Provider>

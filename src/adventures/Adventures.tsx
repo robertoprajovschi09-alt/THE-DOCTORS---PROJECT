@@ -1,92 +1,200 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { IcArrowRight, IcCheck, IcClose, IcExternal, IcList, IcLock, IcPin, IcQuestion, IcScan } from '../ui/icons'
-import { claimQuest, InvalidAnswer, usePassport, type Progress } from '../passport/progress'
+import { Clock3, Footprints, Ticket, Store, Users, ArrowLeft, ArrowUpRight, MapPin, ChevronRight } from 'lucide-react'
+import { IcArrowRight, IcCheck, IcPin, IcScan } from '../ui/icons'
+import { sendAction, usePassport } from '../passport/progress'
 import { coinsFor, QUEST_XP } from '../passport/rules'
-import {
-  QUESTS, byId, loadView, nextQuest, stampDate, startView, victory, viewKey,
-  type Quest, type View, type Win,
-} from './quests'
+import type { Action, Progress, Series, Zone } from '../passport/types'
+import { QUESTS, STATIONS, stampDate, type Quest, type Station, type Win } from './quests'
 import { Celebration } from './Celebration'
 import { PassportBand, Rewards } from './Rewards'
+import { Scanner } from './Scanner'
+import { Collage } from './Collage'
+import { QuestArt } from './QuestArt'
 import s from './Adventures.module.css'
 
 const accent = (q: { color: string }) => ({ '--c': `var(--${q.color})` }) as CSSProperties
-const KIND_ICON = { qr: IcScan, text: IcQuestion, gps: IcPin, cod: IcLock, alegere: IcList }
+const stationById = (id?: string) => STATIONS.find(st => st.id === id)
+const questById = (id?: string | null) => QUESTS.find(q => q.id === id)
+const done = (p: Progress, id: Series) => p.stamps.some(stamp => stamp.id === id)
+const stepsFor = (p: Progress, id: Series) => p.steps.filter(step => step.id === id)
+const entrance = 'nibiru.adventures.view'
+const inFestival = () => {
+  try { return JSON.parse(localStorage.getItem(entrance) || '{}').inNibiru === true }
+  catch { return false }
+}
+const top = () => window.scrollTo(0, 0)
+type Preferences = { interest: string; size: number; freeOnly: boolean }
+type Commands = {
+  busy: boolean
+  run: (a: Action) => void
+  prefs: Preferences
+  show: (id: Series | null) => void
+  onCode: (code: string) => void
+}
 
 export default function Adventures() {
-  const { code } = useParams()
+  const { code, room } = useParams()
   const navigate = useNavigate()
   const { progress, error, refresh, apply } = usePassport()
-  const [view, setView] = useState(loadView)
-  const [travelling, setTravelling] = useState(false)
-  const [win, setWin] = useState<Win | null>(null)
-  const [message, setMessage] = useState('')
-  const inside = !!code || view.inNibiru
-  const update = (patch: Partial<View>) => setView(previous => ({ ...previous, ...patch }))
+  const [entered, setEntered] = useState(inFestival)
+  const [travelling, travel] = useState(false)
+  const [wins, setWins] = useState<Win[]>([])
+  const [selected, select] = useState<Series | null>(null)
+  const [pending, setPending] = useState('')
+  const [notice, setNotice] = useState<{ text: string; bad?: boolean; key?: string }>()
+  const [prefs, setPrefs] = useState<Preferences>({ interest: '', size: 1, freeOnly: false })
+  const [action, setAction] = useState<Action['action']>()
+  const sending = useRef(false)
+  const inside = !!(room || code || entered)
+  const expires = progress?.offer?.expires
 
-  useEffect(() => {
-    try { localStorage.setItem(viewKey, JSON.stringify(view)) } catch { /* optional */ }
-  }, [view])
+  function enter(value: boolean) {
+    setEntered(value)
+    try { localStorage.setItem(entrance, JSON.stringify({ inNibiru: value })) } catch { /* optional */ }
+  }
 
   useEffect(() => {
     if (!travelling) return
-    const timer = window.setTimeout(() => {
-      setTravelling(false)
-      setView(previous => ({ ...previous, inNibiru: true }))
-      window.scrollTo(0, 0)
-    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 2600)
-    return () => window.clearTimeout(timer)
+    const t = window.setTimeout(() => {
+      travel(false)
+      enter(true)
+      top()
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 180 : 2500)
+    return () => window.clearTimeout(t)
   }, [travelling])
 
-  function finish(q: Quest, result: Progress & { awarded: boolean }) {
-    apply(result)
-    update({
-      inNibiru: true,
-      active: view.active === q.id ? null : view.active,
-      offer: view.offer === q.id ? null : view.offer,
-      skipped: view.skipped.filter(id => id !== q.id),
-    })
-    const stamp = result.stamps.find(item => item.id === q.id)
-    if (result.awarded && stamp) {
-      setMessage('')
-      setWin(victory(q, result.xp, stamp.earnedAt))
-    } else {
-      setMessage('Ai deja această ștampilă. Soldul a fost actualizat.')
+  useEffect(() => {
+    if (!inside) return
+    const read = () => { if (!sending.current) refresh() }
+    const timer = window.setInterval(read, 20000)
+    const expiry = expires && window.setTimeout(read, Math.max(1000, expires - Date.now() + 500))
+    return () => { clearInterval(timer); clearTimeout(expiry) }
+  }, [inside, expires, refresh])
+
+  const show = (id: Series | null) => {
+    select(id)
+    setPending('')
+    setNotice(undefined)
+    if (room || code) navigate('/adventures', { replace: true })
+    top()
+  }
+
+  async function run(a: Action) {
+    if (!progress || sending.current) return
+    sending.current = true
+    setAction(a.action)
+    setNotice(undefined)
+    try {
+      const result = await sendAction(a)
+      apply(result)
+      const changes = result.steps.filter(step => !progress.steps.some(old => old.id === step.id && old.step === step.step))
+      const queue: Win[] = []
+      const awarded = result.awarded.map(questById).filter((q): q is Quest => !!q)
+      let xp = result.xp - awarded.reduce((n, q) => n + q.xp, 0)
+      for (const q of awarded) {
+        const stamp = result.stamps.find(item => item.id === q.id)
+        if (!stamp) continue
+        queue.push({ quest: q, fromXp: xp, toXp: xp + q.xp, earnedAt: stamp.earnedAt,
+          station: changes.find(step => step.id === q.id)?.station })
+        xp += q.xp
+      }
+      setWins(queue)
+      enter(true)
+      const changed = changes.find(step => step.id !== 'worlds') ?? changes[0]
+      show(a.action === 'simulate' ? 'worlds' : a.action === 'scan'
+        ? awarded[0]?.id ?? progress.offer?.id ?? selected ?? changed?.id
+        : result.offer?.id ?? null)
+      const worldCount = stepsFor(result, 'worlds').length
+      const loyalty = a.action === 'scan' && worldCount > stepsFor(progress, 'worlds').length
+        ? ` 3 Days, 3 Worlds · ${worldCount}/3 zile.` : ''
+      if (result.message) setNotice({ text: result.message + loyalty, key: result.offer?.key })
+    } catch (e) {
+      setNotice({ bad: true, text: e instanceof Error ? e.message : 'Verifică internetul și încearcă din nou.' })
+      refresh()
+      top()
+    } finally {
+      sending.current = false
+      setAction(undefined)
     }
   }
+
+  const commands: Commands = {
+    busy: !!action, run, prefs, show,
+    onCode: raw => {
+      const session = /^ROOM-([A-Z2-9]{6})$/i.exec(raw)
+      setNotice(undefined)
+      if (session) navigate('/room/' + session[1].toUpperCase())
+      else setPending(raw)
+      top()
+    },
+  }
+  const offer = progress?.offer
+  const q = questById(offer?.id ?? selected)
+  const scan = code || pending
+  const canScan = inside && !scan && !room && progress && !error && (!q || offer?.accepted || (!offer && q.id === 'worlds' && !done(progress, 'worlds')))
 
   return (
     <div className={s.page}>
       <header className={s.title}>
-        <h1>Adventures</h1>
-        {inside ? (
-          <span className={s.here}><i />{code ? 'Luno Bistro' : 'În NIBIRU'}</span>
-        ) : (
-          <span className={s.away}><IcPin size={13} />În afara NIBIRU</span>
-        )}
+        {q && !offer && !room && !scan && <button className={s.go} onClick={() => show(null)} disabled={commands.busy} aria-label="Înapoi la lista de misiuni"><ArrowLeft size={20} /></button>}
+        <h1>Quests</h1>
+        {canScan && <button className={s.go} aria-label="Mergi la scanare" onClick={() => document.getElementById('qr-scan')?.scrollIntoView({ block: 'center' })}><IcScan size={22} /></button>}
+        {inside ? <span className={s.here}><i />{progress?.room ? `Sesiune ${progress.room}` : 'În NIBIRU'}</span>
+          : <span className={s.away}><IcPin size={13} />În afara NIBIRU</span>}
       </header>
-      {!inside ? <Away travelling={travelling} onTravel={() => setTravelling(true)} />
+      {!inside ? <Away travelling={travelling} onTravel={() => travel(true)} />
         : error ? <div className={s.notice} role="alert">{error}<button className={s.retry} onClick={refresh}>Reîncearcă</button></div>
         : !progress ? <p className={s.notice} role="status">Se verifică pașaportul…</p>
-        : <Hub code={code} progress={progress} view={view} update={update} finish={finish} message={message} />}
-      {win && (
-        <Celebration
-          win={win}
-          onNext={() => {
-            setWin(null)
-            if (code) navigate('/adventures', { replace: true })
-            window.scrollTo({ top: 0, behavior: 'smooth' })
-          }}
-        />
-      )}
+        : <div className={s.hub}>
+            <PassportBand progress={progress} />
+            {notice && (!notice.key || notice.key === offer?.key) && <div role={notice.bad ? 'alert' : 'status'} className={s.message}>{notice.text}</div>}
+            {room || scan ? <Confirm code={scan} room={room} {...commands} />
+              : q ? <Mission key={q.id} q={q} progress={progress} {...commands} />
+              : <>
+                <Discovery progress={progress} setPrefs={setPrefs} searching={action === 'offer'} {...commands} />
+                <Catalog progress={progress} show={show} busy={commands.busy} />
+                <div id="qr-scan" style={accent({ color: 'pink' })}><Scanner busy={commands.busy} onCode={commands.onCode} /></div>
+                <Link to="/shop" className={s.shop}>
+                  <Store size={26} />
+                  <span><strong>Weekly Shop</strong><small>Ai {progress.coins} monede pentru premii</small></span>
+                  <ArrowUpRight size={24} />
+                </Link>
+                <Stamps progress={progress} />
+                <Rewards progress={progress} />
+                <div className={s.demoTools}>
+                  <Link to="/operator">Operator</Link>
+                  <Link to="/afise">Afișe QR</Link>
+                  {progress.room
+                    ? <button disabled={commands.busy} onClick={() => run({ action: 'leave' })}>Ieși din sesiune</button>
+                    : <button disabled={commands.busy} onClick={() => { enter(false); show(null) }}>Ieși din NIBIRU</button>}
+                </div>
+              </>}
+          </div>}
+      {wins[0] && <Celebration key={wins[0].quest.id} win={wins[0]} hasNext={wins.length > 1} onNext={() => { setWins(w => w.slice(1)); top() }} />}
     </div>
   )
 }
 
-/* ------------------------------------------------------------------ */
-/* 1. În afara festivalului                                            */
-/* ------------------------------------------------------------------ */
+function Confirm({ code, room, run, busy, show }: Commands & { code?: string; room?: string }) {
+  const legacy = code?.toUpperCase() === 'LUNO27'
+  const st = STATIONS.find(st => st.code && st.code === code?.toUpperCase())
+  const welcome = code?.toLowerCase() === 'promenada-p7x3k9'
+  const name = room ? 'Sesiune demo' : legacy ? 'Misiunea Luno s-a încheiat' :
+    welcome ? 'Primul QR de pe Promenadă' : st?.name ?? 'Confirmă acest cod'
+  return <section className={s.notice} style={accent({ color: 'pink' })}>
+    <strong>{name}</strong>
+    {legacy ? <p className={s.qText}>Ștampilele pe care le-ai câștigat rămân în pașaport. Descoperă cele cinci misiuni noi.</p>
+      : <>
+        <p className={s.qText}>{room ? 'Vei vedea pe radar disponibilitatea setată de organizator. La schimbarea sesiunii, rezervarea activă se eliberează.' : welcome ? '+50 XP · +10 monede' : st ? questById(st.quest)?.title : 'Cod pentru validare'}</p>
+        <b className={s.mono}>{room || code}</b>
+        <button className={s.primary} disabled={busy} onClick={() => run(room ? { action: 'join', room } : { action: 'scan', code: code! })}>
+          {busy ? 'Se verifică…' : room ? 'Intră în sesiune' : 'Confirmă scanarea'}
+        </button>
+      </>}
+    <button className={s.routeLink} disabled={busy} onClick={() => show(null)}><ArrowLeft size={17} /> Înapoi la Quests</button>
+  </section>
+}
 
 function Away({ travelling, onTravel }: { travelling: boolean; onTravel: () => void }) {
   const steps = ['Pornim simularea…', 'Te mutăm pe Promenadă…', 'Ai ajuns în NIBIRU']
@@ -108,14 +216,14 @@ function Away({ travelling, onTravel }: { travelling: boolean; onTravel: () => v
         </div>
       ) : (
         <>
-          <h2 className={s.big}>Misiunile apar când ajungi în NIBIRU.</h2>
+          <h2 className={s.big}>Descoperă NIBIRU în 5 misiuni.</h2>
           <p className={s.lead}>
-            Explorează festivalul și rezolvă misiuni în zonele mai libere. Primești XP, monede și ștampile în pașaport.
+            Intră pe Promenadă și găsește experiențe în zonele mai libere.
           </p>
           <ol className={s.how}>
-            <li><b>01</b>Ceri un quest când ești în festival</li>
-            <li><b>02</b>Mergi acolo și îl rezolvi</li>
-            <li><b>03</b>Iei ștampila, XP-ul și recompensa</li>
+            <li><b>01</b>Alegi o misiune sau ceri o sugestie</li>
+            <li><b>02</b>Urmezi indiciile și scanezi codurile QR</li>
+            <li><b>03</b>Strângi ștampile și cheltui monedele în shop</li>
           </ol>
           <button className={s.travelBtn} onClick={onTravel}>
             Du-mă în NIBIRU
@@ -128,18 +236,23 @@ function Away({ travelling, onTravel }: { travelling: boolean; onTravel: () => v
   )
 }
 
-/* Harta stilizată a festivalului: inele + zone. Verde = liber, roz = aglomerat. */
-const ZONES = [
-  { id: 'Promenada Sud', x: 92, y: 206, free: true },
-  { id: 'Parc', x: 214, y: 92, free: true },
-  { id: 'Hype Play', x: 222, y: 196, free: true },
-  { id: 'Berăria', x: 84, y: 104, free: false },
-  { id: 'Arena', x: 150, y: 58, free: false },
-  { id: 'Promenada', x: 196, y: 140, free: false },
-]
-
-function Radar({ mode, target }: { mode: 'away' | 'travel' | 'idle' | 'search' | 'found'; target?: string }) {
+const labels: Record<string, string> = {
+  south: 'Sud', beach: 'Apus', neon: 'Neon', wheel: 'Roata', museum: 'Muzeu',
+  court: 'Baschet', rink: 'Role', stage: 'Scenă',
+}
+function Radar({ mode, zones = [], target, size = 1 }: {
+  mode: 'away' | 'travel' | 'idle' | 'search' | 'found'; zones?: Zone[]; target?: string; size?: number
+}) {
   const off = mode === 'away' || mode === 'travel'
+  const points = zones.length ? zones.map(z => ({ ...z, free: z.free >= size || z.id === target, few: z.free / z.capacity <= 0.3 })) : [
+    'Sud', 'Parc', 'Muzeu', 'Scenă', 'Gaming', 'Plajă',
+  ].map(id => ({ id, name: id, free: false, few: false }))
+  const places = points.map((z, i) => {
+    const theta = 2 * Math.PI * i / points.length
+    const radius = points.length > 9 ? i % 2 ? 68 : 120 : 109
+    return { ...z, x: Math.round(150 + radius * Math.sin(theta)), y: Math.round(150 - radius * Math.cos(theta)) }
+  })
+  const dest = places.find(z => z.id === target)
   return (
     <div className={`${s.radar} ${s['r_' + mode]}`}>
       <svg viewBox="0 0 300 300" aria-hidden="true">
@@ -152,11 +265,12 @@ function Radar({ mode, target }: { mode: 'away' | 'travel' | 'idle' | 'search' |
         {[132, 96, 60].map(r => <circle key={r} cx="150" cy="150" r={r} className={s.ring} />)}
         <path d="M150 18v264M18 150h264" className={s.axis} />
         <g className={s.sweep}><path d="M150 150 L150 18 A132 132 0 0 1 243 57 Z" fill="url(#sweep)" /></g>
-        {ZONES.map(z => (
-          <g key={z.id} className={`${s.zone} ${off ? '' : z.free ? s.free : s.busy} ${target === z.id ? s.target : ''}`} transform={`translate(${z.x} ${z.y})`}>
+        {dest && <path d={`M150 150 Q ${dest.x} 150 ${dest.x} ${dest.y}`} className={s.route} />}
+        {places.map(z => (
+          <g key={z.id} className={`${s.zone} ${off ? '' : !z.free ? s.busy : z.few ? s.few : s.free} ${target === z.id ? s.target : ''}`} transform={`translate(${z.x} ${z.y})`}>
             <circle r="13" className={s.halo} />
             <circle r="5.5" />
-            <text y="24">{z.id}</text>
+            <text y={z.y > 150 ? 21 : -13}>{labels[z.id] ?? z.name.split(' ')[0].slice(0, 10)}</text>
           </g>
         ))}
         <g className={s.you}>
@@ -170,321 +284,13 @@ function Radar({ mode, target }: { mode: 'away' | 'travel' | 'idle' | 'search' |
   )
 }
 
-/* ------------------------------------------------------------------ */
-/* 2. Hub-ul Adventures                                                */
-/* ------------------------------------------------------------------ */
-
-type Finish = (quest: Quest, result: Progress & { awarded: boolean }) => void
-function Hub({ code, progress, view, update, finish, message }: {
-  code?: string
-  progress: Progress
-  view: View
-  update: (patch: Partial<View>) => void
-  finish: Finish
-  message: string
-}) {
-  const done = progress.stamps.map(item => item.id)
-  const available = (id: string | null) => QUESTS.find(q => q.id === id && !done.includes(q.id))
-  const offer = available(view.offer)
-  const active = available(view.active)
-  const [searching, setSearching] = useState(false)
-  const timer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  const next = nextQuest({ done, skipped: view.skipped })
-
-  function ask() {
-    if (!next) return
-    setSearching(true)
-    timer.current = window.setTimeout(() => {
-      setSearching(false)
-      update({ offer: next.id })
-    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : 1700)
-  }
-  const refuse = (q: Quest) => {
-    const skipped = [...view.skipped.filter(id => id !== q.id), q.id]
-    const other = nextQuest({ done, skipped })
-    update({ skipped, offer: other && other.id !== q.id ? other.id : null })
-  }
-
-  if (code) {
-    return (
-      <div className={s.hub}>
-        <PassportBand progress={progress} />
-        {done.includes('luno') ? (
-          <section className={s.notice}>
-            <strong>Ai deja această ștampilă.</strong>
-            <span>Vizita la Luno Bistro este în pașaport. Recompensa se acordă o singură dată.</span>
-            <Link to="/pasaport" state={{ fromQuests: true }} className={s.retry}>Vezi pașaportul</Link>
-          </section>
-        ) : <ActiveQuest q={byId('luno')!} code={code} finish={finish} />}
-        <Link className={s.routeLink} to="/adventures" replace>Înapoi la Adventures</Link>
-      </div>
-    )
-  }
-
-  return (
-    <div className={s.hub}>
-      <PassportBand progress={progress} />
-      {message && <p className={s.demoNote} role="status">{message}</p>}
-      {active ? (
-        <ActiveQuest key={active.id} q={active} finish={finish} giveUp={() => update({ active: null })} />
-      ) : offer && !searching ? (
-        <Offer q={offer} onAccept={() => update({ active: offer.id, offer: null })} onRefuse={() => refuse(offer)} />
-      ) : !next ? (
-        <section className={s.allDone}>
-          <strong>Ai terminat toate cele 5 quest-uri!</strong>
-          <span>{progress.completed ? 'Ai și ștampila bonus de pe Promenadă.' : 'Mai poți lua ștampila bonus de pe Promenadă.'}</span>
-          <Link className={s.retry} state={{ fromQuests: true }} to="/pasaport">Vezi pașaportul</Link>
-        </section>
-      ) : (
-        <section className={s.console}>
-          <div className={s.consoleHead}>
-            <span>Radar NIBIRU</span>
-            <span className={s.legend}><i className={s.lgFree} />liber <i className={s.lgBusy} />aglomerat</span>
-          </div>
-          <Radar mode={searching ? 'search' : 'idle'} />
-          <button className={`${s.ask} ${searching ? s.asking : ''}`} onClick={ask} disabled={searching}>
-            <span className={s.askLabel}>{searching ? 'Caut o zonă liberă…' : 'Cere quest'}</span>
-            <span className={s.askIcon}><IcArrowRight size={22} strokeWidth={2.6} /></span>
-            <i className={s.askProgress} />
-          </button>
-          <p className={s.askNote}>Demo · aglomerația din zone este simulată.</p>
-        </section>
-      )}
-      <Stamps progress={progress} />
-      <Rewards level={progress.level} />
-      <div className={s.demoTools}>
-        <button onClick={() => update(startView)}>Ieși din NIBIRU (demo)</button>
-      </div>
-    </div>
-  )
-}
-
-function QuestHead({ q }: { q: Quest }) {
-  const Icon = KIND_ICON[q.kind]
-  return (
-    <div className={s.qHead}>
-      <span className={s.kind}><Icon size={15} />{q.tag}</span>
-      <span className={s.gain}>+{q.xp} XP · +{coinsFor(q.xp)} monede</span>
-    </div>
-  )
-}
-
-function Offer({ q, onAccept, onRefuse }: { q: Quest; onAccept: () => void; onRefuse: () => void }) {
-  return (
-    <article className={`${s.quest} ${s.dealt}`} style={accent(q)} key={q.id}>
-      <QuestHead q={q} />
-      <div className={s.qBody}>
-        <p className={s.eyebrow}>Quest nou pentru tine</p>
-        <h2>{q.title}</h2>
-        <p className={s.qText}>{q.text}</p>
-        <ul className={s.meta}>
-          <li><IcPin size={16} />{q.place}<span>· {q.zone}</span></li>
-          <li><i className={s.freeDot} />{q.why}</li>
-        </ul>
-        {q.sponsor && (
-          <div className={s.sponsor}>
-            <span className={s.sTag}>Sponsorizat</span>
-            <strong>{q.sponsor.name}</strong>
-            <span>{q.sponsor.offer}</span>
-          </div>
-        )}
-        <div className={s.actions}>
-          <button className={s.accept} onClick={onAccept}>Accept</button>
-          <button className={s.refuse} onClick={onRefuse}>Refuz</button>
-        </div>
-        {q.kind !== 'alegere' && <Route q={q} />}
-      </div>
-    </article>
-  )
-}
-
-const Route = ({ q }: { q: Quest }) => (
-  <a className={s.routeLink} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q.place + ' NIBIRU')}`} target="_blank" rel="noreferrer">
-    Arată drumul <IcExternal size={15} />
-  </a>
-)
-
-/* ------------------------------------------------------------------ */
-/* 3. Questul acceptat: cele 5 validări                                */
-/* ------------------------------------------------------------------ */
-
-type Submit = (answer: string) => Promise<void>
-
-function ActiveQuest({ q, code, finish, giveUp }: { q: Quest; code?: string; finish: Finish; giveUp?: () => void }) {
-  const [busy, setBusy] = useState(false)
-  const [issue, setIssue] = useState('')
-  const [wrong, setWrong] = useState<string[]>([])
-  const sending = useRef(false)
-  const current = useRef(true)
-  useEffect(() => {
-    current.current = true
-    return () => { current.current = false }
-  }, [])
-
-  const submit: Submit = async answer => {
-    if (sending.current || !answer.trim()) return
-    sending.current = true
-    setBusy(true)
-    setIssue('')
-    try {
-      const result = await claimQuest(q.id, answer)
-      if (current.current) finish(q, result)
-    } catch (err) {
-      if (!current.current) return
-      if (err instanceof InvalidAnswer) {
-        setWrong(previous => [...previous.slice(-3), answer])
-        setIssue(code ? 'Cod Luno nerecunoscut. Scanează din nou afișul.' : 'Răspuns incorect. Încearcă din nou.')
-        navigator.vibrate?.([20, 40, 20])
-      } else {
-        setIssue(err instanceof Error ? err.message : 'Conexiunea s-a întrerupt. Încearcă din nou.')
-      }
-    } finally {
-      sending.current = false
-      if (current.current) setBusy(false)
-    }
-  }
-
-  return (
-    <article className={`${s.quest} ${s.dealt}`} style={accent(q)}>
-      <QuestHead q={q} />
-      <div className={s.qBody}>
-        <p className={s.eyebrow}>{code ? 'Cod QR · ' : 'În desfășurare · '}{q.place}</p>
-        <h2>{q.title}</h2>
-        <p className={s.qText}>{code ? 'Confirmă vizita la Luno Bistro pentru a primi ștampila în pașaport.' : q.text}</p>
-        <fieldset className={s.validation} disabled={busy} aria-busy={busy}>
-          {code ? <button className={s.primary} onClick={() => submit(code)}>Confirmă vizita</button>
-            : q.kind === 'qr' ? <QrCheck submit={submit} />
-            : q.kind === 'text' ? <TextCheck submit={submit} hint={wrong.length > 0 ? 'Are cabine colorate și se vede de pe plajă.' : undefined} />
-            : q.kind === 'cod' ? <TextCheck submit={submit} code hint="În demo, parola de pe cartonașul barmanului este ORBITA." />
-            : q.kind === 'gps' ? <GpsCheck submit={submit} />
-            : <ChoiceCheck q={q} wrong={wrong} submit={submit} />}
-        </fieldset>
-        {busy && <p className={s.hint} role="status">Se verifică misiunea…</p>}
-        {issue && <p className={s.wrong} role="alert">{issue}</p>}
-        {giveUp && <div className={s.activeFoot}>
-          {q.kind !== 'alegere' && <Route q={q} />}
-          <button className={s.giveUp} onClick={giveUp} disabled={busy}>Renunț</button>
-        </div>}
-      </div>
-    </article>
-  )
-}
-
-function QrCheck({ submit }: { submit: Submit }) {
-  const [scanning, setScanning] = useState(false)
-  const timer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  return (
-    <div className={s.check}>
-      <div className={`${s.viewfinder} ${scanning ? s.scanning : ''}`}>
-        <i className={s.corners} />
-        <i className={s.scanline} />
-        <span>Deschide camera telefonului și scanează afișul Luno sau introdu codul de sub QR.</span>
-      </div>
-      <button className={s.primary} disabled={scanning} onClick={() => {
-        setScanning(true)
-        timer.current = window.setTimeout(() => {
-          setScanning(false)
-          void submit('LUNO27')
-        }, 1400)
-      }}>
-        <IcScan size={20} />{scanning ? 'Se scanează…' : 'Scanează codul (demo)'}
-      </button>
-      <TextCheck submit={submit} code compact disabled={scanning} hint="Cod de test · LUNO27" />
-    </div>
-  )
-}
-
-function TextCheck({ submit, code, compact, hint, disabled }: {
-  submit: Submit; code?: boolean; compact?: boolean; hint?: string; disabled?: boolean
-}) {
-  const [value, setValue] = useState('')
-  const check = (event: FormEvent) => {
-    event.preventDefault()
-    if (!disabled) void submit(value)
-  }
-  return (
-    <form className={`${s.answer} ${compact ? s.compact : ''}`} onSubmit={check}>
-      <label>
-        <span>{compact ? 'Codul de sub QR' : code ? 'Parola zilei' : 'Răspunsul tău'}</span>
-        <div className={s.field}>
-          <input value={value} onChange={e => setValue(code ? e.target.value.toUpperCase() : e.target.value)}
-            placeholder={code ? 'ex. ABC123' : 'Scrie aici'} autoCapitalize={code ? 'characters' : 'off'}
-            autoComplete="off" spellCheck={false} className={code ? s.mono : ''} disabled={disabled} maxLength={128} />
-          <button type="submit" aria-label="Verifică" disabled={disabled || !value.trim()}><IcArrowRight size={20} strokeWidth={2.4} /></button>
-        </div>
-      </label>
-      {hint && <p className={s.hint}>{hint}</p>}
-    </form>
-  )
-}
-
-function GpsCheck({ submit }: { submit: Submit }) {
-  const START = 320
-  const [dist, setDist] = useState(START)
-  const [walking, setWalking] = useState(false)
-  const ok = dist === 0
-  const raf = useRef(0)
-  useEffect(() => () => cancelAnimationFrame(raf.current), [])
-  function walk() {
-    setWalking(true)
-    const t0 = performance.now()
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / 3200)
-      setDist(Math.round(START * (1 - k * (2 - k))))
-      if (k < 1) raf.current = requestAnimationFrame(tick)
-      else void submit('demo-hype').finally(() => {
-        setWalking(false)
-        setDist(START)
-      })
-    }
-    raf.current = requestAnimationFrame(tick)
-  }
-  const progress = 1 - dist / START
-  return (
-    <div className={s.check}>
-      <div className={s.gps}>
-        <div className={s.gpsTrack}>
-          <i className={s.gpsFill} style={{ width: `${progress * 100}%` }} />
-          <span className={s.gpsYou} style={{ left: `${progress * 100}%` }} />
-          <span className={`${s.gpsZone} ${ok ? s.gpsIn : ''}`}>{ok ? <IcCheck size={16} /> : null}</span>
-        </div>
-        <div className={s.gpsNums}>
-          <strong className={s.mono}>{dist} m</strong>
-          <span>{ok ? 'Ai intrat în zonă' : walking ? 'Te apropii de Hype Play…' : 'până la Hype Play'}</span>
-        </div>
-      </div>
-      <button className={s.primary} onClick={walk} disabled={walking}>
-        <IcPin size={20} />{walking ? 'Mergi spre zonă…' : 'Pornește spre zonă (demo)'}
-      </button>
-    </div>
-  )
-}
-
-function ChoiceCheck({ q, wrong, submit }: { q: Quest; wrong: string[]; submit: Submit }) {
-  return (
-    <div className={s.choices}>
-      {q.options!.map((option, i) => {
-        const bad = wrong.includes(String(i))
-        return (
-          <button key={option} className={`${s.choice} ${bad ? s.choiceBad : ''}`} disabled={bad} onClick={() => submit(String(i))}>
-            <b>{String.fromCharCode(65 + i)}</b>{option}
-            {bad && <IcClose size={18} />}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
 function Stamps({ progress }: { progress: Progress }) {
   const stamps = [{ id: 'promenada' as const, stamp: 'Promenada', color: 'pink' }, ...QUESTS]
   return (
     <section className={s.section}>
       <div className={s.secHead}>
         <h3>Ștampilele tale</h3>
-        <span className={s.mono}>{progress.stamps.length}/{stamps.length}</span>
+        <span className={s.mono}>{stamps.filter(q => progress.stamps.some(st => st.id === q.id)).length}/{stamps.length}</span>
       </div>
       <Link to="/pasaport" state={{ fromQuests: true }} className={s.stamps} aria-label="Deschide colecția în pașaport">
         {stamps.map((q, i) => {
@@ -498,7 +304,225 @@ function Stamps({ progress }: { progress: Progress }) {
           )
         })}
       </Link>
-      {!progress.completed && <Link className={s.routeLink} to="/misiune">Ștampila bonus de pe Promenadă <IcArrowRight size={16} /></Link>}
+      {!progress.completed && <Link className={s.routeLink} to="/misiune">Primul QR de pe Promenadă · +50 XP <IcArrowRight size={16} /></Link>}
     </section>
   )
+}
+
+function Discovery({ progress, prefs, run, busy, searching, setPrefs }: Commands & {
+  progress: Progress; searching: boolean; setPrefs: (p: Preferences) => void
+}) {
+  if (QUESTS.every(q => done(progress, q.id))) return (
+    <section className={s.allDone}>
+      <strong>Ai terminat toate cele 5 misiuni!</strong>
+      <span>{progress.completed ? 'Ai și prima ștampilă de pe Promenadă.' : 'Mai poți lua primul QR de pe Promenadă.'}</span>
+      <Link to="/pasaport" state={{ fromQuests: true }} className={s.retry}>Vezi pașaportul</Link>
+    </section>
+  )
+  return (
+    <section className={s.console}>
+      <div className={s.consoleHead}>
+        <span>Radar NIBIRU</span>
+        <span className={s.legend}><i className={s.lgFree} />liber <i className={s.lgFew} />puține locuri <i className={s.lgBusy} />plin</span>
+      </div>
+      <Radar mode={searching ? 'search' : 'idle'} zones={progress.zones} size={prefs.size} />
+      <button className={`${s.ask} ${searching ? s.asking : ''}`} onClick={() => run({ action: 'offer', ...prefs })} disabled={busy}>
+        <span className={s.askLabel}>{searching ? 'Caut un loc…' : 'Cere quest'}</span>
+        <span className={s.askIcon}><IcArrowRight size={22} strokeWidth={2.6} /></span>
+        <i className={s.askProgress} />
+      </button>
+      <details className={s.details}>
+        <summary>Preferințe · {prefs.size === 1 ? 'Individual' : `Grup de ${prefs.size}`}{prefs.freeOnly && ' · Gratuit'}</summary>
+        <div className={s.filters}>
+          <label>Ce preferi?
+            <select value={prefs.interest} onChange={e => setPrefs({ ...prefs, interest: e.target.value })}>
+              <option value="">Orice activitate</option>
+              {QUESTS.filter(q => q.id !== 'worlds').map(q => <option key={q.id} value={q.id}>{q.tag}</option>)}
+              <option value="family">În familie</option>
+            </select>
+          </label>
+          <label>Persoane
+            <select value={prefs.size} onChange={e => setPrefs({ ...prefs, size: Number(e.target.value) })}>
+              {[1,2,3,4,5,6].map(n => <option key={n}>{n}</option>)}
+            </select>
+          </label>
+          <label><input type="checkbox" checked={prefs.freeOnly} onChange={e => setPrefs({ ...prefs, freeOnly: e.target.checked })} /> Doar experiențe gratuite</label>
+        </div>
+        {prefs.size > 1 && <p>Rezervăm loc pentru tot grupul. Recompensa intră o singură dată în acest pașaport.</p>}
+      </details>
+      <p className={s.demoNote}>Demo · distanțele și aglomerația sunt simulate.</p>
+    </section>
+  )
+}
+
+function Catalog({ progress, show, busy }: Pick<Commands,'show' | 'busy'> & { progress: Progress }) {
+  return (
+    <section className={s.section}>
+      <div className={s.secHead}>
+        <h3>Misiunile tale</h3>
+        <span className={s.mono}>{QUESTS.filter(q => done(progress, q.id)).length}/{QUESTS.length}</span>
+      </div>
+      <div className={s.series}>{QUESTS.map(q => {
+        const earned = done(progress, q.id)
+        return <button key={q.id} data-series={q.id} onClick={() => show(q.id)} className={s.tile} style={accent(q)} disabled={busy}>
+          <span className={s.tilePic}><QuestArt level={q.level} /></span>
+          <span className={s.tileBody}>
+            <strong>{q.title}</strong>
+            <small>{q.id === 'worlds' && !earned ? 'Activă în fundal' : q.tag} · +{q.xp} XP</small>
+          </span>
+          <span className={s.tileCount}>
+            {earned ? <IcCheck size={18} className={s.finished} aria-label="Finalizat" /> : `${stepsFor(progress, q.id).length}/${q.total}`}
+            <ChevronRight size={17} />
+          </span>
+        </button>
+      })}</div>
+      <p className={s.mini}>Poți încerca orice misiune, indiferent de nivel. Ai deja un cod? Scanează-l aici.</p>
+    </section>
+  )
+}
+
+function Mission({ progress, q, ...commands }: Commands & { progress: Progress; q: Quest }) {
+  const { busy, run, show, onCode, prefs } = commands
+  const p = progress
+  const list = stepsFor(p, q.id)
+  const n = list.length
+  const earned = done(p, q.id)
+  const offer = p.offer
+  const target = stationById(offer?.station)
+  const needsChoice = q.id === 'beat' || q.id === 'taste'
+  const worlds = q.id === 'worlds'
+  return <>
+    <article className={s.quest} style={accent(q)}>
+      <div className={s.qHead}>
+        <div>
+          <span className={s.kind}>{q.tag} · Niv. {q.level}</span>
+          <h2>{q.title}</h2>
+          <span className={s.gain}>+{q.xp} XP · +{coinsFor(q.xp)} monede</span>
+        </div>
+        <div className={s.headArt}><QuestArt level={q.level} /></div>
+      </div>
+      <div className={s.qBody}>
+        <div className={s.meter} role="progressbar" aria-valuenow={n} aria-valuemax={q.total} aria-label={`${n} din ${q.total} obiective`}>
+          {Array.from({ length: q.total }, (_, i) => <span key={i} className={i < n ? s.lit : ''} />)}
+          <b>{n}/{q.total}</b>
+        </div>
+        {offer && target
+          ? <Target key={target.id} progress={p} station={target} {...commands} />
+          : <>
+            <p className={s.qText}>{earned ? 'Ai primit ștampila și recompensa în pașaport.' : q.text}</p>
+            {earned ? <Link to={q.id === 'taste' ? '/shop?item=bunzo' : worlds ? '/shop' : '/pasaport'} state={{ fromQuests: true }} className={s.primary}>
+              {worlds ? 'Vezi Golden Ticket' : q.id === 'taste' ? 'Vezi oferta BUNZO' : 'Vezi pașaportul'}
+            </Link> : <>
+              <div className={s.facts}><Clock3 size={15} />{q.duration}<Ticket size={15} />{q.cost}</div>
+              {prefs.freeOnly && <p className={s.mini}>Ai selectat doar experiențe gratuite. Modifică preferințele din radar pentru a vedea toate ofertele.</p>}
+            </>}
+            {worlds ? <Worlds progress={p} {...commands} /> : null}
+            {!earned && (needsChoice
+              ? <Picker q={q} progress={p} {...commands} />
+              : <button className={s.primary} disabled={busy} onClick={() => run({ action: 'offer', ...prefs, id: q.id })}>
+                  {busy ? 'Caut un loc…' : n ? 'Continuă misiunea' : 'Cere quest'}
+                </button>)}
+            {!earned && worlds && <div id="qr-scan"><Scanner onCode={onCode} busy={busy} /></div>}
+            {!!n && !worlds && <div className={s.list}>
+              {list.map(step => <div key={step.step} className={`${s.step} ${s.checked}`}>
+                <b><IcCheck size={15} /></b><span>{stationById(step.station)?.name ?? step.step}</span>
+              </div>)}
+            </div>}
+          </>}
+      </div>
+    </article>
+    {q.id === 'summer' && n > 0 && <div style={accent(q)}><Collage count={n} scope={list.map(t => t.earnedAt).sort()[0]} /></div>}
+    {!offer && <button className={s.routeLink} disabled={busy} onClick={() => show(null)}><ArrowLeft size={17} /> Toate misiunile</button>}
+  </>
+}
+
+function Target({ station: st, progress, busy, run, onCode }: Commands & { station: Station; progress: Progress }) {
+  const offer = progress.offer!
+  const zone = progress.zones.find(z => z.id === st.zone)
+  const riddle = !!st.code
+  const until = new Date(offer.expires).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
+  return <>
+    <p className={s.eyebrow}>{offer.accepted ? 'În desfășurare' : 'Propunere pentru tine'} · {riddle ? 'Ghicitoare' : st.name}</p>
+    <p className={s.qText}>{st.clue}</p>
+    {!offer.accepted && offer.id !== 'beat' && <p className={s.mini}>
+      {offer.id === 'taste' ? 'Primești recompensa după trei achiziții diferite. Ai nevoie de street food, o băutură fără alcool și un desert.'
+        : offer.id === 'worlds' ? 'Primești recompensa după trei experiențe în zile diferite. Ai nevoie de mâncare, aventură și un spectacol.'
+        : 'Primești recompensa după ce găsești toate cele trei puncte.'}
+    </p>}
+    {offer.accepted && riddle && <details className={s.details}>
+      <summary>Am nevoie de un indiciu</summary>
+      <p>{st.hint}</p>
+    </details>}
+    {!riddle && <p className={s.mini}>{st.hint} Codul se poate folosi o singură dată, în 10 minute.</p>}
+    <ul className={s.meta}>
+      {!riddle && <li><MapPin size={16} />{zone?.name}</li>}
+      <li><Footprints size={16} />~{70 * st.walk} m · {st.walk} min · {st.cost}</li>
+      <li><Users size={16} />{zone?.occupancy}% ocupat <span>· {offer.size === 1 ? '1 loc' : `${offer.size} locuri`} până la {until}</span></li>
+    </ul>
+    {!offer.accepted ? <div className={s.actions}>
+      <button className={s.accept} disabled={busy} onClick={() => run({ action: 'accept', offerId: offer.key })}>Accept</button>
+      <button className={s.refuse} disabled={busy} onClick={() => run({ action: 'release', offerId: offer.key })}>Nu acum</button>
+    </div> : <>
+      <details className={s.details}>
+        <summary>Arată traseul</summary>
+        <Radar mode="found" zones={progress.zones} target={st.zone} size={offer.size} />
+        <p>Promenadă → {zone?.name} · {st.walk} min pe jos</p>
+        <p>Hartă orientativă pentru demo</p>
+      </details>
+      {riddle && <p className={s.mini}>Găsește afișul la destinație și scanează codul QR.</p>}
+      <div id="qr-scan"><Scanner busy={busy} onCode={onCode} /></div>
+      <button className={s.giveUp} onClick={() => run({ action: 'release', offerId: offer.key })} disabled={busy}>Pune pe pauză</button>
+    </>}
+    <p className={s.mini}>Locurile se eliberează când renunți sau expiră timpul. Păstrezi etapele validate.</p>
+  </>
+}
+
+function Picker({ q, progress, prefs, run, busy }: Commands & { progress: Progress; q: Quest }) {
+  const groups = q.id === 'taste' ? [['street', 'Street Food'], ['drink', 'Băuturi fără alcool'], ['sweet', 'Desert']] : [['play', 'Alege o provocare']]
+  const list = stepsFor(progress, q.id)
+  return <>
+    {groups.filter(([key]) => !list.some(t => t.step === key)).map(([key, title]) =>
+      <div key={key} className={s.list}>
+        <p className={s.eyebrow}>{title}</p>
+        {STATIONS.filter(st => st.quest === q.id && st.step === key).map(st => {
+          const zone = progress.zones.find(z => z.id === st.zone)
+          const status = prefs.freeOnly && st.cost !== 'Gratuit' ? 'Cu plată' :
+            zone?.open === false ? 'Închis' : !zone || zone.free < prefs.size ? 'Indisponibil' : ''
+          return (
+            <button key={st.id} data-station={st.id} className={s.step} disabled={busy || !!status}
+              onClick={() => run({ action: 'offer', ...prefs, id: q.id, station: st.id })}>
+              <span>{st.name}<small>{st.walk} min · {st.cost} · {status || `${zone?.occupancy}% ocupat`}</small></span>
+              {!status && <ChevronRight size={17} />}
+            </button>
+          )
+        })}
+      </div>
+    )}
+  </>
+}
+
+function Worlds({ progress, run, busy }: Commands & { progress: Progress }) {
+  const list = stepsFor(progress, 'worlds')
+  return <>
+    <div className={s.list}>
+      {[
+        ['food', 'Food World', 'Codul de pe un bon eligibil'],
+        ['play', 'Adventure World', 'O provocare sau Muzeul Planetelor'],
+        ['show', 'Entertainment World', 'Participare la un spectacol'],
+      ].map(([key, name, how], i) => {
+        const step = list.find(t => t.step === key)
+        return <div key={key} className={`${s.step} ${step ? s.checked : ''}`}>
+          <b>{step ? <IcCheck size={15} /> : i + 1}</b>
+          <span>{name}<small>{step ? step.day.split('-').reverse().join('.') : how}</small></span>
+        </div>
+      })}
+    </div>
+    <p className={s.mini}>Se păstrează o singură experiență pe zi. Folosim ora României.</p>
+    {progress.simulated && <p className={s.mini}>Pașaport demo · primele două zile sunt simulate.</p>}
+    {!list.length && <details className={s.details}>
+      <summary>Mod demo pentru prezentare</summary>
+      <p>Adaugă două zile de test în acest pașaport. Continuă apoi cu un cod de spectacol.</p>
+      <button className={s.routeLink} disabled={busy} onClick={() => run({ action: 'simulate' })}>Simulează primele 2 zile</button>
+    </details>}
+  </>
 }

@@ -1,0 +1,31 @@
+<svg viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+<defs>
+<linearGradient id="pink" x1="0" y1="0" x2="1" y2="1">
+<stop stop-color="#ffd7ed"/>
+<stop offset=".5" stop-color="#ff79c7"/>
+<stop offset="1" stop-color="#b32e91"/>
+</linearGradient>
+<linearGradient id="bun" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#ffdf8a"/>
+<stop offset=".45" stop-color="#e8a24d"/>
+<stop offset="1" stop-color="#9f4b24"/>
+</linearGradient>
+<filter id="shade" x="-40%" y="-40%" width="180%" height="190%">
+<feDropShadow dx="0" dy="11" stdDeviation="8" flood-color="#08060e" flood-opacity=".35"/>
+</filter>
+</defs>
+<ellipse cx="164" cy="183" rx="99" ry="13" fill="#090814" opacity=".17"/>
+<g transform="rotate(-9 160 103)" filter="url(#shade)">
+<path d="M116 101L156 190Q160 198 165 190L204 101Z" fill="url(#bun)" stroke="#f6cc89" stroke-width="2"/>
+<g stroke="#a56432" stroke-width="2" opacity=".55">
+<path d="M123 119l53 52m-45-72l54 52m-41-55l49 48M196 117l-52 51m43-62l-52 52m39-62l-46 45"/>
+</g>
+<path d="M107 101C89 93 98 72 109 70C106 29 141 17 166 20C198 18 222 39 215 70C238 92 213 113 190 104C179 119 156 112 148 105C132 119 116 111 107 101Z" fill="url(#pink)" stroke="#ffd6ec" stroke-width="2"/>
+<ellipse cx="140" cy="45" rx="22" ry="12" transform="rotate(-22 140 45)" fill="#fff" opacity=".25"/>
+<g stroke-width="4" stroke-linecap="round">
+<path d="M126 65l9 5m47-28l-3 9m15 22l8-5" stroke="#fff0ba"/>
+<path d="M151 35l-6 7m22 37l9 3" stroke="#a549b4"/>
+<path d="M140 88l-8-4m50-27l9-4" stroke="#d83f6c"/>
+</g>
+</g>
+</svg>

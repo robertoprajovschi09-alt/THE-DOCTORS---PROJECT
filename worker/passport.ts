@@ -1,107 +1,123 @@
-import { QUEST_XP, coinsFor, levelOf, norm, type QuestId } from '../src/passport/rules.ts'
+import { levelOf, QUEST_XP, type QuestId } from '../src/passport/rules.ts'
+import type { Action, Progress } from '../src/passport/types.ts'
+import { ensureTables, Problem, type Context } from './db.ts'
+import { offerFor, operator, zones, switchRoom, reserve, decide } from './zones.ts'
+import { scan, welcome, visitsFor, simulateDays } from './visits.ts'
+import { purchasesFor, shopAction, spentCoins, ShopError } from './shop.ts'
 
 const sessionName = 'doctors_passport'
 const sessionPattern = /(?:^|;\s*)doctors_passport=([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})(?:;|$)/
 type ClaimRow = { id: QuestId; xp: number; coins: number; earnedAt: string }
-
-export function isQuestId(id: string): id is QuestId {
-  return Object.hasOwn(QUEST_XP, id)
-}
-
-// Codes and the Hype simulation are for the demo. They cannot prove physical presence.
-const answers: Record<Exclude<QuestId, 'promenada'>, (value: string) => boolean> = {
-  luno: value => norm(value) === 'luno27',
-  roata: value => ['roata', 'roatapanoramica', 'roatamare', 'ochiul'].includes(norm(value)),
-  hype: value => value === 'demo-hype',
-  parola: value => norm(value) === 'orbita',
-  quiz: value => value === '1',
-}
-
-async function validAnswer(request: Request, id: keyof typeof answers) {
-  const type = request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()
-  if (type !== 'application/json' || !request.body) return false
-  try {
-    // Limit even streamed requests with no Content-Length. Never store raw answers.
-    const reader = request.body.getReader()
-    const bytes = new Uint8Array(1024)
-    let size = 0
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) break
-      if (size + value.byteLength > bytes.length) {
-        await reader.cancel()
-        return false
-      }
-      bytes.set(value, size)
-      size += value.byteLength
-    }
-    const input = JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)))
-    return typeof input?.answer === 'string' && input.answer.length <= 128 && answers[id](input.answer.trim())
-  } catch {
-    return false
-  }
-}
-
 async function passportHash(id: string) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))
-  return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
+  const bytes = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id))
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
 }
 
-export async function passportApi(request: Request, db: D1Database, claim?: QuestId) {
-  const headers = new Headers({ 'Cache-Control': 'private, no-store', Vary: 'Cookie' })
-  const fail = (status: number, error: string) => Response.json({ ok: false, error }, { status, headers })
-  const method = claim ? 'POST' : 'GET'
-  if (request.method !== method) {
-    headers.set('Allow', method)
-    return fail(405, 'METHOD_NOT_ALLOWED')
+async function parseBody(request: Request) {
+  const type = request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()
+  if (type !== 'application/json' || !request.body) throw new Problem('Format invalid.')
+  const reader = request.body.getReader()
+  const bytes = new Uint8Array(2048)
+  let size = 0
+  while (true) {
+    const {value,done} = await reader.read()
+    if (done) break
+    if (size+value.length>bytes.length) {
+      await reader.cancel()
+      throw new Problem('Cererea este prea mare.',413)
+    }
+    bytes.set(value,size)
+    size+=value.length
   }
+  try {
+    const body = JSON.parse(new TextDecoder().decode(bytes.subarray(0,size)))
+    if (typeof body?.action==='string') return body as Record<string,unknown>
+  } catch { /* malformed input */ }
+  throw new Problem('Cerere invalidă.')
+}
 
+export async function snapshot(c: Context): Promise<Progress> {
+  const {db,hash} = c
+  const [claims,visits,occupancy,offer,purchases] = await Promise.all([
+    db.prepare(`SELECT quest_id AS id,xp,coins,earned_at AS earnedAt FROM quest_claims
+      WHERE passport_hash=? ORDER BY earned_at,rowid`).bind(hash).all<ClaimRow>(),
+    visitsFor(c),zones(c),offerFor(c),purchasesFor(db,hash),
+  ])
+  const rows = claims.results.filter(row => Object.hasOwn(QUEST_XP,row.id))
+  const xp = rows.reduce((acc,row)=>acc+row.xp,0)
+  const coins = rows.reduce((acc,row)=>acc+row.coins,0)-spentCoins(purchases)
+  const earnedAt = rows.find(row=>row.id==='promenada')?.earnedAt ?? null
+  return { xp,coins,level:levelOf(xp),completed:!!earnedAt,earnedAt,
+    stamps: rows.map(({id,earnedAt})=>({id,earnedAt})), ...visits, offer, purchases, room:c.room || null,
+    zones:occupancy.map(({id,name,occupancy,capacity,free,open})=>({id,name,occupancy,capacity,free,open})) }
+}
+
+async function act(c: Context, a: Action) {
+  let message: string
+  switch (a.action) {
+    case 'offer': message = await reserve(c,a,await snapshot(c)); break
+    case 'accept': case 'release': message = await decide(c,a.action==='accept',a.offerId); break
+    case 'leave': await switchRoom(c,''); message = 'Ai ieșit din sesiune.'; break
+    case 'join': {
+      if (typeof a.room!=='string'|| !/^[a-z0-9]{6}$/i.test(a.room)) throw new Problem('Verifică linkul sesiunii.')
+      await switchRoom(c,a.room.toUpperCase())
+      message = 'Ești în sesiunea ' + c.room + '.'
+      break
+    }
+    case 'simulate': message = await simulateDays(c); break
+    case 'scan': {
+      if (typeof a.code!=='string'||a.code.length>128) throw new Problem('Cod invalid.')
+      return scan(c,a.code)
+    }
+    case 'buy': case 'redeem': {
+      try { message = await shopAction(c.db,c.hash,a.action,a.id) }
+      catch (e) {
+        if (e instanceof ShopError) throw new Problem(e.message)
+        throw e
+      }
+      break
+    }
+    default: throw new Problem('Acțiune necunoscută.')
+  }
+  return { message, awarded: [] }
+}
+
+export async function passportApi(request: Request, db: D1Database, route: string) {
+  const headers = new Headers({ 'Cache-Control':'private, no-store', Vary:'Cookie' })
+  const fail = (status:number,error:string)=>Response.json({ok:false,error},{status,headers})
+  const ok = (data:unknown)=>Response.json({ok:true,data},{headers})
+  const method = route==='/api/passport' ? 'GET' : route==='/api/operator' ? 'GET, POST' : 'POST'
+  if (!method.split(', ').includes(request.method)) {
+    headers.set('Allow',method)
+    return fail(405,'Metodă neacceptată.')
+  }
   const cookie = request.headers.get('Cookie')?.match(sessionPattern)?.[1]
-  if (claim) {
-    const site = request.headers.get('Sec-Fetch-Site')
-    if (site && site !== 'same-origin') return fail(403, 'WRONG_ORIGIN')
-    if (!cookie) return fail(401, 'SESSION_REQUIRED')
-    if (claim === 'promenada') {
-      if (request.headers.get('X-Quest-Code') !== 'promenada-p7x3k9') return fail(400, 'INVALID_CODE')
-    } else if (!await validAnswer(request, claim)) return fail(400, 'INVALID_ANSWER')
+  if (request.method==='POST') {
+    const site = request.headers.get('Sec-Fetch-Site'), origin = request.headers.get('Origin')
+    if ((site && site!=='same-origin') || (!site && origin && origin!==new URL(request.url).origin)) return fail(403,'Origine neacceptată.')
+    if (!cookie) return fail(401,'Redeschide pașaportul în același browser cu modulele cookie activate.')
   }
-
   const session = cookie ?? crypto.randomUUID()
   if (!cookie) {
     const url = new URL(request.url)
-    const local = url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)
-    headers.set('Set-Cookie', `${sessionName}=${session}; Path=/api; Max-Age=2592000; HttpOnly; SameSite=Lax${local ? '' : '; Secure'}`)
+    const local = url.protocol==='http:' && ['localhost','127.0.0.1'].includes(url.hostname)
+    headers.set('Set-Cookie',`${sessionName}=${session}; Path=/api; Max-Age=2592000; HttpOnly; SameSite=Lax${local ? '' : '; Secure'}`)
   }
   try {
     const hash = await passportHash(session)
-    const ledger = db.prepare(`
-      SELECT quest_id AS id, xp, coins, earned_at AS earnedAt
-      FROM quest_claims WHERE passport_hash = ? ORDER BY earned_at, rowid
-    `).bind(hash)
-    let rows: ClaimRow[]
-    let awarded: boolean | undefined
-    if (claim) {
-      // The unique key prevents duplicates. Read the resulting ledger in the same transaction.
-      const reward = QUEST_XP[claim]
-      const insert = db.prepare(`
-        INSERT INTO quest_claims (passport_hash, quest_id, xp, coins) VALUES (?, ?, ?, ?)
-        ON CONFLICT (passport_hash, quest_id) DO NOTHING
-      `).bind(hash, claim, reward, coinsFor(reward))
-      const [write, read] = await db.batch<ClaimRow>([insert, ledger])
-      awarded = write.meta.changes === 1
-      rows = read.results
-      if (!rows.some(row => row.id === claim)) return fail(503, 'STORAGE_UNAVAILABLE')
-    } else {
-      rows = (await ledger.all<ClaimRow>()).results
+    await ensureTables(db)
+    const room = await db.prepare('SELECT room FROM quest_guests WHERE visitor=?').bind(hash).first<string>('room') ?? ''
+    const context: Context = { db,hash,room,now:Date.now() }
+    if (route==='/api/operator') return ok(await operator(context, request.method==='POST' ? await parseBody(request) : undefined))
+    if (route==='/api/passport') return ok(await snapshot(context))
+    if (route==='/api/quests/promenada/claim') {
+      const awarded = await welcome(context,request.headers.get('X-Quest-Code') ?? '')
+      return ok({ ...await snapshot(context),awarded })
     }
-    const xp = rows.reduce((sum, row) => sum + row.xp, 0)
-    const coins = rows.reduce((sum, row) => sum + row.coins, 0)
-    const stamps = rows.map(({ id, earnedAt }) => ({ id, earnedAt }))
-    // Existing Promenada links still use these two fields to decide whether to offer the QR reward.
-    const earnedAt = rows.find(row => row.id === 'promenada')?.earnedAt ?? null
-    const data = { xp, coins, level: levelOf(xp), stamps, completed: !!earnedAt, earnedAt, awarded }
-    return Response.json({ ok: true, data }, { headers })
-  } catch {
-    return fail(503, 'STORAGE_UNAVAILABLE')
+    const result = await act(context,await parseBody(request) as Action)
+    return ok({ ...await snapshot(context), ...result })
+  } catch (error) {
+    if (error instanceof Problem) return fail(error.status,error.message)
+    return fail(503,'Nu am putut verifica progresul. Încearcă din nou.')
   }
 }

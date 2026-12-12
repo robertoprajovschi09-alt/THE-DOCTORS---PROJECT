@@ -1,0 +1,163 @@
+.scan, .editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  font-family: var(--font);
+}
+.scan { --accent: var(--c, var(--pink)); }
+.scan:disabled, .field button:disabled { opacity: 0.6; }
+.main, .pair > *, .field button, .slot button, .camera button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 28px;
+  color: var(--on-accent);
+  background: var(--accent, var(--pink));
+  min-height: 48px;
+  padding: 0 8px;
+  font: 800 16px/1.1 var(--font);
+  cursor: pointer;
+}
+.pair { display: flex; flex-wrap: wrap; gap: 7px; }
+.pair > * {
+  flex: 1 1 103px;
+  min-height: 44px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  gap: 5px;
+}
+.file { position: relative; overflow: hidden; }
+.file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.file:focus-within { outline: 2px solid currentColor; outline-offset: -3px; }
+.field {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+}
+.field:focus-within { border-color: var(--accent); }
+.field input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 700 16px ui-monospace, Menlo, monospace;
+  outline: 0;
+  padding: 0 14px;
+}
+.field button, .camera button { width: 44px; min-height: 44px; }
+.warning, .note { margin: 0; font: 500 13px/1.42 var(--font); color: var(--muted); }
+.warning { color: var(--pink-text); font-weight: 700; }
+.camera {
+  position: relative;
+  margin-inline: auto;
+  width: min(100%, 55dvh);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  color: #fff;
+  background: #000;
+}
+.camera video { width: 100%; height: 100%; display: block; object-fit: cover; }
+.frame {
+  position: absolute;
+  inset: 16%;
+  border-radius: 18px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 100vh rgb(0 0 0 / 45%);
+}
+.camera button, .camera span {
+  position: absolute;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+}
+.camera button { top: 6px; right: 6px; }
+.camera span {
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 24px;
+}
+.editor {
+  border-radius: 16px;
+  background: var(--surface-2);
+  padding: 12px;
+  border: 1px solid var(--line);
+}
+.editor > strong { display: flex; align-items: center; justify-content: space-between; font: 900 18px var(--font); }
+.editor > strong span { font: 800 11px var(--font); background: var(--pink); color: var(--on-accent); padding: 4px 8px; border-radius: 7px; }
+.photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.slot {
+  position: relative;
+  display: grid;
+  aspect-ratio: 4/5;
+  place-items: center;
+  border-radius: 11px;
+  color: var(--muted);
+  background: var(--surface);
+  min-width: 0;
+}
+.slot label, .slot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.slot label {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  border: 1px dashed var(--muted);
+  color: var(--pink-text);
+  font: 700 10px var(--font);
+}
+.slot button {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  min-height: 32px;
+  width: 32px;
+  padding: 0;
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
+}
+.stay { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; min-height: 36px; cursor: pointer; }
+.stay input { width: 19px; height: 19px; margin: 0; flex: none; accent-color: var(--pink); }
+.story {
+  width: min(100%, 236px);
+  aspect-ratio: 9/16;
+  border-radius: 12px;
+  margin: 4px auto;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 20%);
+}
+.editor a { background: var(--pink); color: var(--on-accent); }

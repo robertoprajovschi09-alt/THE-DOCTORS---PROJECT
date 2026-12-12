@@ -1,116 +1,173 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { getPlatformProxy } from 'wrangler'
+import { createHash } from 'node:crypto'
 import worker from '../worker/index.ts'
+import { scan } from '../worker/visits.ts'
+import { snapshot } from '../worker/passport.ts'
 
-const empty = { xp: 0, coins: 0, level: 1, stamps: [], completed: false, earnedAt: null }
-const promenadePath = '/api/quests/promenada/claim'
-const code = { 'X-Quest-Code': 'promenada-p7x3k9' }
-const json = { 'Content-Type': 'application/json; charset=utf-8' }
-
-async function data(res) {
-  assert.equal(res.status, 200)
-  assert.equal(res.headers.get('Cache-Control'), 'private, no-store')
-  const result = await res.json()
-  assert.equal(result.ok, true)
-  return result.data
-}
-
-test('Pașaportul comun în D1', async t => {
-  const { env, dispose } = await getPlatformProxy({ persist: false, remoteBindings: false })
-  t.after(() => dispose())
-  const schema = await readFile(new URL('../migrations/0001_quest_claims.sql', import.meta.url), 'utf8')
-  await env.PASAPORT_DB.prepare(schema).run()
-  const send = (path, method, headers = {}, body) =>
-    worker.fetch(new Request('https://demo.test' + path, { method, headers, body }), env)
-  const create = async () => {
-    const first = await send('/api/passport', 'GET')
-    assert.deepEqual(await data(first), empty)
-    const cookie = first.headers.get('set-cookie')
-    for (const flag of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/api']) assert.ok(cookie.includes(flag))
+test('Pașaportul comun în D1 · ediția de festival',async t=>{
+  const {env,dispose}=await getPlatformProxy({persist:false,remoteBindings:false})
+  t.after(()=>dispose())
+  const db=env.PASAPORT_DB
+  const send=(path,cookie='',body,headers={})=>worker.fetch(new Request('https://demo.test/api/'+path,{
+    method:body===undefined?'GET':'POST',
+    headers:{Cookie:cookie,'Content-Type':'application/json; charset=utf-8',...headers},
+    body:body===undefined?undefined:JSON.stringify(body),
+  }),env)
+  const data=async (promise,status=200)=>{
+    const res=await promise
+    const result=await res.json()
+    assert.equal(res.status,status,JSON.stringify(result).slice(0,200))
+    assert.equal(result.ok,status===200)
+    assert.equal(res.headers.get('Cache-Control'),status===404?'no-store':'private, no-store')
+    return result.data
+  }
+  const create=async()=>{
+    const res=await send('passport')
+    const cookie=res.headers.get('set-cookie')
+    for (const flag of ['HttpOnly','Secure','SameSite=Lax','Path=/api']) assert.ok(cookie.includes(flag))
+    const p=await data(res)
+    assert.deepEqual([p.xp,p.coins,p.level,p.stamps.length,p.steps.length,p.purchases.length],[0,0,1,0,0,0])
     return cookie.split(';')[0]
   }
-  const read = async Cookie => data(await send('/api/passport', 'GET', { Cookie }))
-  const claim = async (Cookie, id, answer) => send('/api/quests/' + id + '/claim', 'POST',
-    { Cookie, ...json }, JSON.stringify({ answer, xp: 99999, coins: 500, level: 999 }))
+  const read=c=>data(send('passport',c))
+  const act=(c,a,status)=>data(send('action',c,a),status)
+  const visit=(c,code,status)=>act(c,{action:'scan',code,xp:50000,coins:900,level:99},status)
+  const owner=await create()
+  const issue=async station=>(await data(send('operator',owner,{action:'issue',station}))).code
+  const passportHash=c=>createHash('sha256').update(c.split('=')[1]).digest('hex')
 
-  await t.test('Promenada acordă o singură ștampilă la șase scanări simultane', async () => {
-    const Cookie = await create()
-    assert.equal((await send(promenadePath, 'GET')).status, 405)
-    assert.equal((await send(promenadePath, 'POST', code)).status, 401)
-    assert.equal((await send(promenadePath, 'POST', { Cookie, 'X-Quest-Code': 'wrong' })).status, 400)
-    assert.equal((await send(promenadePath, 'POST', { Cookie, ...code, 'Sec-Fetch-Site': 'cross-site' })).status, 403)
-    const scan = async () => data(await send(promenadePath, 'POST', { Cookie, ...code }))
-    const scans = await Promise.all(Array.from({ length: 6 }, scan))
-    assert.equal(scans.filter(item => item.awarded).length, 1)
-    const { earnedAt } = scans[0]
-    assert.ok(Number.isFinite(Date.parse(earnedAt)))
-    const stamps = [{ id: 'promenada', earnedAt }]
-    const total = { xp: 50, coins: 10, level: 1, stamps, completed: true, earnedAt }
-    for (const item of scans) assert.deepEqual(item, { ...total, awarded: item.awarded })
-    assert.deepEqual(await scan(), { ...total, awarded: false })
-    assert.deepEqual(await read(Cookie), total)
-    assert.notEqual(await create(), Cookie)
-    const next = await data(await claim(Cookie, 'luno', 'LUNO27'))
-    assert.deepEqual([next.xp, next.coins, next.level], [100, 20, 2])
-    assert.equal(next.earnedAt, earnedAt)
-    assert.equal(next.completed, true)
+  await t.test('Promenada și ștampilele vechi rămân valabile, fără dublare',async()=>{
+    const c=await create(), path='quests/promenada/claim'
+    const headers={'X-Quest-Code':'promenada-p7x3k9'}
+    await data(send(path,c),405)
+    await data(send(path,'',{},headers),401)
+    await data(send(path,c,{}),400)
+    await data(send(path,c,{},{...headers,'Sec-Fetch-Site':'cross-site'}),403)
+    const scans=await Promise.all(Array.from({length:6},()=>data(send(path,c,{},headers))))
+    assert.equal(scans.filter(item=>item.awarded).length,1)
+    assert.ok(scans.every(item=>item.completed && item.xp===50 && item.earnedAt===scans[0].earnedAt))
+    assert.deepEqual((await visit(c,'promenada-p7x3k9')).awarded,[])
+    await db.prepare("INSERT INTO quest_claims(passport_hash,quest_id,xp,coins) VALUES (?,'luno',50,10)").bind(passportHash(c)).run()
+    await data(send('quests/luno/claim',c,{answer:'LUNO27'}),404)
+    await visit(c,'LUNO27',400)
+    const p=await read(c)
+    assert.deepEqual([p.xp,p.coins,p.level,p.stamps.length],[100,20,2,2])
   })
-
-  await t.test('Cele cinci misiuni folosesc un singur sold și ignoră sumele trimise de client', async () => {
-    const Cookie = await create()
-    const visits = [
-      ['luno', 'LUNO27', 50], ['roata', ' Roata Panoramică ', 40], ['hype', 'demo-hype', 60],
-      ['parola', ' orbita ', 50], ['quiz', '1', 30],
-    ]
-    const stamps = []
-    let xp = 0
-    for (const [id, answer, reward] of visits) {
-      const wrong = await claim(Cookie, id, 'wrong')
-      assert.equal(wrong.status, 400)
-      assert.deepEqual(await wrong.json(), { ok: false, error: 'INVALID_ANSWER' })
-      const scans = await Promise.all(Array.from({ length: 3 }, async () => data(await claim(Cookie, id, answer))))
-      assert.equal(scans.filter(s => s.awarded).length, 1)
-      xp += reward
-      const { earnedAt } = scans[0].stamps.at(-1)
-      assert.ok(Number.isFinite(Date.parse(earnedAt)))
-      stamps.push({ id, earnedAt })
-      const total = { ...empty, stamps, xp, coins: xp / 5, level: Math.floor(xp / 100) + 1 }
-      for (const scan of scans) assert.deepEqual(scan, { ...total, awarded: scan.awarded })
-      assert.deepEqual(await read(Cookie), total)
-    }
-    const final = await data(await send(promenadePath, 'POST', { Cookie, ...code }))
-    const { earnedAt } = final
-    stamps.push({ id: 'promenada', earnedAt })
-    const expected = { xp: 280, coins: 56, level: 3, stamps, completed: true, earnedAt }
-    assert.deepEqual(final, { ...expected, awarded: true })
-    assert.deepEqual(await read(Cookie), expected)
-    assert.deepEqual(await data(await claim(Cookie, 'roata', 'ochiul')), { ...expected, awarded: false })
-    assert.deepEqual(await read(await create()), empty)
+  await t.test('Etape distincte, scanări simultane și răspuns incorect',async()=>{
+    const c=await create()
+    await visit(c,'BAD-QR',400)
+    await visit(c,'PLANETA27')
+    await visit(c,'APUS27')
+    const partial=await visit(c,'apus27')
+    assert.deepEqual([partial.steps.length,partial.xp],[2,0])
+    const eight=await Promise.all(Array.from({length:8},()=>visit(c,'NEON27')))
+    assert.equal(eight.filter(p=>p.awarded.includes('summer')).length,1)
+    assert.ok(eight.every(p=>p.xp===100 && p.coins===20 && p.steps.length===3))
+    assert.equal((await read(c)).level,2)
   })
-
-  await t.test('Cererile nevalide nu modifică pașaportul', async () => {
-    const Cookie = await create()
-    const path = '/api/quests/luno/claim'
-    const correct = JSON.stringify({ answer: 'LUNO27' })
-    assert.equal((await send(path, 'GET')).status, 405)
-    assert.equal((await send(path, 'POST', json, correct)).status, 401)
-    assert.equal((await send(path, 'POST', { Cookie, ...json, 'Sec-Fetch-Site': 'cross-site' }, correct)).status, 403)
-    assert.equal((await claim(Cookie, 'other', 'LUNO27')).status, 404)
-    assert.equal((await claim(Cookie, 'constructor', 'LUNO27')).status, 404)
-    assert.equal((await send(path, 'POST', { Cookie }, correct)).status, 400)
-    for (const body of ['{', 'null', '{}', '[]', '{"answer":["LUNO27"]}', ' '.repeat(1024) + correct]) {
-      assert.equal((await send(path, 'POST', { Cookie, ...json }, body)).status, 400)
-    }
-    assert.equal((await claim(Cookie, 'quiz', 1)).status, 400)
-    assert.deepEqual(await read(Cookie), empty)
+  await t.test('Un cod de comerciant sau de operator poate fi folosit de un singur pașaport',async()=>{
+    const [a,b]=await Promise.all([create(),create()])
+    const code=await issue('gaming')
+    const results=await Promise.all([a,b].map(c=>send('action',c,{action:'scan',code})))
+    assert.deepEqual(results.map(r=>r.status).sort(),[200,409])
+    const winner=results[0].status===200?a:b
+    const repeat=await visit(winner,code)
+    assert.deepEqual([repeat.xp,repeat.awarded.length,repeat.steps.length],[150,0,2])
+    const expired=await issue('basket')
+    await db.prepare('UPDATE quest_codes SET expires=0 WHERE code=?').bind(expired).run()
+    await visit(winner,expired,400)
+    await data(send('operator',owner,{action:'issue',station:'museum'}),400)
+  })
+  await t.test('Grupuri, ultima rezervare, expirarea și statistici izolate pe sesiune',async()=>{
+    const a=await create(), b=await create()
+    const {room}=await data(send('operator',owner))
+    const cap=(zone,occupancy)=>data(send('operator',owner,{action:'capacity',zone,occupancy}))
+    const opening=async open=>data(send('operator',owner,{action:'opening',zone:'museum',open}))
+    await cap('museum',90)
+    await Promise.all([a,b].map(c=>act(c,{action:'join',room})))
+    const request={action:'offer',id:'secret',station:'museum',size:3}
+    const res=await Promise.all([a,b].map(c=>send('action',c,request)))
+    assert.deepEqual(res.map(r=>r.status).sort(),[200,409])
+    const [winner,other]=res[0].status===200?[a,b]:[b,a]
+    const first=(await read(winner)).offer
+    assert.equal(first.station,'museum')
+    assert.equal((await act(winner,request)).offer.key,first.key)
+    assert.equal((await read(other)).zones.find(z=>z.id==='museum').free,0)
+    assert.equal((await read(owner)).zones.find(z=>z.id==='museum').occupancy,25)
+    await act(winner,{action:'accept',offerId:'wrong'},409)
+    await act(winner,{action:'release',offerId:first.key})
+    const second=await act(other,request)
+    await db.prepare('UPDATE quest_offers SET expires=0 WHERE key=?').bind(second.offer.key).run()
+    await act(other,{action:'accept',offerId:second.offer.key},409)
+    await act(winner,request)
+    await visit(winner,'COSMOS27',409)
+    await act(winner,{action:'accept'})
+    await visit(winner,'SOLAR27',409)
+    const final=await visit(winner,'COSMOS27')
+    assert.equal(final.offer,null)
+    await visit(winner,'COSMOS27')
+    const museum=(await data(send('operator',owner))).zones.find(z=>z.id==='museum')
+    assert.deepEqual([museum.offered,museum.accepted,museum.completed,museum.free],[3,1,1,3])
+    await Promise.all(['museum','wheel','solia'].map(z=>cap(z,100)))
+    await act(other,{action:'offer',id:'secret'},409)
+    await cap('museum',20)
+    await act(other,request)
+    await opening(false)
+    assert.equal((await read(other)).offer,null)
+    await act(other,request,409)
+    await opening(true)
+    assert.ok((await act(other,request)).offer)
+    assert.equal((await act(other,{action:'leave'})).room,null)
+  })
+  await t.test('Trei zile distincte de festival, niciun bonus acordat în aceeași zi',async()=>{
+    const cookie=await create()
+    const context={db,hash:passportHash(cookie),room:'',now:Date.parse('2026-07-14T12:00Z')}
+    const code1=await issue('burger'), code2=await issue('show')
+    await scan(context,code1)
+    await scan(context,'COSMOS27')
+    await scan(context,code2)
+    const p=await snapshot(context)
+    assert.equal(p.steps.filter(s=>s.id==='worlds').length,1)
+    assert.equal(p.xp,0)
+    await act(cookie,{action:'simulate'},400)
+    context.now+=86400000
+    await scan(context,await issue('basket'))
+    context.now+=86400000
+    const final=await scan(context,await issue('show'))
+    assert.deepEqual(final.awarded,['worlds'])
+    assert.equal((await read(cookie)).xp,500)
+    assert.equal((await read(cookie)).simulated,false)
+  })
+  await t.test('Repetiție completă, cele 6 ștampile și oferta BUNZO',async()=>{
+    const c=await create()
+    const rehearsal=await act(c,{action:'simulate'})
+    assert.deepEqual([rehearsal.simulated,rehearsal.xp,rehearsal.steps.length],[true,0,2])
+    await act(c,{action:'simulate'},400)
+    await act(c,{action:'buy',id:'bunzo'},400)
+    for (const code of ['promenada-p7x3k9','PLANETA27','APUS27','NEON27','COSMOS27','SOLAR27','ORBITA27']) await visit(c,code)
+    for (const station of ['burger','chicken','fresh','cake','padel','show']) await visit(c,await issue(station))
+    const p=await read(c)
+    assert.deepEqual([p.level,p.xp,p.coins,p.stamps.length,p.steps.length],[5,1000,200,6,13])
+    const shop=await act(c,{action:'buy',id:'bunzo'})
+    assert.equal(shop.coins,200)
+    assert.equal(shop.purchases[0].id,'bunzo')
+  })
+  await t.test('Coduri nepermise și date greșite nu acordă puncte',async()=>{
+    const c=await create()
+    await data(send('action',c,{action:'scan',code:'x'.repeat(2500)}),413)
+    await data(send('action',c,{action:'claim',id:'secret'}),400)
+    await data(send('action',c,{action:'scan',code:[]} ),400)
+    await data(send('action',c,{action:'join',room:'bad'}),400)
+    await data(send('action',c,{action:'scan',code:'PLANETA27'},{Origin:'https://other.invalid'}),403)
+    await data(send('action',c,{action:'offer',size:0}),400)
+    assert.equal((await read(c)).xp,0)
   })
 })
 
-test('Un incident D1 nu afișează un succes fals și nu returnează erori interne', async () => {
-  const env = { PASAPORT_DB: { prepare: () => { throw new Error('D1 details') } } }
-  const res = await worker.fetch(new Request('https://demo.test/api/passport'), env)
-  assert.equal(res.status, 503)
-  assert.deepEqual(await res.json(), { ok: false, error: 'STORAGE_UNAVAILABLE' })
+test('Un incident D1 nu afișează un succes fals și nu returnează erori interne',async()=>{
+  const res=await worker.fetch(new Request('https://demo.test/api/passport'),{PASAPORT_DB:{prepare(){throw new Error('confidential')}}})
+  assert.equal(res.status,503)
+  assert.ok(!(await res.text()).includes('confidential'))
 })

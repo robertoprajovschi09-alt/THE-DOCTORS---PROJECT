@@ -4,17 +4,18 @@ import booklet from '../../mockups/pasaport-nibiru.html?raw'
 import { IcChevronLeft } from '../ui/icons'
 import { useT } from '../ui/prefs'
 import { usePassport, type Progress } from './progress'
-import { QUEST_XP, coinsFor } from './rules'
+import { QUEST_XP, coinsFor, rankOf } from './rules'
 import s from './Passport.module.css'
 
 // The sandboxed srcDoc has an opaque origin. Send only the public reward display.
 function showProgress(frame: HTMLIFrameElement | null, progress: Progress | null) {
   if (!progress) return
-  const { xp, coins, level, completed, earnedAt } = progress
+  const { xp, coins } = progress
+  const { level, name: rank, target, percent } = rankOf(xp)
   const stamps = progress.stamps.map(({ id, earnedAt }) => ({
     id, earnedAt, xp: QUEST_XP[id], coins: coinsFor(QUEST_XP[id]),
   }))
-  frame?.contentWindow?.postMessage({ type: 'passport-progress', xp, coins, level, completed, earnedAt, stamps }, '*')
+  frame?.contentWindow?.postMessage({ type: 'passport-progress', xp, coins, level, rank, target, percent, stamps }, '*')
 }
 
 export default function Passport() {

@@ -1,0 +1,52 @@
+.band {
+  text-decoration: none; color: var(--text); display: flex; align-items: stretch;
+  gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-card);
+  background: var(--surface); font-variant-numeric: tabular-nums;
+}
+.level {
+  flex: none; display: grid; place-content: center; width: 58px; min-height: 62px;
+  border-radius: 12px; background: var(--purple); color: var(--on-accent); text-align: center;
+}
+.level small, .voucher small, .perk small {
+  display: block; font-size: 10px; font-weight: 850; text-transform: uppercase; letter-spacing: .07em;
+}
+.level strong { font-size: 32px; font-weight: 900; line-height: 1; }
+.xp { flex: 1; min-width: 0; display: grid; gap: 8px; align-content: center; }
+.top, .bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; }
+.top strong { font-size: 15px; font-weight: 850; letter-spacing: -.3px; }
+.top svg { vertical-align: middle; }
+.top span { font-weight: 750; white-space: nowrap; }
+.bottom { color: var(--text-2); }
+.bottom span { display: inline-flex; align-items: center; gap: 5px; }
+.bar { height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--text) 12%, var(--surface)); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 4px; background: var(--yellow); transition: width .6s ease-out; }
+.coin {
+  display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--yellow); color: var(--on-accent); font-size: 9px; font-weight: 900;
+}
+.hub, .list { display: grid; gap: 12px; }
+.list h3 { margin: 4px 0; font-size: 20px; font-weight: 850; letter-spacing: -.4px; }
+.hub p { margin: 0; line-height: 1.4; }
+.note { color: var(--muted); font-size: 12px; text-align: center; }
+.retry {
+  padding: 13px 15px; font-weight: 800; border: 0; border-radius: 28px;
+  background: var(--pink); color: var(--on-accent); text-decoration: none; text-align: center;
+}
+.voucher, .perk {
+  display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; gap: 10px;
+  border-radius: 13px; font-size: 15px; color: #000; background: var(--yellow); font-weight: 800;
+  mask: radial-gradient(circle 8px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+        radial-gradient(circle 8px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+.voucher small, .perk small { margin-bottom: 4px; opacity: .76; }
+.voucher span { font-size: 11px; text-transform: uppercase; font-weight: 900; }
+.perk { text-decoration: none; background: var(--pink); }
+.perk:focus-visible { box-shadow: inset 0 0 0 3px #000; }
+.perk svg { flex: none; }
+@media (max-width: 359px) {
+  .band { padding: 9px; gap: 9px; }
+  .level { width: 50px; min-height: 56px; }
+  .level strong { font-size: 28px; }
+  .top strong { font-size: 13px; }
+  .bottom, .top { font-size: 11.5px; gap: 3px; }
+}

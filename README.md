@@ -11,31 +11,34 @@ Prototip independent pentru Hackstage 2026, în React și TypeScript pe Cloudfla
 3. În **Profil → Pașaportul meu**, apăsați **Deschide pașaportul**. Pe pagina 5 apar toate ștampilele obținute. Preferințele din carnet se resetează la redeschidere. Soldul și ștampilele se păstrează în Cloudflare D1.
 4. Numele de test, emailul, tema și limba meniului se păstrează în browser. **Deconectează-te** resetează profilul local și biletele. Pașaportul folosește un vizitator fictiv separat. Unele opțiuni din profil sunt doar ilustrative.
 
-## Cele cinci misiuni din Quests
+## Repetiția la Hackstage
 
-1. Deschideți [afișul Luno](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/luno) pe laptop. Scanați codul cu camera telefonului sau deschideți [misiunea direct](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/adventures/luno/LUNO27). Apăsați **Confirmă vizita** și apoi **Vezi pașaportul**.
-2. Pe pagina **5 / 5** apare ștampila Luno. Reîncărcați pagina și verificați că soldul se păstrează. Același pașaport poate primi o singură recompensă de la fiecare misiune.
-3. Continuați în [Quests](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/adventures). Dacă sunteți în afara festivalului, apăsați **Du-mă în NIBIRU**.
+[Quests](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/adventures) · [Panou operator](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/operator) · [Afișe A4](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/afise) · [Weekly Shop](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/shop)
 
-| Misiune | Ce faceți în demo | XP | Monede |
+1. Pe laptop, deschideți **Panou operator** și **Afișe QR** în două file. Tipăriți afișele de pe domeniul public. Cele din Codespaces folosesc adresa privată a acelui mediu.
+2. Pe telefon, scanați codul sesiunii de pe laptop cu aplicația Cameră și apăsați **Intră în sesiune**. Puteți și să deschideți **Quests → Du-mă în NIBIRU** și să folosiți scanerul din pagină. Folosiți același browser pe tot traseul. Un pașaport revine unui singur browser și poate fi folosit în comun de grup.
+3. Pentru repetiția de trei zile, pe un pașaport nou deschideți mai întâi **3 Days, 3 Worlds → Mod demo pentru prezentare → Simulează primele 2 zile**. Aplicația înscrie doar două date de test. Fără această opțiune, zilele sunt cele reale din România. Pentru o repetiție nouă folosiți un profil separat de browser. Păstrați fila deschisă dacă folosiți modul privat.
+4. Scanați primul afiș, **Promenada**. Validați o dată pentru 50 XP și 10 monede. Dacă ați obținut deja ștampila, ea se păstrează.
+5. Alegeți **Secret Planet → Cere quest**. În condițiile inițiale, prima destinație recomandată este Muzeul Planetelor. Apăsați **Nu acum**. În panoul operatorului marcați muzeul la 100% și apăsați **Aplică**. Cereți din nou misiunea, acceptați și urmați indiciul. Pentru o comparație independentă de refuz, folosiți două pașapoarte noi cu aceleași preferințe. Readuceți ocuparea la 25% pentru a putea termina traseul.
+6. Comparați pe laptop ofertele, acceptările și validările. Vizitatorii din altă sesiune nu sunt afectați. Datele de ocupare și duratele sunt simulate. Numărul de validări numără etapele salvate, inclusiv cele scanate direct. Acești indicatori nu măsoară o scădere reală a aglomerației.
+
+## Cele cinci serii
+
+| Misiune | Probe | XP | Monede |
 | --- | --- | ---: | ---: |
-| Luno Bistro | Scanați afișul sau introduceți `LUNO27` | 50 | 10 |
-| Roata | Răspundeți `roata` la ghicitoare | 40 | 8 |
-| Hype Play | Apăsați **Pornește spre zonă (demo)** | 60 | 12 |
-| Berăria | Introduceți parola `ORBITA` | 50 | 10 |
-| Arena | Alegeți **Nibiru Arena** | 30 | 6 |
+| Summer Dump | 3 puncte foto distincte. Colajul 1080 × 1920 este opțional și se compune pe telefon. | 100 | 20 |
+| Secret Planet | 3 fragmente. Roata, muzeul și activarea SOLIA, în ordinea propusă de radar. | 150 | 30 |
+| Beat the Game | O singură probă la baschet, padel, role, gaming sau tiroliană. | 150 | 30 |
+| Taste the World | 3 coduri de la casă, câte unul pentru street food, băutură fără alcool și desert. Deblochează oferta BUNZO. | 200 | 40 |
+| 3 Days, 3 Worlds | Food, aventură și spectacol în 3 zile diferite, în orice ordine. Deblochează Golden Ticket demo. | 350 | 70 |
 
-La fiecare 100 XP creșteți cu un nivel. După cele cinci misiuni aveți 230 XP, 46 de monede și nivelul 3. Cu bonusul Promenada ajungeți la 280 XP și 56 de monede. La nivelurile 2 și 3 se deblochează câte un [voucher demonstrativ](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/profile/vouchers). Voucherele nu pot fi folosite la comercianți. Intrarea, traseul spre Hype Play și aglomerația afișată sunt simulate.
-
-Folosiți același browser și aceeași adresă Cloudflare pentru toate misiunile. Soldul fictiv din vechea versiune Quests nu se importă. Ștampila Promenada deja salvată în D1 se păstrează.
-
-## Ștampila bonus · Promenada
-
-1. Deschideți [afișul QR](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/promenada) pe laptop. Puteți și să-l imprimați.
-2. Scanați cu telefonul sau folosiți [linkul direct](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/misiune/promenada-p7x3k9). Apăsați **Revendică recompensa** și apoi **Vezi pașaportul**.
-3. Prima revendicare adaugă **50 XP și 10 monede** la soldul existent. Deschideți carnetul și mergeți la pagina **5 / 5**. La o nouă scanare în același browser apare „Ai deja această ștampilă.” Soldul rămâne același.
-
-Ambele afișe folosesc coduri QR statice de demonstrație. Oricine are linkul poate deschide misiunea. Nu verificăm prezența fizică sau poziția GPS. Un cookie anonim, valabil 30 de zile de la emitere, leagă browserul de pașaport. Un alt browser, ștergerea cookie-ului sau expirarea lui duc la un pașaport nou. Deconectarea din profilul fictiv nu șterge ștampilele. Expirarea cookie-ului nu șterge automat înregistrările din D1.
+- Pentru **Summer Dump** folosiți afișele The Planet, Sunset Spot, Neon Universe. Pentru **Secret Planet** folosiți Roata panoramică, Muzeul Planetelor și Standul SOLIA. Puteți scana cu telefonul, încărca o imagine cu QR sau introduce codul de sub acesta. Urmați oprirea acceptată. Fără rezervare, o scanare directă poate valida un punct.
+- Pentru joc, produs sau spectacol, pe laptop alegeți activitatea ori produsul exact în **Validare la stand → Generează cod unic**. Codul este valabil zece minute, o singură dată. Demonstrația permite oricui să joace rolul operatorului și folosește bonuri fictive. Afișele statice nu atestă cumpărături sau prezență fizică.
+- Misiunea de fidelitate rulează în fundal. Produsele contează la Food, muzeul și activitățile sportive sau gaming la Adventure, iar spectacolul la Entertainment. O probă contribuie și la seria sa, fără dublarea punctajului. Beneficiile și premiile au doar rol de demonstrație.
+- **Cere quest** ține cont de locuri, mersul estimat, punctele vizitate, preferințe, gratuitate, grup și zonele închise. O ofertă rezervă 1–6 locuri timp de două minute. La acceptare, termenul se extinde la o oră pentru oprirea curentă. Refuzul, pauza, închiderea zonei sau expirarea eliberează locurile. Etapele deja obținute se păstrează.
+- Nivelurile recomandă dificultatea. Pragurile sunt Vizitator 0, Explorator 100, Aventurier 300, Comandant 600 și Legendă NIBIRU 1.000 XP. Pe un pașaport nou, cele cinci serii și Promenada acordă 1.000 XP și 200 de monede înainte de cumpărături. Recompensele istorice rămân în sold și ștampilele vechi sunt în arhivă.
+- Verificați **Pașaport → Deschide pașaportul → Vezi ștampilele**, apoi **Weekly Shop** și **Profil → Vouchere**. O achiziție debitează numai monede, cel mult o dată pe ofertă. Folosirea voucherului se simulează prin confirmare. Ediția magazinului este fixă. Nu are loc nicio tragere la sorți.
+- Cookie-ul anonim este valabil 30 de zile de la emitere. Schimbarea browserului, ștergerea cookie-ului sau expirarea lui duc la un pașaport nou. Expirarea nu șterge automat datele din D1. Fotografiile rămân pe dispozitiv. Păstrarea lor după reîncărcare se activează opțional, iar publicarea este la alegere.
 
 ## Lucrăm din browser
 
@@ -96,9 +99,11 @@ Cloudflare publică actualizările din `main` la [adresa demo-ului pe telefon](h
 - `GET /api/health` returnează `ok`, `service` și ora UTC a Worker-ului. Frontendul și API-ul folosesc aceeași adresă.
 - `npm run preview` pornește local versiunea compilată. `npm run cf-typegen` regenerează tipurile după schimbarea configurației Worker-ului.
 - În Workers Builds folosiți `npm run build` pentru compilare și `npx wrangler deploy` pentru publicare. Pluginul Cloudflare pentru Vite generează configurația de publicare.
-- `GET /api/passport` inițializează cookie-ul HttpOnly și citește soldul, nivelul și ștampilele. Pentru cele cinci misiuni, `POST /api/quests/:id/claim` cere sesiunea și un corp JSON de forma `{"answer":"LUNO27"}`. Identificatorii sunt `luno`, `roata`, `hype`, `parola` și `quiz`. `POST /api/quests/promenada/claim` cere sesiunea și codul din antetul `X-Quest-Code`. [Worker-ul](worker/passport.ts) verifică răspunsul și stabilește recompensa conform [regulilor comune](src/passport/rules.ts). Cheia primară compusă permite o singură înregistrare pentru fiecare pereche pașaport–misiune.
+- `GET /api/passport` inițializează cookie-ul HttpOnly și întoarce progresul, soldul, oferta, zonele și voucherele. `POST /api/action` gestionează [acțiunile vizitatorului](src/passport/types.ts). Ruta anterioară pentru Promenada rămâne compatibilă. Cele cinci misiuni vechi au fost retrase.
+- `GET /api/operator` deschide sesiunea de repetiție a acestui browser. `POST /api/operator` setează ocuparea sau programul și emite coduri de test. Panoul nu are autentificare comercială. Nu folosiți date de producție.
+- [Schema suplimentară](worker/db.ts) se creează idempotent la inițializarea Worker-ului și păstrează tabelul vechi. [Validarea](worker/visits.ts) salvează proba și acordă recompensa în aceeași tranzacție. [Weekly Shop](worker/shop.ts) verifică soldul și eligibilitatea în aceeași operațiune care înscrie achiziția. Cloudflare D1 este singura sursă de recompense.
 - Tabelul [quest_claims](migrations/0001_quest_claims.sql) păstrează amprenta SHA-256 a identificatorului aleatoriu, misiunea, XP, monedele și ora UTC. Baza demo este `the-doctors-pasaport`, conectată prin `PASAPORT_DB`.
-- Codespaces aplică automat migrarea locală la pornirea serverului. La pornirea manuală rulați `npx wrangler d1 migrations apply PASAPORT_DB --local` înainte de `npm run dev`. Testați în același browser pe calea `/#/misiune/promenada-p7x3k9` a portului 5173. Pentru Luno folosiți `/#/adventures/luno/LUNO27` pe același port. Afișele QR trimit mereu la demo-ul public. Fiecare Codespace are propriile date de test.
+- Codespaces aplică automat migrarea locală la pornirea serverului. La pornirea manuală rulați `npx wrangler d1 migrations apply PASAPORT_DB --local` înainte de `npm run dev`. Testați în același browser pe calea `/#/misiune/promenada-p7x3k9` a portului 5173. Pentru afișele locale folosiți `/#/afise` pe același port. Fiecare Codespace are propriile date de test.
 - `npm test` folosește un emulator D1 separat pentru a verifica inclusiv șase revendicări simultane. Pentru un mediu nou pe Cloudflare, aplicați migrarea în baza potrivită înainte de prima publicare.
 
 ## Contribuții

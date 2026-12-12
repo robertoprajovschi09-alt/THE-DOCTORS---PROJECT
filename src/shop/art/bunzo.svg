@@ -1,0 +1,20 @@
+<svg viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bun" x2="0" y2="1">
+      <stop stop-color="#ffe8a3"/><stop offset=".58" stop-color="#f8b54f"/><stop offset="1" stop-color="#c66432"/>
+    </linearGradient>
+    <linearGradient id="patty" x2="0" y2="1">
+      <stop stop-color="#9d4426"/><stop offset="1" stop-color="#45212a"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="160" cy="181" rx="98" ry="15" opacity=".23" fill="#240e1a"/>
+  <g transform="rotate(-8 160 105)">
+    <rect x="64" y="126" width="192" height="51" rx="25" fill="url(#bun)"/>
+    <rect x="57" y="106" width="206" height="40" rx="20" fill="url(#patty)"/>
+    <path d="M56 96h208l-41 22-38-4-40 24-37-22z" fill="#ffdb35" stroke="#ffe985" stroke-width="3"/>
+    <rect x="59" y="84" width="202" height="24" rx="12" fill="#ef4d4a"/>
+    <path d="M60 86q27 21 45 4t41 0t44 0t41 0t27-3" stroke="#a9d84b" stroke-linecap="round" stroke-width="18" fill="none"/>
+    <path d="M61 79C67 38 105 18 160 18S253 38 259 79Q260 87 248 87H72Q60 87 61 79Z" fill="url(#bun)" stroke="#ffce72" stroke-width="3"/>
+    <path d="M101 59l7-3m26-15 7-2m24 13 6 3m16-13 8 3m18 15 6 4m-82 2 7-1" stroke="#fff4cc" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

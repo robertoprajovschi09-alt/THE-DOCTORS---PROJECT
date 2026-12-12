@@ -1,0 +1,21 @@
+<svg viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+<defs>
+<filter id="shade" x="-40%" y="-40%" width="180%" height="190%">
+<feDropShadow dx="0" dy="11" stdDeviation="8" flood-color="#08060e" flood-opacity=".35"/>
+</filter>
+</defs>
+<ellipse cx="164" cy="183" rx="99" ry="13" fill="#090814" opacity=".17"/>
+<g filter="url(#shade)">
+<rect x="62" y="130" width="198" height="45" rx="12" fill="#6c53bb"/>
+<rect x="79" y="78" width="48" height="96" rx="8" fill="#ffbc70"/>
+<rect x="193" y="64" width="48" height="110" rx="8" fill="#ff91c0"/>
+<path d="M72 82l31-35 31 35z" fill="#fee7a4" stroke="#fff4d7" stroke-width="2"/>
+<path d="M186 68l31-42 31 42z" fill="#d5edff" stroke="#fff" stroke-width="2"/>
+<path d="M127 96h66v78h-66z" fill="#9ae3e0"/>
+<path d="M135 174v-44a25 25 0 0 1 50 0v44" fill="#4c4a99"/>
+<path d="M209 105v28q0 12 15 15l28 6q14 5 14 20" fill="none" stroke="#ffd450" stroke-width="16" stroke-linecap="round"/>
+<rect x="91" y="98" width="24" height="28" rx="12" fill="#7652a9"/>
+<rect x="201" y="78" width="32" height="20" rx="5" fill="#fff0c6"/>
+<text x="217" y="92" font-size="9" fill="#b74c87" font-weight="900" text-anchor="middle">PLAY</text>
+</g>
+</svg>

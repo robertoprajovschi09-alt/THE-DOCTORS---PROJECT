@@ -1,0 +1,18 @@
+<svg viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <linearGradient id="a" x2="0.8" y2="1">
+      <stop stop-color="#fcffa8"/>
+      <stop offset=".4" stop-color="#ff93d6"/>
+      <stop offset="1" stop-color="#9487ff"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="164" cy="183" rx="99" ry="13" fill="#090814" opacity=".17"/>
+  <g transform="rotate(-13 160 105)">
+    <circle cx="160" cy="112" r="79" fill="#3c2954"/>
+    <circle cx="160" cy="105" r="75" fill="url(#a)" stroke="#fff" stroke-width="9"/>
+    <circle cx="160" cy="105" r="66" fill="none" stroke="#382058" stroke-width="2"/>
+    <path d="M160 46l6 17 17 6-17 6-6 17-6-17-17-6 17-6Z" fill="#382058"/>
+    <text x="160" y="119" fill="#382058" text-anchor="middle" font-weight="900" font-size="31" letter-spacing="-2">NIBIRU</text>
+    <text x="160" y="139" fill="#382058" text-anchor="middle" font-weight="700" font-size="10" letter-spacing="3">ORBIT 01</text>
+  </g>
+</svg>

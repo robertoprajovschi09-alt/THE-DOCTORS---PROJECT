@@ -1,0 +1,30 @@
+<svg viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+<defs>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+<stop stop-color="#fff5b0"/>
+<stop offset=".34" stop-color="#ffd15d"/>
+<stop offset=".7" stop-color="#d38c20"/>
+<stop offset="1" stop-color="#ffeab2"/>
+</linearGradient>
+<filter id="shade" x="-40%" y="-40%" width="180%" height="190%">
+<feDropShadow dx="0" dy="11" stdDeviation="8" flood-color="#08060e" flood-opacity=".35"/>
+</filter>
+</defs>
+<ellipse cx="164" cy="183" rx="99" ry="13" fill="#090814" opacity=".17"/>
+<g filter="url(#shade)" transform="rotate(7 159 108)">
+<g stroke="#f2a63b" stroke-width="1.5">
+<rect x="117" y="31" width="17" height="110" rx="4" transform="rotate(-12 117 31)" fill="url(#gold)"/>
+<rect x="137" y="18" width="17" height="122" rx="4" transform="rotate(-6 137 18)" fill="url(#gold)"/>
+<rect x="156" y="38" width="17" height="106" rx="4" transform="rotate(5 156 38)" fill="url(#gold)"/>
+<rect x="174" y="22" width="17" height="116" rx="4" transform="rotate(12 174 22)" fill="url(#gold)"/>
+<rect x="193" y="47" width="17" height="97" rx="4" transform="rotate(19 193 47)" fill="url(#gold)"/>
+<rect x="105" y="51" width="17" height="94" rx="4" transform="rotate(-19 105 51)" fill="url(#gold)"/>
+<rect x="151" y="16" width="17" height="125" rx="4" transform="rotate(-2 151 16)" fill="url(#gold)"/>
+<rect x="185" y="30" width="17" height="110" rx="4" transform="rotate(10 185 30)" fill="url(#gold)"/>
+</g>
+<path d="M99 84q60 28 120 0l-14 92q-44 20-91 0z" fill="#e13d5a" stroke="#ff8e9b" stroke-width="2"/>
+<path d="M99 84q60 28 120 0l-3 15q-57 22-114 0z" fill="#ff7b82"/>
+<path d="M121 105l8 68" stroke="#ff9da1" stroke-width="5" opacity=".4"/>
+<text x="159" y="143" font-weight="950" font-size="23" fill="#fff1cc" text-anchor="middle" letter-spacing="-1">BUNZO</text>
+</g>
+</svg>
