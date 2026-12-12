@@ -98,7 +98,7 @@ export function Celebration({ win, onNext }: { win: Win; onNext: () => void }) {
         {reward && (
           <div className={s.reward}>
             <small>Recompensă deblocată</small>
-            <strong>{reward}</strong>
+            <strong>{reward.title}</strong>
             <span>O găsești în pașaport, la Vouchere</span>
           </div>
         )}

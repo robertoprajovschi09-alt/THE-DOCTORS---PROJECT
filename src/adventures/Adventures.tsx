@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { IcArrowRight, IcCheck, IcClose, IcExternal, IcList, IcLock, IcPin, IcQuestion, IcScan } from '../ui/icons'
 import {
-  QUESTS, XP_PER_LEVEL, byId, complete, isRight, levelOf, nextQuest, resetProgress, setProgress, useProgress,
+  QUESTS, REWARD_EVERY, XP_PER_LEVEL, byId, complete, isRight, levelOf, nextQuest, resetProgress, setProgress, useProgress,
   type Quest, type Win,
 } from './quests'
 import { Celebration } from './Celebration'
+import { Milestone } from './Milestone'
+import { ShopButton } from './Shop'
 import s from './Adventures.module.css'
 
 const accent = (q: Quest) => ({ '--c': `var(--${q.color})` }) as CSSProperties
@@ -37,7 +39,7 @@ export default function Adventures() {
 
       {p.inNibiru ? <Hub onWin={setWin} /> : <Away travelling={travelling} onTravel={travel} />}
 
-      {win && (
+      {win && (win.milestone ? <Milestone win={win} onClose={() => setWin(null)} /> : (
         <Celebration
           win={win}
           onNext={() => {
@@ -45,7 +47,7 @@ export default function Adventures() {
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
         />
-      )}
+      ))}
     </div>
   )
 }
@@ -168,6 +170,7 @@ function Hub({ onWin }: { onWin: (w: Win) => void }) {
   return (
     <div className={s.hub}>
       <PassportBand />
+      <ShopButton />
 
       {active ? (
         <ActiveQuest q={active} onDone={() => onWin(complete(active))} />
@@ -211,6 +214,8 @@ function PassportBand() {
   const p = useProgress()
   const level = levelOf(p.xp)
   const inLevel = p.xp % XP_PER_LEVEL
+  const next = (Math.floor(level / REWARD_EVERY) + 1) * REWARD_EVERY
+  const toGo = next - level
   return (
     <section className={s.band}>
       <div className={s.level}>
@@ -226,6 +231,12 @@ function PassportBand() {
         <div className={s.xpBottom}>
           <span><b className={s.coin}>N</b>{p.np} Nibiru Points</span>
           <span>{p.done.length} {p.done.length === 1 ? 'ștampilă' : 'ștampile'}</span>
+        </div>
+      </div>
+      <div className={s.milestone}>
+        <span>Cadou gratuit la nivelul {next}</span>
+        <div className={s.pips} aria-label={`${REWARD_EVERY - toGo} din ${REWARD_EVERY} niveluri`}>
+          {Array.from({ length: REWARD_EVERY }, (_, i) => <i key={i} className={i < REWARD_EVERY - toGo ? s.pipOn : ''} />)}
         </div>
       </div>
     </section>
@@ -491,10 +502,10 @@ function Rewards() {
       {p.rewards.map((r, i) => (
         <div key={i} className={s.voucher}>
           <div>
-            <small>Voucher · nivel {i + 2}</small>
-            <strong>{r}</strong>
+            <small>Voucher · {r.source}</small>
+            <strong>{r.title}</strong>
           </div>
-          <span className={s.mono}>NB-{(4821 + i * 37).toString(36).toUpperCase()}</span>
+          <span className={s.mono}>{r.code}</span>
         </div>
       ))}
     </section>

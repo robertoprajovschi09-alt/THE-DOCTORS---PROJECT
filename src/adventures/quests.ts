@@ -60,9 +60,33 @@ export const QUESTS: Quest[] = [
   },
 ]
 
-// Pragul de nivel: în demo, 100 XP pe nivel, iar recompensa vine la fiecare nivel nou.
+// 100 XP pe nivel. La fiecare 5 niveluri primești o recompensă gratuită (felicitarea mare).
 export const XP_PER_LEVEL = 100
-export const REWARDS = ['Limonadă gratis la Luno', 'Tură gratis cu roata panoramică', 'Intrare gratis la Hype Play', 'Shot de espresso la Berărie']
+export const REWARD_EVERY = 5
+export const MILESTONE_REWARDS = ['Acces VIP o seară în Nibiru Arena', 'Tricou NIBIRU ediția 2027', 'Cină pentru doi la Marea', 'Fast-track la toate atracțiile, o zi']
+
+export type Reward = { title: string; source: string; code: string }
+export const codeFor = (seed: string) => 'NB-' + [...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36).toUpperCase().slice(0, 6)
+
+/* ---------------- Shop-ul săptămânal (premii de test) ---------------- */
+export type ShopItem = { id: string; brand: string; title: string; detail: string; cost: number; stock: number; img?: string; color?: Accent; tag?: string }
+export const SHOP: ShopItem[] = [
+  { id: 'bunzo', brand: 'Bunzo', title: 'Al doilea burger -50%', detail: 'Big Bunzo + Bunzo Chicken la 34 lei', cost: 60, stock: 24, img: '/media/shop-bunzo.webp', tag: 'Popular' },
+  { id: 'crispo', brand: 'Crispo', title: 'Extra Crunch -25%', detail: '8 Crispy Strips + cartofi la 33 lei', cost: 50, stock: 18, img: '/media/shop-crispo.webp' },
+  { id: 'luno', brand: 'Luno Pizza & Pasta', title: 'A doua pizza -50%', detail: 'Diavola + Margherita la 58 lei', cost: 90, stock: 9, img: '/media/shop-luno.webp', tag: 'Ultimele bucăți' },
+  { id: 'marea', brand: 'Marea', title: 'Calamari crispy -30%', detail: 'Mediterranean special la 34,30 lei', cost: 70, stock: 15, img: '/media/shop-marea.webp' },
+  { id: 'solia', brand: 'Solia', title: 'Smoothie gratuit', detail: 'Chicken bowl + tropical smoothie la 42 lei', cost: 80, stock: 21, img: '/media/shop-solia.webp' },
+  { id: 'roata', brand: 'NIBIRU', title: 'Tură cu roata panoramică', detail: 'O tură pentru doi, la apus', cost: 120, stock: 30, color: 'blue', tag: 'Experiență' },
+  { id: 'arena', brand: 'NIBIRU', title: 'Fast-track Nibiru Arena', detail: 'Intri pe banda rapidă o seară', cost: 220, stock: 6, color: 'purple', tag: 'Experiență' },
+  { id: 'tricou', brand: 'NIBIRU', title: 'Tricou NIBIRU 2027', detail: 'Ediție limitată, se ridică de la Info Point', cost: 400, stock: 3, color: 'pink', tag: 'Rar' },
+]
+/** Shop-ul se schimbă lunea la 00:00. */
+export function nextReset(now = new Date()) {
+  const d = new Date(now)
+  d.setHours(24, 0, 0, 0)
+  while (d.getDay() !== 1) d.setDate(d.getDate() + 1)
+  return d
+}
 
 export type Progress = {
   inNibiru: boolean
@@ -72,15 +96,20 @@ export type Progress = {
   skipped: string[]
   offer: string | null
   active: string | null
-  rewards: string[]
+  rewards: Reward[]
+  bought: string[]
 }
 
 const KEY = 'nibiru.adventures'
-const START: Progress = { inNibiru: false, xp: 60, np: 120, done: [], skipped: [], offer: null, active: null, rewards: [] }
+// Demo: pornești la nivelul 4 (70/100), ca orice prim quest (min. 30 XP) să te ducă la nivelul 5 și la recompensa gratuită.
+const START: Progress = { inNibiru: false, xp: 370, np: 180, done: [], skipped: [], offer: null, active: null, rewards: [], bought: [] }
 
 function load(): Progress {
   try {
-    return { ...START, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const saved = { ...START, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    // versiunea veche salva recompensele ca text
+    saved.rewards = saved.rewards.map((r: Reward | string) => (typeof r === 'string' ? { title: r, source: 'Nivel nou', code: codeFor(r) } : r))
+    return saved as Progress
   } catch {
     return START
   }
@@ -121,7 +150,11 @@ export function complete(q: Quest) {
   const before = state
   const xp = before.xp + q.xp
   const levelUp = levelOf(xp) > levelOf(before.xp)
-  const reward = levelUp ? REWARDS[before.rewards.length % REWARDS.length] : null
+  // Recompensa gratuită: doar când treci de un multiplu de 5 (nivelul 5, 10, 15…).
+  const milestone = Math.floor(levelOf(xp) / REWARD_EVERY) > Math.floor(levelOf(before.xp) / REWARD_EVERY) ? levelOf(xp) - (levelOf(xp) % REWARD_EVERY) : null
+  const reward: Reward | null = milestone
+    ? { title: MILESTONE_REWARDS[(milestone / REWARD_EVERY - 1) % MILESTONE_REWARDS.length], source: `Nivel ${milestone}`, code: codeFor(q.id + milestone) }
+    : null
   setProgress({
     xp,
     np: before.np + q.np,
@@ -131,6 +164,14 @@ export function complete(q: Quest) {
     offer: null,
     rewards: reward ? [...before.rewards, reward] : before.rewards,
   })
-  return { quest: q, fromXp: before.xp, toXp: xp, levelUp, reward }
+  return { quest: q, fromXp: before.xp, toXp: xp, levelUp, milestone, reward }
 }
 export type Win = ReturnType<typeof complete>
+
+/** Revendică un premiu din shop cu Nibiru Points. Întoarce recompensa sau null dacă nu se poate. */
+export function buy(item: ShopItem) {
+  if (state.np < item.cost || state.bought.includes(item.id)) return null
+  const reward: Reward = { title: `${item.brand} · ${item.title}`, source: 'Shop săptămânal', code: codeFor(item.id + state.np) }
+  setProgress({ np: state.np - item.cost, bought: [...state.bought, item.id], rewards: [...state.rewards, reward] })
+  return reward
+}

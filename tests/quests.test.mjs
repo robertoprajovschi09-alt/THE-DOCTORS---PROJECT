@@ -23,3 +23,19 @@ test('cere quest: întâi cele neîncepute, apoi cele refuzate, apoi nimic', () 
   assert.equal(nextQuest({ ...base, done: others, skipped: ['quiz'] }).id, 'quiz')
   assert.equal(nextQuest({ ...base, done: QUESTS.map(q => q.id) }), null)
 })
+
+test('recompensa gratuită vine doar la nivelurile 5, 10, 15', async () => {
+  const { REWARD_EVERY, levelOf } = await import('../src/adventures/quests.ts')
+  const crosses = (from, to) => Math.floor(levelOf(to) / REWARD_EVERY) > Math.floor(levelOf(from) / REWARD_EVERY)
+  assert.ok(crosses(360, 410))   // nivel 4 → 5
+  assert.ok(!crosses(410, 520))  // 5 → 6
+  assert.ok(crosses(880, 960))   // 9 → 10
+})
+
+test('shop-ul se schimbă lunea la miezul nopții', async () => {
+  const { nextReset } = await import('../src/adventures/quests.ts')
+  const r = nextReset(new Date(2026, 11, 12, 15)) // sâmbătă
+  assert.equal(r.getDay(), 1)
+  assert.equal(r.getDate(), 14)
+  assert.equal(r.getHours(), 0)
+})

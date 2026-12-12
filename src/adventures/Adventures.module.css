@@ -117,6 +117,7 @@
 
 .band {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: 14px;
   padding: 14px;
@@ -385,7 +386,7 @@
 }
 .voucher small { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; }
 .voucher strong { font-size: 17px; font-weight: 900; }
-.voucher > span { font-size: 13px; font-weight: 700; }
+.voucher > span { flex: none; font-size: 13px; font-weight: 700; white-space: nowrap; }
 
 .demoTools { display: flex; justify-content: center; gap: 18px; margin-top: 10px; }
 .demoTools button { min-height: 44px; border: 0; background: none; color: var(--muted); font: 600 13px var(--font); text-decoration: underline; cursor: pointer; }
@@ -393,3 +394,11 @@
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::before, .page *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Progresul spre cadoul de la fiecare 5 niveluri */
+.milestone { flex-basis: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.pips { display: flex; gap: 4px; }
+.pips i { width: 22px; height: 8px; border-radius: 4px; background: var(--line); }
+.pips i.pipOn { background: var(--yellow); }
+.pips i:last-child { width: 14px; border-radius: 50%; height: 14px; margin-top: -3px; border: 2px dashed var(--yellow); background: transparent; }
+.pips i.pipOn:last-child { background: var(--yellow); border-style: solid; }
