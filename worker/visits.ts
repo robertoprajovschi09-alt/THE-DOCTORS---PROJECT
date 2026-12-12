@@ -1,3 +1,5 @@
+import { check } from './questGate.ts'
+import type { Signal } from '../src/adventures/venue.ts'
 import { STATIONS, byStation, byId } from '../src/adventures/quests.ts'
 import { QUEST_XP, coinsFor, type QuestId } from '../src/passport/rules.ts'
 import type { Step } from '../src/passport/types.ts'
@@ -41,38 +43,16 @@ export function deriveSteps(visits: Visit[]): Step[] {
   return [...main.values(), ...Array.from(picked.values()).sort((a,b)=>a.day.localeCompare(b.day))]
 }
 
-export async function simulateDays({db,hash,now,room}: Context) {
-  // The rehearsal is explicit and visible. No XP or shop credit is issued by this action.
-  const key = crypto.randomUUID()
-  const localNoon = Date.parse(dayInRomania(now)+'T12:00:00Z')
-  const day = (delta: number) => dayInRomania(localNoon-delta*86400000)
-  const rows = ['food','play'].map((world,i) => [key+i,hash,room,'demo','worlds',world,
-    i===0 ? 'burger':'basket',world,day(2-i),new Date(localNoon-(2-i)*86400000).toISOString()])
-  const result = await db.prepare(`WITH seed(receipt,visitor,room,zone,series,step,station,world,day,earned_at) AS
-      (VALUES (?,?,?,?,?,?,?,?,?,?),(?,?,?,?,?,?,?,?,?,?))
-    INSERT INTO quest_visits(receipt,visitor,room,zone,series,step,station,world,day,earned_at,simulated)
-    SELECT *,1 FROM seed WHERE NOT EXISTS (SELECT 1 FROM quest_visits WHERE visitor=? AND world IS NOT NULL)
-    AND NOT EXISTS(SELECT 1 FROM quest_offers WHERE visitor=? AND closed IS NULL AND expires>?)`)
-    .bind(...rows.flat(),hash,hash,now).run()
-  if (!result.meta.changes) throw new Problem('Simularea cere un pașaport fără zile înregistrate și fără invitație activă. Folosește o fereastră privată pentru repetiție.')
-  return 'Repetiție demo · primele două zile sunt simulate. Scanează codul de spectacol pentru ultima zi.'
-}
-
-export async function welcome({db,hash}: Context, code: string) {
-  if (code!=='promenada-p7x3k9') throw new Problem('Codul de bun venit nu este corect.')
+export async function welcome({db,hash}: Context) {
   const xp = QUEST_XP.promenada
   const result = await db.prepare(`INSERT OR IGNORE INTO quest_claims(passport_hash,quest_id,xp,coins)
     VALUES (?,'promenada',?,?)`).bind(hash,xp,coinsFor(xp)).run()
   return result.meta.changes===1
 }
 
-export async function scan(c: Context, raw: string): Promise<{awarded:QuestId[]; message:string}> {
+export async function scan(c: Context, raw: string, signal?:Signal, offerId?:string): Promise<{awarded:QuestId[]; message:string}> {
   const {db,hash,now,room} = c
   const code = raw.trim().toUpperCase()
-  if (code==='PROMENADA-P7X3K9') {
-    const won = await welcome(c,code.toLowerCase())
-    return { awarded: won ? ['promenada'] : [], message: won ? 'Promenada · +50 XP și +10 monede' : 'Ai validat deja vizita pe Promenadă. Soldul a rămas neschimbat.' }
-  }
   const fixed = STATIONS.find(st=>st.code===code)
   const token = fixed ? null : code
   if (!fixed && !/^[A-Z2-9]{10}$/.test(code)) throw new Problem('Cod nerecunoscut. Verifică afișul sau codul primit de la operator.')
@@ -82,9 +62,15 @@ export async function scan(c: Context, raw: string): Promise<{awarded:QuestId[];
   if (!point || (issued && issued.expires<=now)) throw new Problem('Cod invalid sau expirat. Cere un cod nou la stand.')
   if (issued?.visitor && issued.visitor!==hash) throw new Problem('Acest cod a fost folosit deja.',409)
   const duplicate = { awarded:[] as QuestId[], message:'Ai validat deja această etapă. Soldul a rămas neschimbat.' }
+  await check(c,signal,point.zone)
+  if (issued && await db.prepare(`SELECT 1 FROM quest_codes c JOIN quest_rooms r ON c.host=r.host WHERE c.code=? AND r.code<>? AND ?<>''`).bind(code,room,room).first()) throw new Problem('Cod din altă sesiune.',409)
   if (issued?.visitor===hash) return duplicate
   const offer = await offerFor(c)
-  if (offer && (offer.station!==point.id || !offer.accepted)) {
+  if (!offer || offer.key!==offerId) {
+    if(await db.prepare('SELECT 1 FROM quest_visits WHERE visitor=? AND station=? AND day=?').bind(hash,point.id,dayInRomania(now)).first()) return duplicate
+    throw new Problem('Ai nevoie de o invitație acceptată pentru această oprire.',409)
+  }
+  if (offer.station!==point.id || !offer.accepted) {
     throw new Problem(offer.station!==point.id ? 'Codul aparține altei opriri. Încheie sau eliberează întâi rezervarea curentă.' : 'Acceptă întâi invitația și apoi scanează din nou.',409)
   }
   const date = dayInRomania(now), time = new Date(now).toISOString(), receipt = crypto.randomUUID()
@@ -95,13 +81,15 @@ export async function scan(c: Context, raw: string): Promise<{awarded:QuestId[];
       SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11
       WHERE (?11 IS NULL OR EXISTS (SELECT 1 FROM quest_codes WHERE code=?11 AND station=?7 AND expires>?12))
         AND NOT EXISTS (SELECT 1 FROM quest_offers WHERE visitor=?2 AND closed IS NULL AND expires>?12 AND (station<>?7 OR accepted=0))
-        AND (?13 IS NULL OR EXISTS (SELECT 1 FROM quest_offers WHERE key=?13 AND closed IS NULL AND expires>?12))
+        AND EXISTS (SELECT 1 FROM quest_offers WHERE key=?13 AND visitor=?2 AND room=?3 AND station=?7 AND accepted=1 AND closed IS NULL AND expires>?12)
+        AND EXISTS (SELECT 1 FROM quest_presence WHERE visitor=?2 AND day=?9)
+        AND NOT EXISTS (SELECT 1 FROM quest_closed WHERE room=?3 AND zone=?4)
         AND ((?5 <> 'worlds' AND NOT EXISTS (SELECT 1 FROM quest_visits WHERE visitor=?2 AND series=?5 AND step=?6))
           OR (?8 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM quest_claims WHERE passport_hash=?2 AND quest_id='worlds')
              AND NOT EXISTS (SELECT 1 FROM quest_visits WHERE visitor=?2 AND world=?8 AND day=?9)))`)
-      .bind(receipt,hash,room,zone,quest,step,point.id,world,date,time,token,now,offer?.key??null),
-    db.prepare(`UPDATE quest_offers SET closed='completed' WHERE visitor=? AND station=? AND closed IS NULL
-      AND accepted=1 AND expires>? AND EXISTS(SELECT 1 FROM quest_visits WHERE receipt=?)`).bind(hash,point.id,now,receipt),
+      .bind(receipt,hash,room,zone,quest,step,point.id,world,date,time,token,now,offer.key),
+    db.prepare(`UPDATE quest_offers SET closed='completed' WHERE key=? AND visitor=? AND station=? AND closed IS NULL
+      AND accepted=1 AND expires>? AND EXISTS(SELECT 1 FROM quest_visits WHERE receipt=?)`).bind(offer.key,hash,point.id,now,receipt),
   ]
   const candidates: QuestId[] = []
   if (quest!=='worlds') {
@@ -122,6 +110,8 @@ export async function scan(c: Context, raw: string): Promise<{awarded:QuestId[];
         JOIN quest_visits d ON d.visitor=a.visitor AND d.world='show' AND d.day<>a.day AND d.day<>b.day
         WHERE a.visitor=?1 AND a.world='food')`).bind(hash,xp,coinsFor(xp),time,receipt))
   }
+  actions.push(db.prepare('UPDATE quest_presence SET rest=? WHERE visitor=? AND EXISTS (SELECT 1 FROM quest_visits WHERE receipt=?)')
+    .bind(now+900000,hash,receipt))
   const results = await db.batch(actions)
   if (!results[0].meta.changes) {
     if (token) {

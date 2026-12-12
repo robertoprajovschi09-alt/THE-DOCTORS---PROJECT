@@ -1,3 +1,4 @@
+import { activate, signal } from './quest-fixtures.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getPlatformProxy } from 'wrangler'
@@ -77,8 +78,9 @@ test('Același pașaport demo la revenire, fără premii la emitere sau dublarea
   const a = await send('daria')
   assert.deepEqual([a.level, a.xp, a.coins, a.steps, a.stamps], [1, 0, 0, [], []])
   assert.deepEqual(await send('daria'), a)
-  await send('daria', { action:'offer' }, 409)
-  const scan = { action:'scan', code:'promenada-p7x3k9' }
+  await send('daria', { action:'offer' }, 400)
+  await send('daria',await activate(env.PASAPORT_DB,{size:0}),409)
+  const scan=await activate(env.PASAPORT_DB,{available:false})
   const once = await send('daria', scan)
   const twice = await send('daria', scan)
   assert.deepEqual([twice.xp, twice.coins, twice.awarded, twice.stamps], [50, 10, [], once.stamps])
@@ -88,12 +90,12 @@ test('Același pașaport demo la revenire, fără premii la emitere sau dublarea
   await send('mara', { action:'buy', id:'ice' }, 400)
   const family = priorities('Familie cu copii', ['Gaming & Arcade'])
   const couple = priorities('Cuplu', ['Gaming & Arcade'])
-  const request = { action:'offer', size:2, interest:'profile', priorities:family }
+  const request=await activate(env.PASAPORT_DB,{size:2,priorities:family})
   const offer = (await send('mara', request)).offer
   assert.deepEqual([offer.id, offer.station, offer.size], ['secret', 'museum', 2])
-  assert.equal((await send('mara', { ...request, priorities:couple })).offer.key, offer.key)
+  assert.equal((await send('mara', { action:'pulse',signal:signal('south',{size:2,priorities:couple}) })).offer.key, offer.key)
   await send('mara', { action:'release', offerId:offer.key })
-  assert.equal((await send('mara', { ...request, priorities:couple })).offer.id, 'summer')
+  assert.equal((await send('mara', { action:'pulse',signal:signal('south',{size:2,priorities:couple}) })).offer, null)
   assert.equal((await send('daria')).xp, 50)
   assert.equal((await send(null)).xp, 0)
   await send(null, scan)

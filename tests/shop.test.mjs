@@ -1,3 +1,4 @@
+import { activate } from './quest-fixtures.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -57,7 +58,7 @@ test('API · un voucher cheltuiește o singură dată monede, XP-ul rămâne dup
   }), env)
   const buy = { action: 'buy', id: 'sticker', cost: 0, coins: 9999 }
   assert.equal((await act(buy)).status, 400)
-  const before = (await (await act({ action: 'scan', code: 'promenada-p7x3k9' })).json()).data
+  const before = (await (await act(await activate(env.PASAPORT_DB,{available:false}))).json()).data
   assert.equal(before.coins, 10)
   const after = (await (await act(buy)).json()).data
   assert.deepEqual([after.coins, after.xp, after.level], [0, 50, 1])

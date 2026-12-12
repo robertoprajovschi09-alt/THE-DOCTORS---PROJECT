@@ -120,3 +120,10 @@
   .page .row { min-height: 55px; }
   .page .vouchers { margin-top: 13px; min-height: 52px; }
 }
+
+.page .constellation { display:grid; grid-template-columns:1fr auto; gap:5px; background:var(--surface); color:var(--text); text-decoration:none; padding:16px; border-radius:17px; margin-top:12px; }
+.constellation span { color:var(--pink-text); font-size:13px; font-weight:800; }
+.constellation small { color:var(--text-2); }
+.constellation div { grid-column:1/-1; margin:16px 13px 10px; height:3px; background:var(--line); }
+.constellation i { display:block; height:100%; background:var(--pink); position:relative; }
+.constellation svg { position:absolute; top:50%; right:0; transform:translate(50%,-50%); }

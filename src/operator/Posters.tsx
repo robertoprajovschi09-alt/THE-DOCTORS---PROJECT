@@ -1,4 +1,3 @@
-import { Link } from 'react-router'
 import { ArrowUpRight, Printer } from 'lucide-react'
 import Code from './Code'
 import s from './Operator.module.css'
@@ -22,7 +21,7 @@ export default function Posters({ items }: { items: Poster[] }) {
     <div className={s.postIntro}>
       <div>
         <h1>Afișe cu cod QR</h1>
-        <p>Un afiș la fiecare oprire. Pentru jocuri, bonuri și spectacole, <Link to="/operator">generează un cod unic</Link>.</p>
+        <p>Un cod la fiecare oprire. Pentru jocuri, cumpărături și spectacole, cere codul unic la stand.</p>
       </div>
       <button className={s.cta} onClick={() => print()}><Printer size={18} /> Tipărește toate afișele</button>
     </div>

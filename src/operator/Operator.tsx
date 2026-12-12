@@ -1,3 +1,5 @@
+import { QuestScreen } from './QuestScreen'
+import { screens } from '../adventures/venue'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { ArrowLeft, ArrowUpRight, Check, Copy, LayoutDashboard, Printer, QrCode, RefreshCw, X, Activity } from 'lucide-react'
@@ -15,13 +17,7 @@ import presentation from './Presentation.module.css'
 
 const base = window.location.origin + '/#/'
 function stationPosters(en: boolean): Poster[] {
-  const items: Poster[] = [{
-    series: en ? 'First QR' : 'Primul QR',
-    name: 'Promenada',
-    message: en ? 'Scan and confirm your visit to earn 50 XP and 10 coins.' : 'Scanează și confirmă vizita pentru 50 XP și 10 monede.',
-    href: base + 'misiune/promenada-p7x3k9',
-    code: 'promenada-p7x3k9',
-  }]
+  const items: Poster[] = []
   for (const station of STATIONS) {
     if (!station.code) continue
     const secret = station.quest === 'secret'
@@ -252,8 +248,10 @@ export function SessionBoard() {
 
 export default function Operator() {
   const en = usePrefs().lang === 'en'
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const showPosters = pathname.startsWith('/afise')
+  const start = new URLSearchParams(search).get('start')
+  if(showPosters && start && screens.includes(start))return <main className={s.page}><QuestScreen only={start}/></main>
   return <main className={showPosters ? s.page : s.page + ' ' + presentation.page}>
     <nav className={s.nav} aria-label="Instrumente demo">
       <Link to="/adventures" className={s.home} aria-label="Înapoi la Nibiru Quests"><Wordmark/><span><ArrowLeft size={15}/> Quests</span></Link>
@@ -262,6 +260,6 @@ export default function Operator() {
         <NavLink to="/afise"><Printer size={17}/> Afișe QR</NavLink>
       </div>
     </nav>
-    {showPosters ? <Posters items={stationPosters(en)} /> : <Presentation />}
+    {showPosters ? <><QuestScreen/><Posters items={stationPosters(en)} /></> : <Presentation />}
   </main>
 }

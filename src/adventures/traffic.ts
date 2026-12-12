@@ -34,7 +34,7 @@ export function worldFor(point: Station) {
   return null
 }
 
-export function recommend(p: Journey, request: RequestOffer, today: string, skipped: string[], preferences: Series[] = []): Station | undefined {
+export function recommend(p: Journey, request: RequestOffer, today: string, skipped: string[], preferences: Series[] = [], eligible?: ReadonlySet<string>): Station | undefined {
   const size = request.size ?? 1
   if (!Number.isInteger(size) || size < 1 || size > 6) return
   const worlds = p.steps.filter(step => step.id === 'worlds')
@@ -42,6 +42,7 @@ export function recommend(p: Journey, request: RequestOffer, today: string, skip
     ['summer', 'secret', 'beat', 'taste'].every(id => p.stamps.some(s => s.id === id)))
   const dayOpen = !worlds.some(s => s.day === today) && worlds.length < 3
   const available = STATIONS.flatMap(point => {
+    if (eligible && !eligible.has(point.id)) return []
     const area = p.zones.find(z => z.id === point.zone)
     if (!area || area.open === false || area.free < size || (request.freeOnly && point.cost !== 'Gratuit')) return []
     if (request.station && point.id !== request.station) return []

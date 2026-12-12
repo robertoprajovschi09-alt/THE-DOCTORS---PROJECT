@@ -1,3 +1,6 @@
+import { receiveHeat } from './heat.ts'
+import { ensureTables } from './db.ts'
+import { screenCodes } from './questGate.ts'
 import { passportApi } from './passport.ts'
 import { plannerApi } from './planner.ts'
 import { actions, beerEvents, faqs, festivals, locations } from '../src/home/homeData.ts'
@@ -7,9 +10,15 @@ const catalog = { actions, beerEvents, faqs, festivals, locations }
 export default {
   async fetch(request: Request, env: Env) {
     const { pathname } = new URL(request.url)
+    const heatToken=(env as Env & {QUEST_HEAT_TOKEN?:string})?.QUEST_HEAT_TOKEN
+    if(pathname==='/api/quests/heat')return receiveHeat(request,env.PASAPORT_DB,heatToken)
+    if (pathname==='/api/quests/screens' && request.method==='GET') {
+      await ensureTables(env.PASAPORT_DB)
+      return Response.json(await screenCodes(env.PASAPORT_DB,Date.now()),{headers:{'Cache-Control':'no-store'}})
+    }
     if (pathname === '/api/plan') return plannerApi(request, env)
     if (['/api/passport','/api/operator','/api/action','/api/quests/promenada/claim'].includes(pathname)) {
-      return passportApi(request, env.PASAPORT_DB, pathname)
+      return passportApi(request, env.PASAPORT_DB, pathname,!!heatToken)
     }
     const headers = new Headers({ 'Cache-Control': 'no-store' })
 

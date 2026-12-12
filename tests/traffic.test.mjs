@@ -1,8 +1,10 @@
+import { activate, signal } from './quest-fixtures.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getPlatformProxy } from 'wrangler'
 import { QUESTS, ZONES } from '../src/adventures/quests.ts'
 import { band, baselineFree, loadPercent, preview, recommend } from '../src/adventures/traffic.ts'
+import { activate as start, observe } from '../worker/questGate.ts'
 import { ensureTables } from '../worker/db.ts'
 import { snapshot } from '../worker/passport.ts'
 import { decide, operator, reserve, switchRoom } from '../worker/zones.ts'
@@ -77,13 +79,19 @@ test('D1 păstrează previzualizarea și oferta sincronizate la rezervare, expir
   t.after(() => dispose())
   const db = env.PASAPORT_DB
   await ensureTables(db)
-  const host = { db, now: Date.now(), hash: 'operator', room: '' }
+  const host = { db, now: Date.parse('2026-07-14T12:00Z'), hash: 'operator', room: '' }
   const guest = { ...host, hash: 'vizitator' }
   const initial = await operator(host)
   await switchRoom(guest, initial.room)
+  const init=await activate(db,{size:6},'south',guest.now)
+  await start(guest,init.code,init.signal)
+  await operator(host,{action:'capacity',zone:'solia',occupancy:29})
   const hold = async size => {
+    const s=signal('south',{size,priorities:['secret']},guest.now)
+    const w=await observe(guest,s,await snapshot(guest))
+    assert.ok(w)
     const guess = preview((await operator(host)).zones, 'secret', size)
-    await reserve(guest, { action: 'offer', id: 'secret', size }, await snapshot(guest))
+    await reserve(guest,w,await snapshot(guest))
     const result = await snapshot(guest)
     assert.equal(result.offer.station, guess.id)
     return result
@@ -96,8 +104,12 @@ test('D1 păstrează previzualizarea și oferta sincronizate la rezervare, expir
   assert.equal(museum(report).reserved, 6)
   assert.equal(museum(report).free, 16)
   assert.equal(preview(report.zones, 'secret', 1).zone, 'solia')
-  await decide(guest, true, first.offer.key)
+  await decide(guest, true, first.offer.key,init.signal)
   assert.equal(museum(await operator(host)).reserved, 6)
+  for(let i=1;i<=60;i++){
+    guest.now=host.now+i*60000
+    await observe(guest,signal('south',{size:6},guest.now),await snapshot(guest))
+  }
   host.now += 3600001
   guest.now = host.now
   assert.equal(museum(await operator(host)).reserved, 0)
@@ -106,5 +118,10 @@ test('D1 păstrează previzualizarea și oferta sincronizate la rezervare, expir
   assert.equal(band(museum(closed)), 'closed')
   assert.equal(museum(closed).reserved, 0)
   assert.equal((await snapshot(guest)).offer, null)
+  await operator(host,{action:'capacity',zone:'south',occupancy:95})
+  await observe(guest,signal('south',{size:2},guest.now),await snapshot(guest))
+  guest.now+=900001
+  await observe(guest,signal('south',{size:2},guest.now),await snapshot(guest))
+  guest.now+=20000
   assert.equal((await hold(2)).offer.station, 'brand')
 })

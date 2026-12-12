@@ -32,6 +32,15 @@ const schema = [
     UNIQUE(visitor, series, step, day))`,
   'CREATE INDEX IF NOT EXISTS visit_world ON quest_visits(visitor,world,day)',
   'CREATE INDEX IF NOT EXISTS visit_counts ON quest_visits(room,zone)',
+  `CREATE TABLE IF NOT EXISTS quest_screens (
+    zone TEXT NOT NULL, slot INTEGER NOT NULL, code TEXT NOT NULL UNIQUE,
+    PRIMARY KEY (zone,slot))`,
+  `CREATE TABLE IF NOT EXISTS quest_presence (
+    visitor TEXT PRIMARY KEY, day TEXT NOT NULL, seen INTEGER NOT NULL, zone TEXT NOT NULL,
+    quiet INTEGER NOT NULL, hot INTEGER NOT NULL, since INTEGER NOT NULL,
+    last_offer INTEGER NOT NULL, rest INTEGER NOT NULL DEFAULT 0)`,
+  'CREATE INDEX IF NOT EXISTS quest_day_count ON quest_offers(visitor,created)',
+  'CREATE TABLE IF NOT EXISTS quest_heat (id INTEGER PRIMARY KEY,revision TEXT NOT NULL,observed INTEGER NOT NULL,enabled INTEGER NOT NULL)',
   ...shopSchema,
 ]
 
@@ -49,10 +58,11 @@ export class Problem extends Error {
     this.status = status
   }
 }
-export type Context = { account?: { xp: number; coins: number }; demo?: DemoPerson; db: D1Database; hash: string; now: number; room: string }
-export const dayInRomania = (time: number) => new Intl.DateTimeFormat('sv-SE', {
+export type Context = { feed?:boolean; account?: { xp: number; coins: number }; demo?: DemoPerson; db: D1Database; hash: string; now: number; room: string }
+const localDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit',
-}).format(time)
+})
+export const dayInRomania = (time:number)=>localDate.format(time)
 
 export function codeFor(length: number) {
   const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'

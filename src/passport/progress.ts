@@ -75,6 +75,7 @@ export function getProgress(): Promise<Progress> {
 }
 
 export async function sendAction(action: Action): Promise<Result> {
+  if (action.action==='pulse') return requestProgress(action)
   if (saving) throw new Error('Se salvează deja o acțiune. Încearcă din nou.')
   saving = (async () => {
     if (loading) await loading
@@ -83,12 +84,6 @@ export async function sendAction(action: Action): Promise<Result> {
     return saved
   })().finally(() => { saving = undefined })
   return saving
-}
-
-export async function claimQuest(id: 'promenada', answer: string) {
-  if (answer !== 'promenada-p7x3k9') throw new Error('Cod nerecunoscut. Scanează afișul de pe Promenadă.')
-  const saved = await sendAction({ action:'scan', code: answer })
-  return { ...saved, awarded:saved.awarded.includes(id) }
 }
 
 export function usePassport() {

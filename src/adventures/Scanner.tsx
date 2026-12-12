@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ArrowRight, Image as Picture, Keyboard, ScanLine, X } from 'lucide-react'
 import s from './Media.module.css'
 
-type Props = { onCode: (code: string) => void; busy: boolean }
+type Props = { startOnly?:boolean; onCode: (code: string) => void; busy: boolean }
 const fallback = 'Alege o imagine cu QR-ul sau introdu codul manual.'
 
 // A poster can point at the public demo while the scanner runs on a private
@@ -122,7 +122,7 @@ async function fromPhoto(file: File) {
   } finally { URL.revokeObjectURL(url) }
 }
 
-export function Scanner({ onCode, busy }: Props) {
+export function Scanner({ onCode, busy, startOnly }: Props) {
   const [mode, setMode] = useState<'idle' | 'camera' | 'manual' | 'file'>('idle')
   const [error, setError] = useState('')
   const [value, setValue] = useState('')
@@ -166,7 +166,7 @@ export function Scanner({ onCode, busy }: Props) {
         <ScanLine size={21} />
         {busy ? 'Se verifică…' : mode === 'file' ? 'Citesc imaginea…' : 'Scanează QR'}
       </button>
-      <div className={s.pair}>
+      {!startOnly && <div className={s.pair}>
         <label className={s.file}>
           <Picture size={17} />Din galerie
           <input type="file" accept="image/*" aria-label="Alege o imagine QR"
@@ -180,8 +180,8 @@ export function Scanner({ onCode, busy }: Props) {
           setError('')
           setMode(mode === 'manual' ? 'idle' : 'manual')
         }}><Keyboard size={17} />Cod manual</button>
-      </div>
-      {mode === 'manual' && (
+      </div>}
+      {!startOnly && mode === 'manual' && (
         <form className={s.field} onSubmit={e => { e.preventDefault(); read(value) }}>
           <input aria-label="Cod de validare" placeholder="Scrie codul" value={value}
             onChange={e => setValue(e.target.value)} maxLength={512} autoComplete="off"
@@ -189,7 +189,7 @@ export function Scanner({ onCode, busy }: Props) {
           <button type="submit" aria-label="Validează codul" disabled={!value.trim()}><ArrowRight size={22} /></button>
         </form>
       )}
-      {error && <p className={s.warning} role="alert">{error}</p>}
+      {error && <p className={s.warning} role="alert">{startOnly ? error.replace(fallback,'Folosește camera telefonului pentru QR-ul de pornire.') : error}</p>}
     </fieldset>
   )
 }

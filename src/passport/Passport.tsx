@@ -1,3 +1,5 @@
+import { Planet } from '../adventures/Planet'
+import { byId } from '../adventures/quests'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -160,6 +162,9 @@ export default function Passport() {
       }} />
   }
   const offer = data.offer && data.offer.expires > Math.max(clock, Date.now()) ? data.offer : null
+  const recent = progress?.steps.filter(step => step.id !== 'worlds').at(-1)
+  const mission = byId(offer?.id ?? recent?.id ?? '')
+  const completed = mission && progress ? progress.steps.filter(step => step.id === mission.id).length : 0
   const action = !offer ? 'Quests' : offer.accepted ? en ? 'Resume quest' : 'Reia misiunea' : en ? 'View invite' : 'Vezi invitația'
   const name = identity?.name ?? (prefs.name === 'Vizitator Demo' ? en ? 'Visitor' : 'Vizitator' : prefs.name.trim().split(/\s+/)[0])
   const optional = en ? 'Add preferences' : 'Adaugă preferințe'
@@ -189,6 +194,12 @@ export default function Passport() {
       </div>
     </section>
     {(error || !progress) && <div role="status" className={s.stale}>{en ? 'Last confirmed data' : 'Ultimele date confirmate'} {error && retry}</div>}
+    {mission && progress && (offer?.accepted || completed>0) && <Link className={s.constellation} to="/adventures">
+      <strong>{en ? 'Your constellation' : 'Constelația ta'}</strong>
+      <span>{completed} {en ? 'of' : 'din'} {mission.total}</span>
+      <small>{mission.title}</small>
+      <div aria-hidden="true"><i style={{width:100*completed/mission.total+'%'}}><Planet size={27}/></i></div>
+    </Link>}
     <h2>{en ? 'My preferences' : 'Preferințele mele'}</h2>
     {hasPrefs ? <>
       {fieldRows}

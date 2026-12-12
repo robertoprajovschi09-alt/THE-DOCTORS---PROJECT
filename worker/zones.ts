@@ -1,6 +1,9 @@
-import { ZONES, byStation, byId } from '../src/adventures/quests.ts'
+import { ZONES, byStation, byId, STATIONS, type Station } from '../src/adventures/quests.ts'
 import { baselineFree, recommend } from '../src/adventures/traffic.ts'
-import type { Action, Occupancy, Offer, Progress, Series } from '../src/passport/types.ts'
+import { check, sourceBaseline, type Window } from './questGate.ts'
+import { protectedAreas, type Signal } from '../src/adventures/venue.ts'
+import { walkingPath } from '../src/map/walk.ts'
+import type { Occupancy, Offer, Progress, Series } from '../src/passport/types.ts'
 import { codeFor, dayInRomania, Problem, type Context } from './db.ts'
 
 export { recommend, worldFor } from '../src/adventures/traffic.ts'
@@ -78,54 +81,85 @@ export async function offerFor({ db,hash,now }: Context): Promise<Offer|null> {
   return item ? { ...item,accepted: Boolean(item.accepted) } : null
 }
 
-type RequestOffer = Extract<Action,{action:'offer'}>
-export async function reserve(c: Context, request: RequestOffer, progress: Progress) {
-  const { db,hash,room,now } = c
-  if (progress.offer) return 'Ai deja o invitație. Am reluat-o.'
-  const size = request.size ?? c.demo?.size
-  if (size === undefined) throw new Problem('Confirmă numărul de persoane pentru această vizită.', 409)
-  if (!Number.isInteger(size) || size<1 || size>6 || (request.id && !byId(request.id)) ||
-    (request.station && !byStation(request.station))) throw new Problem('Verifică opțiunile alese.')
-  const skipped = await db.prepare(`SELECT station FROM quest_offers WHERE visitor=? AND room=?
-    AND closed='released' AND created>? ORDER BY created DESC LIMIT 4`).bind(hash,room,now-300000).all<{station:string}>()
-  const day = dayInRomania(now)
-  const interest = request.interest ?? (c.demo ? 'profile' : '')
-  const priorities = request.priorities ?? c.demo?.quests ?? []
-  if (!Array.isArray(priorities) || priorities.length > 3 || priorities.some(id => typeof id !== 'string' || !byId(id))) {
-    throw new Problem('Verifică misiunile preferate.')
-  }
-  const point = recommend(progress,{ ...request, size, interest },day,skipped.results.map(r=>r.station),priorities)
-  if (!point) {
-    if (request.id==='worlds' && progress.steps.some(s=>s.id==='worlds'&&s.day===day)) throw new Problem('Ai deja o lume azi. Revino în altă zi pentru următoarea.')
-    throw new Problem('Nicio destinație disponibilă pentru această alegere. Încearcă altă opțiune sau revino mai târziu.',409)
-  }
-  const zone = ZONES.find(z=>z.id===point.zone)!
-  const id: Series = request.id ?? (progress.stamps.some(s=>s.id===point.quest) ? 'worlds' : point.quest)
-  // Check capacity and reserve in a single statement, even for simultaneous visitors.
-  const result = await db.prepare(`INSERT INTO quest_offers(key,visitor,room,zone,series,station,size,created,expires)
-    SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (
-      SELECT 1 FROM quest_offers WHERE visitor=? AND expires>? AND closed IS NULL)
-    AND COALESCE((SELECT room FROM quest_guests WHERE visitor=?),'')=?
-    AND NOT EXISTS (SELECT 1 FROM quest_closed WHERE room=? AND zone=?)
-    AND (SELECT coalesce(sum(size),0) FROM quest_offers WHERE room=? AND zone=? AND expires>? AND closed IS NULL)+?
-      <= CAST(?*(100-COALESCE((SELECT occupancy FROM quest_limits WHERE room=? AND zone=?),?))/100 AS INTEGER)`)
-    .bind(crypto.randomUUID(),hash,room,zone.id,id,point.id,size,now,now+120000,
-      hash,now,hash,room,room,zone.id,room,zone.id,now,size,zone.capacity,room,zone.id,zone.occupancy).run()
-  if (!result.meta.changes && !await offerFor(c)) throw new Problem('Locurile s-au ocupat. Cere o recomandare nouă.',409)
-  return 'Locuri rezervate pentru două minute.'
+function suitable(st:Station, signal:Signal, from:string, size:number) {
+  const price = st.cost==='Gratuit' ? 0 : parseInt(st.cost,10)
+  if (st.zone===from || protectedAreas.includes(from) || !walkingPath(from,st.zone).length) return false
+  if (st.quest==='taste' && !signal.meal || signal.family && ['zip','padel','gaming'].includes(st.id))return false
+  if(st.id!=='show' && (!Number.isFinite(price) || price>0 &&
+      (!Number.isFinite(signal.budget) || price*size>signal.budget)))return false
+  if (st.id==='show' && signal.next!=='stage')return false
+  const next=signal.next || from
+  const walkBack=next===st.zone?0:walkingPath(st.zone,next).length? (next==='stage'?5:st.walk):Infinity
+  const activity=st.quest==='taste'?25:st.quest==='beat'?30:6
+  return signal.available===true && Number.isFinite(signal.minutes) && signal.minutes>=st.walk+activity+walkBack+10
 }
 
-export async function decide(c: Context, accept: boolean, key?: string) {
-  const { db,hash,now } = c
-  const current = await offerFor(c)
-  if (!current || (key && key!==current.key)) {
-    if (!accept && !current) return 'Locurile au fost eliberate.'
-    throw new Problem('Oferta a expirat sau s-a schimbat. Reîncarcă pagina.',409)
+// Hard eligibility precedes ranking. A visitor cannot supply a preferred stop.
+export async function reserve(c:Context,w:Window,p:Progress) {
+  const {db,hash,room,now}=c
+  const {source,signal}=w
+  const {size,priorities}=signal
+  if (!Number.isInteger(size) || size<1 || size>6 || !Array.isArray(priorities) ||
+    priorities.length>3 || priorities.some(id=>typeof id!=='string' || !byId(id))) throw new Problem('Verifică datele grupului.')
+  const skipped=await db.prepare(`SELECT station FROM quest_offers WHERE visitor=? AND closed='released'
+    AND created>? ORDER BY created DESC LIMIT 4`).bind(hash,now-3600000).all<{station:string}>()
+  const day=dayInRomania(now)
+  const zones=p.zones.filter(z=>z.open && z.id!==source &&
+    z.occupancy*z.capacity+100*((z.reserved??0)+size)<50*z.capacity)
+  const eligible=new Set(STATIONS.filter(st=>suitable(st,signal,source,size)).map(st=>st.id))
+  while(zones.length) {
+    const point=recommend({...p,zones},{action:'offer',size,interest:'profile'},day,skipped.results.map(r=>r.station),priorities,eligible)
+    if(!point) break
+    const z=zones.find(z=>z.id===point.zone)!
+    const id:Series=p.stamps.some(s=>s.id===point.quest)?'worlds':point.quest
+    // Re-read both capacities, the exact day count, presence and the occupied seats
+    // in the same statement. An identical request cannot consume a second slot.
+    const r=await db.prepare(`INSERT INTO quest_offers(key,visitor,room,zone,series,station,size,created,expires)
+      SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9
+      WHERE NOT EXISTS(SELECT 1 FROM quest_offers WHERE visitor=?2 AND closed IS NULL AND expires>?8)
+      AND EXISTS(SELECT 1 FROM quest_presence WHERE visitor=?2 AND seen=?8 AND zone=?10 AND rest<=?8)
+      AND (SELECT count(*) FROM quest_offers WHERE visitor=?2 AND created>=?11)=?12 AND ?12<5
+      AND COALESCE((SELECT room FROM quest_guests WHERE visitor=?2),'')=?3
+      AND NOT EXISTS(SELECT 1 FROM quest_closed WHERE room=?3 AND zone IN (?4,?10))
+      AND (?17=0 OR EXISTS (SELECT 1 FROM quest_heat WHERE enabled=1 AND observed>?8-60000))
+      AND (?13<> 'crowd' OR COALESCE((SELECT occupancy FROM quest_limits WHERE room=?3 AND zone=?10),?14)>=90)
+      AND 100*(?7+(SELECT coalesce(sum(size),0) FROM quest_offers WHERE room=?3 AND zone=?4
+        AND expires>?8 AND closed IS NULL)) < ?15*(50-COALESCE((SELECT occupancy FROM quest_limits
+        WHERE room=?3 AND zone=?4),?16))`)
+      .bind(crypto.randomUUID(),hash,room,z.id,id,point.id,size,now,now+120000,
+        source,w.start,w.total,w.reason,sourceBaseline(source),z.capacity,sourceBaseline(z.id),Number(!!c.feed && !room)).run()
+    if(r.meta.changes)return 'Invitație nouă. Ai două minute să răspunzi.'
+    zones.splice(zones.indexOf(z),1)
   }
-  if (accept && current.accepted) return 'Misiunea este deja activă.'
-  const sql = accept ? 'accepted=1,expires=?' : 'closed=?'
-  const res = await db.prepare(`UPDATE quest_offers SET ${sql} WHERE key=? AND visitor=? AND closed IS NULL AND expires>?`)
-    .bind(accept ? now+3600000 : 'released',current.key,hash,now).run()
-  if (!res.meta.changes) throw new Problem('Oferta s-a încheiat. Cere alta.',409)
-  return accept ? 'Misiune activă. Ai o oră pentru această oprire.' : 'Locuri eliberate. Păstrezi toate etapele validate.'
+  return 'Te anunțăm când apare o misiune potrivită.'
+}
+
+export async function decide(c:Context,accept:boolean,key?:string,signal?:Signal) {
+  const {db,hash,room,now}=c
+  const current=await offerFor(c)
+  if (!current || !key || current.key!==key) throw new Problem('Invitația s-a încheiat. Verifică din nou Quests.',409)
+  if (!accept) {
+    await db.batch([
+      db.prepare("UPDATE quest_offers SET closed='released' WHERE key=? AND visitor=? AND closed IS NULL").bind(key,hash),
+      db.prepare('UPDATE quest_presence SET rest=? WHERE visitor=?').bind(now+900000,hash),
+    ])
+    return 'Locuri eliberate. Păstrezi progresul.'
+  }
+  const source=await check(c,signal)
+  if(current.accepted)return 'Misiune activă.'
+  const st=byStation(current.station)!
+  const z=ZONES.find(z=>z.id===st.zone)!
+  if(signal!.size!==current.size || !suitable(st,signal!,source,current.size))throw new Problem('Oprirea nu se mai potrivește cu vizita ta.',409)
+  const res=await db.prepare(`UPDATE quest_offers SET accepted=1,expires=?1 WHERE key=?2 AND visitor=?3 AND room=?4
+    AND closed IS NULL AND accepted=0 AND expires>?5 AND EXISTS(SELECT 1 FROM quest_presence WHERE visitor=?3 AND day=?6)
+    AND (?10=0 OR EXISTS (SELECT 1 FROM quest_heat WHERE enabled=1 AND observed>?5-60000))
+    AND NOT EXISTS(SELECT 1 FROM quest_closed WHERE room=?4 AND zone=?7)
+    AND (SELECT coalesce(sum(size),0)*100 FROM quest_offers WHERE room=?4 AND zone=?7 AND expires>?5 AND closed IS NULL)
+      < ?8*(50-COALESCE((SELECT occupancy FROM quest_limits WHERE room=?4 AND zone=?7),?9))`)
+    .bind(now+3600000,key,hash,room,now,dayInRomania(now),z.id,z.capacity,z.occupancy,Number(!!c.feed && !room)).run()
+  if(!res.meta.changes) {
+    await db.prepare("UPDATE quest_offers SET closed='unavailable' WHERE key=? AND accepted=0 AND closed IS NULL").bind(key).run()
+    throw new Problem('Locurile s-au schimbat. Verificăm altă destinație.',409)
+  }
+  return 'Ai o oră pentru această oprire.'
 }

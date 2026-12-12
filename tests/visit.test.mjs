@@ -1,3 +1,4 @@
+import { activate, signal } from './quest-fixtures.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getPlatformProxy } from 'wrangler'
@@ -45,7 +46,7 @@ test('Un vizitator personalizat rămâne titularul pașaportului inițial', () =
   }
 })
 
-test('Aceeași vizită la LUNO cu locuri și fără locuri. Doar cererea explicită rezervă în D1', async t => {
+test('Aceeași vizită la LUNO cu locuri și fără locuri. Doar activarea cu prezență rezervă în D1', async t => {
   const { env, dispose } = await getPlatformProxy({ persist: false, remoteBindings: false })
   t.after(() => dispose())
   const first = await worker.fetch(new Request('https://demo.test/api/passport'), env)
@@ -69,13 +70,18 @@ test('Aceeași vizită la LUNO cu locuri și fără locuri. Doar cererea explici
   await send('action', { ...want, priorities: 'summer' }, 400)
   await send('action', { ...want, priorities: ['invalid'] }, 400)
   await send('operator', { action: 'capacity', zone: 'luno', occupancy: 100 })
+  await send('operator', { action: 'capacity', zone: 'marea', occupancy: 30 })
   const after = await send('passport')
   const suggestion = nextMission(person, after, Date.now())
   assert.notEqual(suggestion.zone.id, 'luno')
   assert.equal(restaurantOffer(person, after).brand.toLowerCase(), suggestion.zone.id)
-  const booked = await send('action', want)
+  await send('action',want,400)
+  const opts={size:3,priorities:person.quests,meal:true,budget:200}
+  const booked=await send('action',await activate(env.PASAPORT_DB,opts))
+  const repeated=await send('action',{action:'pulse',signal:signal('south',opts)})
+  assert.equal(repeated.offer.key,booked.offer.key)
   assert.deepEqual([booked.offer.station, booked.offer.size], [suggestion.point.id, 3])
-  assert.equal(booked.xp, 0)
+  assert.equal(booked.xp, 50)
   const board = await send('operator')
   assert.equal(board.zones.find(z => z.id === suggestion.zone.id).reserved, 3)
   assert.equal(board.zones.find(z => z.id === 'luno').reserved, 0)

@@ -11,6 +11,7 @@ import {
   IcMoon as Moon, IcGlobe as Globe, IcQuestion as CircleHelp, IcInfo as Info, IcList as List, IcPhone as Phone, IcBug as Bug, IcLogout as LogOut,
 } from '../ui/icons'
 import { usePrefs, setPrefs, resetPrefs, useT, type StringKey } from '../ui/prefs'
+import { useQuests, leave } from '../adventures/session'
 import { ProfileVouchers } from '../adventures/Rewards'
 import s from './Profile.module.css'
 
@@ -166,6 +167,9 @@ export default function Profile() {
 
 // Voucherele folosesc nivelul pașaportului. Restul subpaginilor sunt demonstrative.
 export function ProfilePage() {
+  const {enabled}=useQuests()
+  const [stopError,setStopError]=useState(false)
+  const en=usePrefs().lang==='en'
   const { page } = useParams()
   const t = useT()
   const navigate = useNavigate()
@@ -174,7 +178,13 @@ export function ProfilePage() {
     <main className={s.page}>
       <button className={s.back} onClick={() => navigate('/profile')}><ChevronLeft size={20} /> {t('back')}</button>
       <h1 className={s.title}>{known ? t(page as StringKey) : t('account')}</h1>
-      {page === 'vouchers' ? <ProfileVouchers /> : <p className={s.soon}>{t('soon')}</p>}
+      {page === 'vouchers' ? <ProfileVouchers /> : page==='location' ? <>
+        <p className={s.soon}>{enabled ? en?'Location is enabled for Quests during this visit.':'Localizarea pentru Quests este activă în această vizită.'
+          : en?'Location for Quests is off.':'Localizarea pentru Quests este oprită.'}</p>
+        {stopError && <p role="alert">Nu am putut confirma eliberarea locurilor.</p>}
+        {enabled || stopError ? <button className={s.back} onClick={()=>void leave().then(()=>setStopError(false),()=>setStopError(true))}>
+          {en?'Stop Quests and location':'Oprește Quests și localizarea'}</button> : <Link className={s.back} to="/adventures">Quests <ChevronRight size={17}/></Link>}
+      </> : <p className={s.soon}>{t('soon')}</p>}
     </main>
   )
 }

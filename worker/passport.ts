@@ -3,7 +3,10 @@ import { coinsFor, levelOf, QUEST_XP, type QuestId } from '../src/passport/rules
 import type { Action, Progress } from '../src/passport/types.ts'
 import { ensureTables, Problem, type Context } from './db.ts'
 import { offerFor, operator, zones, switchRoom, reserve, decide } from './zones.ts'
-import { scan, welcome, visitsFor, simulateDays } from './visits.ts'
+import { readyForOffers } from './heat.ts'
+import { activate, daily, observe, presence, stop } from './questGate.ts'
+import { dayInRomania } from './db.ts'
+import { scan, welcome, visitsFor } from './visits.ts'
 import { purchasesFor, shopAction, spentCoins, ShopError } from './shop.ts'
 
 const sessionName = 'doctors_passport'
@@ -39,10 +42,10 @@ async function parseBody(request: Request) {
 
 export async function snapshot(c: Context): Promise<Progress> {
   const {db,hash} = c
-  const [claims,visits,occupancy,offer,purchases] = await Promise.all([
+  const [claims,visits,occupancy,offer,purchases,session,day] = await Promise.all([
     db.prepare(`SELECT quest_id AS id,xp,coins,earned_at AS earnedAt FROM quest_claims
       WHERE passport_hash=? ORDER BY earned_at,rowid`).bind(hash).all<ClaimRow>(),
-    visitsFor(c),zones(c),offerFor(c),purchasesFor(db,hash),
+    visitsFor(c),zones(c),offerFor(c),purchasesFor(db,hash),presence(c),daily(c),
   ])
   const rows = claims.results.filter(row => Object.hasOwn(QUEST_XP,row.id))
   // Only the server preset can seed a demo balance. No stamps or visits are invented.
@@ -50,16 +53,32 @@ export async function snapshot(c: Context): Promise<Progress> {
   const xp = rows.reduce((acc,row)=>acc+row.xp,initial)
   const coins = rows.reduce((acc,row)=>acc+row.coins,c.account?.coins ?? coinsFor(initial))-spentCoins(purchases)
   const earnedAt = rows.find(row=>row.id==='promenada')?.earnedAt ?? null
-  return { xp,coins,level:levelOf(xp),completed:!!earnedAt,earnedAt,
-    stamps: rows.map(({id,earnedAt})=>({id,earnedAt})), ...visits, offer, purchases, room:c.room || null,
+  const today=dayInRomania(c.now)
+  const active=session?.day===today
+  return { gate:{active,total:day.total,day:today},xp,coins,level:levelOf(xp),completed:!!earnedAt,earnedAt,
+    stamps: rows.map(({id,earnedAt})=>({id,earnedAt})), ...visits, offer:active ? offer : null, purchases, room:c.room || null,
     zones:occupancy.map(({id,name,occupancy,capacity,free,open,reserved})=>({id,name,occupancy,capacity,free,open,reserved})) }
 }
 
 async function act(c: Context, a: Action) {
   let message: string
   switch (a.action) {
-    case 'offer': message = await reserve(c,a,await snapshot(c)); break
-    case 'accept': case 'release': message = await decide(c,a.action==='accept',a.offerId); break
+    case 'activate': case 'pulse': {
+      if (!a.signal) throw new Problem('Permite localizarea pentru Quests.',403)
+      if(a.action==='activate') {
+        await activate(c,a.code,a.signal)
+        await welcome(c)
+      }
+      const progress=await snapshot(c)
+      const window=await readyForOffers(c) ? await observe(c,a.signal,progress) : null
+      message=window ? await reserve(c,window,progress) : ''
+      break
+    }
+    case 'stop': await stop(c); message='Quests oprite.'; break
+    case 'offer': throw new Problem('Invitațiile vin automat după activarea în NIBIRU.')
+    case 'accept': case 'release':
+      if(a.action==='accept' && !await readyForOffers(c)) throw new Problem('Așteptăm disponibilitatea actualizată.',409)
+      message = await decide(c,a.action==='accept',a.offerId,a.signal); break
     case 'leave': await switchRoom(c,''); message = 'Ai ieșit din sesiune.'; break
     case 'join': {
       if (typeof a.room!=='string'|| !/^[a-z0-9]{6}$/i.test(a.room)) throw new Problem('Verifică linkul sesiunii.')
@@ -67,10 +86,10 @@ async function act(c: Context, a: Action) {
       message = 'Ești în sesiunea ' + c.room + '.'
       break
     }
-    case 'simulate': message = await simulateDays(c); break
+    case 'simulate': throw new Problem('Folosește ecranele din NIBIRU.')
     case 'scan': {
       if (typeof a.code!=='string'||a.code.length>128) throw new Problem('Cod invalid.')
-      return scan(c,a.code)
+      return scan(c,a.code,a.signal,a.offerId)
     }
     case 'buy': case 'redeem': {
       try { message = await shopAction(c.db,c.hash,a.action,a.id,c.demo ?? c.account) }
@@ -85,7 +104,7 @@ async function act(c: Context, a: Action) {
   return { message, awarded: [] }
 }
 
-export async function passportApi(request: Request, db: D1Database, route: string) {
+export async function passportApi(request: Request, db: D1Database, route: string, feed=false) {
   const headers = new Headers({ 'Cache-Control':'private, no-store', Vary:'Cookie, X-Nibiru-Demo, X-Nibiru-Guest' })
   const fail = (status:number,error:string)=>Response.json({ok:false,error},{status,headers})
   const ok = (data:unknown)=>Response.json({ok:true,data},{headers})
@@ -117,12 +136,11 @@ export async function passportApi(request: Request, db: D1Database, route: strin
     const hash = await passportHash(session + scope)
     await ensureTables(db)
     const room = await db.prepare('SELECT room FROM quest_guests WHERE visitor=?').bind(hash).first<string>('room') ?? ''
-    const context: Context = { db,hash,room,now:Date.now(),account,demo:demo ?? undefined }
+    const context: Context = { db,hash,room,feed,now:Date.now(),account,demo:demo ?? undefined }
     if (route==='/api/operator') return ok(await operator(context, request.method==='POST' ? await parseBody(request) : undefined))
     if (route==='/api/passport') return ok(await snapshot(context))
     if (route==='/api/quests/promenada/claim') {
-      const awarded = await welcome(context,request.headers.get('X-Quest-Code') ?? '')
-      return ok({ ...await snapshot(context),awarded })
+      throw new Problem('Scanează QR-ul de activare de pe ecranul din NIBIRU.')
     }
     const result = await act(context,await parseBody(request) as Action)
     return ok({ ...await snapshot(context), ...result })
