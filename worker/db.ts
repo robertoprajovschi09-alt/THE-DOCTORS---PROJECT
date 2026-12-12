@@ -1,3 +1,4 @@
+import type { DemoPerson } from '../src/demo/people.ts'
 import { shopSchema } from './shop.ts'
 
 // Additive, replay-safe rollout. Public Workers Builds doesn't run the local D1 CLI.
@@ -48,7 +49,7 @@ export class Problem extends Error {
     this.status = status
   }
 }
-export type Context = { db: D1Database; hash: string; now: number; room: string }
+export type Context = { demo?: DemoPerson; db: D1Database; hash: string; now: number; room: string }
 export const dayInRomania = (time: number) => new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(time)

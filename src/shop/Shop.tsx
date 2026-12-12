@@ -1,21 +1,68 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, LockKeyhole, Sparkles, Tickets, X } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Clock3, Crown, LockKeyhole, Shirt, Sparkles, Tickets, X } from 'lucide-react'
+import { activeDemo } from '../demo/session'
 import { sendAction, usePassport } from '../passport/progress'
 import type { Progress } from '../passport/types'
-import { ITEMS, itemFor, type Item } from './catalog'
+import { ITEMS, itemFor, locked, offersFor, unclaimedGifts, weekCountdown, type Item } from './catalog'
 import s from './Shop.module.css'
 
-// Local illustrations from the team's Weekly Shop concept.
 const art = import.meta.glob<string>('./art/*.svg', { eager: true, import: 'default' })
 const image = (name: string) => art['./art/' + name + '.svg']
 const golden = (progress: Progress) => progress.stamps.some(stamp => stamp.id === 'worlds')
-const locked = (p: Progress, item: Item) => item.requires && !p.stamps.some(stamp => stamp.id === item.requires)
 const pathTo = (id: string) => '/shop?item=' + id
+const gifts = ITEMS.filter(item => !item.cost)
+const { featured, others } = offersFor(activeDemo)
+const weekly = [...featured, ...others.filter(item => item.demoStock)]
+const regular = others.filter(item => !item.demoStock)
 
-function Price({ value }: { value: number }) {
-  return <span className={s.price}>
-    <b aria-hidden="true">N</b>{value} <small>monede</small>
+function Illustration({ item }: { item: Item }) {
+  if (item.photo != null) return <img className={s.photo} src={'/media/' + item.photo + '.webp'} alt="" />
+  if (item.art === 'vip') return <span className={s.vip} aria-hidden="true">
+    <Crown size={38} strokeWidth={2} fill="currentColor"/><b>VIP</b>
+  </span>
+  if (item.art === 'shirt') return <span className={s.shirt} aria-hidden="true">
+    <Shirt strokeWidth={1} fill="#17131a" /><b>NIBIRU</b>
+  </span>
+  return <img src={image(item.art)} alt="" />
+}
+
+function Countdown() {
+  const [left, setLeft] = useState(() => weekCountdown(new Date()))
+  useEffect(() => {
+    const timer = setInterval(() => setLeft(weekCountdown(new Date())), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+  return <span className={s.timer}><Clock3 size={14} /> Demo · până luni {left}</span>
+}
+
+function Price({ value, unavailable = false }: { value: number; unavailable?: boolean }) {
+  return <span className={s.price + (unavailable ? ' ' + s.locked : '')}>
+    {unavailable ? <LockKeyhole size={13} /> : <b aria-hidden="true">N</b>}
+    {value} <small>monede</small>
+  </span>
+}
+
+// Animate the confirmed balance, never a speculative debit while D1 is pending.
+function Balance({ value }: { value: number }) {
+  const [shown, setShown] = useState(value)
+  const current = useRef(value)
+  useEffect(() => {
+    const start = current.current
+    if (start === value) return
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650
+    const t0 = performance.now()
+    const tick = (time: number) => {
+      const t = duration ? Math.max(0, Math.min(1, (time - t0) / duration)) : 1
+      current.current = Math.round(start + (value - start) * (1 - (1 - t) ** 3))
+      setShown(current.current)
+      if (t < 1) frame = requestAnimationFrame(tick)
+    }
+    let frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [value])
+  return <span className={s.balance} role="status" aria-label={'Sold ' + value + ' monede'}>
+    <span aria-hidden="true"><Price value={shown}/></span>
   </span>
 }
 
@@ -45,20 +92,44 @@ export function PurchaseList({ progress }: { progress: Progress }) {
     {golden(progress) && <Link className={s.voucher} to="/shop">
       <img src={image('ticket')} alt="" /><span><b>Golden Ticket</b><small>Dream Weekend · Demo</small></span><ChevronRight size={18}/>
     </Link>}
-    {progress.stamps.some(stamp => stamp.id === 'taste') && !progress.purchases.some(p => p.id === 'bunzo') &&
-      <Link className={s.voucher} to={pathTo('bunzo')}>
-        <img src={image('bunzo')} alt=""/>
-        <span><b>−50% la meniu BUNZO</b><small>Ia voucherul gratuit</small></span><ChevronRight size={18}/>
-      </Link>}
+    {unclaimedGifts(progress).map(item =>
+      <Link key={item.id} className={s.voucher} to={pathTo(item.id)}>
+        <Illustration item={item}/>
+        <span><b>{item.name}{item.requires && ' BUNZO'}</b><small>{item.brand} · Ia voucherul gratuit</small></span><ChevronRight size={18}/>
+      </Link>)}
     {progress.purchases.map(p => {
       const item = itemFor(p.id)
       return item && <Link className={s.voucher} key={p.id} to={pathTo(p.id)}>
-        <img src={image(item.art)} alt="" />
+        <Illustration item={item}/>
         <span><b>{item.name}</b><small>{item.brand} · {p.usedAt ? 'Folosit' : 'Disponibil'}</small><small>{p.code}</small></span>
         <ChevronRight size={18}/>
       </Link>
     })}
   </section>
+}
+
+function Offer({ item, progress, open }: { item: Item; progress: Progress; open: () => void }) {
+  const owned = progress.purchases.find(p => p.id === item.id)
+  const recommended = featured.includes(item)
+  const tag = recommended ? 'Pentru tine' : item.tag
+  return <button className={s.card + (!item.cost ? ' ' + s.special : '')} onClick={open} aria-haspopup="dialog">
+    <span className={s.art + ' ' + s[item.tone]}>
+      <Illustration item={item}/>
+    </span>
+    <span className={s.info}>
+      <span className={s.caption}>
+        <small>{item.requires ? 'Taste the World' : item.brand}</small>
+        {tag && <span className={s.tag + (recommended ? ' ' + s.pick : '')}>{tag}</span>}
+      </span>
+      <strong>{item.name}{item.requires && ' BUNZO'}</strong>
+      {owned ? <b><Check size={15}/>{owned.usedAt ? 'Folosit' : 'În vouchere'}</b>
+        : locked(progress, item) ? <b><LockKeyhole size={13}/> De deblocat</b>
+        : item.cost ? <span className={s.foot}>
+          <Price value={item.cost} unavailable={item.cost > progress.coins}/>
+          {item.demoStock && <small>Stoc demo · {item.demoStock}</small>}
+        </span> : <b>Ia voucherul gratuit</b>}
+    </span>
+  </button>
 }
 
 function Product({ item, progress, apply, close }: {
@@ -98,16 +169,29 @@ function Product({ item, progress, apply, close }: {
 
   return <dialog ref={ref} aria-labelledby="product-name" className={s.modal}
     onCancel={event => { event.preventDefault(); if (!busy) close() }}>
-    <div className={s.art + ' ' + s[item.tone]}>
-      <img src={image(item.art)} alt="" />
+    <header>
+      <Balance value={progress.coins}/>
       <button aria-label="Închide" className={s.close} onClick={close} disabled={busy}><X size={20}/></button>
+    </header>
+    <div className={s.flip + (owned ? ' ' + s.flipped : '')}>
+      <div className={s.art + ' ' + s[item.tone]}><Illustration item={item}/></div>
+      <div className={s.ticket}>
+        {owned && <>
+          <small><Tickets size={18}/> Voucher demo · {owned.usedAt ? 'Folosit' : 'Disponibil'}</small>
+          <strong>{item.brand}</strong>
+          <span className={s.barcode} aria-hidden="true" />
+          <code>{owned.code}</code>
+        </>}
+      </div>
     </div>
     <div className={s.detail}>
-      <small>{item.brand} · Demo</small>
+      <small>{item.brand} · Demo {item.demoStock && '· Stoc ilustrativ ' + item.demoStock}</small>
       <h2 id="product-name">{item.name}</h2>
-      <p>{restricted ? 'Termină Taste the World ca să primești reducerea de 50% la următorul meniu BUNZO.' : item.detail}</p>
+      <p>{!owned && restricted
+        ? item.minLevel ? 'Ajungi la nivelul ' + item.minLevel + ' și primești o seară VIP gratuită în Nibiru Arena.'
+          : 'Termină Taste the World ca să primești reducerea de 50% la următorul meniu BUNZO.'
+        : item.detail}</p>
       {owned ? <>
-        <div className={s.code}><strong>{owned.code}</strong><span>{owned.usedAt ? 'Folosit' : 'Disponibil'}</span></div>
         {owned.usedAt ? <button className={s.cta} onClick={close}>Înapoi la oferte</button>
           : confirm ? <>
             <p>Voucherul va apărea ca folosit și nu îl vei mai putea activa.</p>
@@ -141,35 +225,28 @@ export default function Shop() {
       : <p role="status">Se verifică soldul…</p>}
   </main>
 
+  const card = (item: Item) => <Offer key={item.id} item={item} progress={progress}
+    open={() => setParams({ item: item.id }, { replace: true, preventScrollReset: true })}/>
+  const ticket = golden(progress)
   return <main className={s.page}>
     <header>
       <Link to="/adventures"><ChevronLeft size={17}/> Quests</Link>
-      <Link to="/profile/vouchers"><Tickets size={17}/> Voucherele mele</Link>
+      <Balance value={progress.coins}/>
+      <Link to="/profile/vouchers" aria-label="Voucherele mele"><Tickets size={17}/> Vouchere</Link>
     </header>
     <div className={s.title}>
       <h1>Weekly Shop<span>.</span></h1>
-      <Price value={progress.coins} />
+      <Countdown/>
     </div>
-    <p>Ediția 01 · Demo. Ai {progress.xp} XP. Când cheltuiești monede, nivelul rămâne același.</p>
-    <GoldenTicket progress={progress}/>
-    <h2 className={s.heading}>Recompensele săptămânii</h2>
-    <p>Poți lua fiecare voucher o dată în această ediție.</p>
-    <div className={s.goods}>
-      {ITEMS.map(item => {
-        const owned = progress.purchases.find(p => p.id === item.id)
-        return <button key={item.id} className={s.card + (item.requires ? ' ' + s.special : '')}
-          onClick={() => setParams({ item: item.id }, { replace: true, preventScrollReset: true })}>
-          <div className={s.art + ' ' + s[item.tone]}><img src={image(item.art)} alt="" /></div>
-          <div className={s.info}>
-            <small>{item.requires ? 'Taste the World' : item.brand}</small>
-            <strong>{item.name}{item.requires && ' BUNZO'}</strong>
-            {owned ? <b><Check size={15}/>{owned.usedAt ? 'Folosit' : 'În vouchere'}</b>
-              : locked(progress, item) ? <b><LockKeyhole size={13}/> De deblocat</b>
-              : item.cost ? <Price value={item.cost} /> : <b>Ia voucherul gratuit</b>}
-          </div>
-        </button>
-      })}
-    </div>
+    <p>Schimbă monedele din quest-uri pe premii. Rămâi la nivelul {progress.level} cu {progress.xp} XP.</p>
+    {ticket && <GoldenTicket progress={progress}/>}
+    <div className={s.goods}>{weekly.map(card)}</div>
+    <p className={s.note}>Poți lua fiecare voucher o dată. Stocul și cronometrul sunt ilustrative. Ofertele nu se resetează luni.</p>
+    <h2 className={s.heading}>Cadouri din quest-uri</h2>
+    <div className={s.goods}>{gifts.map(card)}</div>
+    {!ticket && <GoldenTicket progress={progress}/>}
+    <h2 className={s.heading}>Alte recompense</h2>
+    <div className={s.goods}>{regular.map(card)}</div>
     {selected && <Product key={selected.id} item={selected} progress={progress} apply={apply}
       close={() => setParams({}, { replace: true, preventScrollReset: true })}/>}
   </main>

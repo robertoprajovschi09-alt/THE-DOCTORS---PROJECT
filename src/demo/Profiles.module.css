@@ -1,0 +1,34 @@
+.page { padding: calc(env(safe-area-inset-top,0px) + 10px) 18px 22px; color: var(--text); font-family: var(--font); }
+.page h1 { font-size: 34px; font-weight: 900; letter-spacing: -1.3px; margin: 8px 0 6px; }
+.page p { color: var(--text-2); font-size: 14px; margin: 0; line-height: 1.45; }
+.page .note { margin: 16px 3px 0; font-size: 12px; color: var(--muted); }
+.profiles, .summary { display: grid; gap: 12px; }
+.profiles { margin: 20px 0 4px; }
+.card { display: grid; gap: 4px; position: relative; overflow: hidden; width: 100%; color: #080808; border: 0; border-radius: 20px; padding: 18px; text-align: left; text-decoration: none; isolation: isolate; }
+.card:focus-visible { outline-color: var(--text); }
+.familie { background: var(--yellow); }
+.singur { background: var(--blue); }
+.cuplu { background: var(--pink); }
+.caption { font-weight: 850; font-size: 10px; text-transform: uppercase; letter-spacing: 1.1px; }
+.card strong { font-size: clamp(20px,6.3vw,26px); font-weight: 900; letter-spacing: -1px; line-height: 1.15; }
+.interests { display: flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; }
+.planet { position: absolute; width: 33%; right: 3%; top: 50%; translate: 0 -50%; transition: transform .24s; z-index: -1; }
+.card:hover .planet, .card:focus-visible .planet { transform: rotate(9deg) scale(1.05); }
+.status { display: inline-flex; gap: 6px; align-items: center; color: #fff; background: #080808; padding: 7px 11px; justify-self: start; border-radius: 24px; font-size: 12px; font-weight: 750; margin-top: 11px; }
+.back, .restore, .link, .shortcuts a, .primary, .artists { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; min-height: 44px; text-decoration: none; color: inherit; }
+.restore, .link, .primary { background: var(--surface); width: 100%; padding: 14px 15px; border-radius: 14px; border: none; margin-top: 10px; }
+.link svg:last-child, .primary svg:last-child, .shortcuts svg:last-child { margin-left: auto; }
+.restore { justify-content: center; }
+.primary { margin: 0; background: var(--text); color: var(--bg); font-size: 16px; }
+.shortcuts { padding: 0 15px; background: var(--surface); border-radius: 16px; }
+.shortcuts a { padding-block: 12px; gap: 14px; }
+.shortcuts a + a { border-top: 1px solid var(--line); }
+.shortcuts span { display: grid; gap: 3px; font-weight: 500; font-size: 12px; color: var(--text-2); }
+.shortcuts b { color: var(--text); font-size: 15px; font-weight: 800; }
+.artists { margin: -4px 0; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 355px) {
+  .card { padding: 15px 12px; }
+  .planet { right: 2%; width: 30%; }
+  .interests { font-size: 11px; }
+  .primary { font-size: 14px; }
+}

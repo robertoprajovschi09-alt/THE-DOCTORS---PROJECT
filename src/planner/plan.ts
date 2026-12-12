@@ -1,8 +1,6 @@
-import { useSyncExternalStore } from 'react'
-
 // Planificatorul Nibiru: 6 întrebări → un plan de zi. Locurile, orele și prețurile sunt fictive.
 export type Option = { id: string; label: string }
-export type Question = { id: Exclude<keyof Answers, 'from' | 'to' | 'other'>; title: string; multi?: boolean; options: Option[] }
+export type Question = { id: Exclude<keyof Answers, 'from' | 'to' | 'other' | 'size'>; title: string; multi?: boolean; options: Option[] }
 
 export const QUESTIONS: Question[] = [
   {
@@ -35,6 +33,7 @@ export type Answers = {
   company: string[]
   avoid: string[]
   wish: string[]
+  size?: number // grupul din profilul demo, editabil la pasul 4
   other: Partial<Record<Question['id'], string>> // textul de la „scrie tu”
 }
 export const EMPTY: Answers = { from: null, to: null, time: [], budget: [], company: [], avoid: [], wish: [], other: {} }
@@ -43,11 +42,13 @@ export const EMPTY: Answers = { from: null, to: null, time: [], budget: [], comp
 
 type Spot = { place: string; zone: string; what: string; cost: number; min: number; slot: 'a' | 'b' | 'c'; tags: string[] }
 // zone: N (nord: Arena, Muzeu), C (centru: Promenada, Berăria), S (sud: Hype Play, Parc, Luno)
+// Prețul unei intrări nu se aplică afișelor gratuite de la exterior.
+export const ADMISSION = { museum: 45, wheel: 30 }
 const SPOTS: Spot[] = [
-  { place: 'Muzeul Planetelor', zone: 'N', what: 'Turul planetelor, cu proiecții imersive', cost: 45, min: 60, slot: 'a', tags: ['calm', 'family'] },
+  { place: 'Muzeul Planetelor', zone: 'N', what: 'Turul planetelor, cu proiecții imersive', cost: ADMISSION.museum, min: 60, slot: 'a', tags: ['calm', 'family'] },
   { place: 'Hype Play', zone: 'S', what: 'VR, role și provocări pe echipe', cost: 60, min: 75, slot: 'a', tags: ['active', 'friends', 'family'] },
   { place: 'Luno Bistro', zone: 'S', what: 'Prânz pe terasa din capătul Promenadei', cost: 70, min: 50, slot: 'a', tags: ['food', 'calm'] },
-  { place: 'Roata panoramică', zone: 'S', what: 'O tură cu tot festivalul la picioare', cost: 30, min: 25, slot: 'a', tags: ['family', 'calm'] },
+  { place: 'Roata panoramică', zone: 'S', what: 'O tură cu tot festivalul la picioare', cost: ADMISSION.wheel, min: 25, slot: 'a', tags: ['family', 'calm'] },
   { place: 'Parcul de distracții', zone: 'S', what: 'Carusele și tiroliana, cât e încă lumină', cost: 55, min: 60, slot: 'b', tags: ['active', 'friends', 'family'] },
   { place: 'Berăria Nibiru', zone: 'C', what: 'Cină și concert live pe scena berăriei', cost: 90, min: 90, slot: 'b', tags: ['food', 'friends'] },
   { place: 'Promenada Nibiru', zone: 'C', what: 'Street food și plimbare la apus', cost: 40, min: 45, slot: 'b', tags: ['food', 'calm', 'family'] },
@@ -62,7 +63,7 @@ export type Plan = { stops: Stop[]; total: number; limit: number | null; tips: s
 
 const START = { a: 14 * 60, b: 18 * 60, c: 22 * 60, d: 16 * 60 }
 const LIMIT: Record<string, number | null> = { a: 200, b: 500, c: null, d: null }
-const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+export const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
 export function buildPlan(a: Answers): Plan {
   const time = (a.time[0] ?? 'b') as keyof typeof START
@@ -129,24 +130,6 @@ export function buildPlan(a: Answers): Plan {
   if (wish === 'b') tips.push('Deschide tab-ul Quests când ajungi: ai misiuni lângă opririle tale.')
   return { stops, total, limit, tips }
 }
-
-/* ---------------- Starea salvată ---------------- */
-
-export type Saved = { answers: Answers; plan: Plan } | null
-const KEY = 'nibiru.planner'
-let saved: Saved = (() => {
-  try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') } catch { return null }
-})()
-const listeners = new Set<() => void>()
-export function savePlan(v: Saved) {
-  saved = v
-  try {
-    if (v) localStorage.setItem(KEY, JSON.stringify(v))
-    else localStorage.removeItem(KEY)
-  } catch { /* fără stocare */ }
-  listeners.forEach(l => l())
-}
-export const useSavedPlan = () => useSyncExternalStore(l => (listeners.add(l), () => listeners.delete(l)), () => saved)
 
 /* ---------------- Date ---------------- */
 

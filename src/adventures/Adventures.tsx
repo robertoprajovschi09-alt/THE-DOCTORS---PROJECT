@@ -1,3 +1,5 @@
+import { Milestone } from './Milestone'
+import { activeDemo, scopedKey } from '../demo/session'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Clock3, Footprints, Ticket, Store, Users, ArrowLeft, ArrowUpRight, MapPin, Map as MapIcon, ChevronRight } from 'lucide-react'
@@ -19,9 +21,9 @@ const stationById = (id?: string) => STATIONS.find(st => st.id === id)
 const questById = (id?: string | null) => QUESTS.find(q => q.id === id)
 const done = (p: Progress, id: Series) => p.stamps.some(stamp => stamp.id === id)
 const stepsFor = (p: Progress, id: Series) => p.steps.filter(step => step.id === id)
-const entrance = 'nibiru.adventures.view'
+const entrance = scopedKey('nibiru.adventures.view')
 const inFestival = () => {
-  try { return JSON.parse(localStorage.getItem(entrance) || '{}').inNibiru === true }
+  try { return JSON.parse(localStorage.getItem(entrance) || '{}').inNibiru ?? !!activeDemo }
   catch { return false }
 }
 const top = () => window.scrollTo(0, 0)
@@ -43,12 +45,13 @@ export default function Adventures() {
   const { progress, error, refresh, apply } = usePassport()
   const [entered, setEntered] = useState(inFestival)
   const [travelling, travel] = useState(false)
+  const [gift, setGift] = useState(false)
   const [wins, setWins] = useState<Win[]>([])
   const [selection, select] = useState<Series | null>(null)
   const selected = linked?.id ?? selection
   const [pending, setPending] = useState('')
   const [notice, setNotice] = useState<{ text: string; bad?: boolean; key?: string }>()
-  const [prefs, setPrefs] = useState<Preferences>({ interest: '', size: 1, freeOnly: false })
+  const [prefs, setPrefs] = useState<Preferences>({ interest: activeDemo ? 'profile' : '', size: activeDemo?.size ?? 1, freeOnly: false })
   const [action, setAction] = useState<Action['action']>()
   const sending = useRef(false)
   const inside = !!(room || code || entered)
@@ -104,6 +107,7 @@ export default function Adventures() {
           station: changes.find(step => step.id === q.id)?.station })
         xp += q.xp
       }
+      setGift(progress.level < 5 && result.level === 5 && result.awarded.length > 0)
       setWins(queue)
       enter(true)
       const changed = changes.find(step => step.id !== 'worlds') ?? changes[0]
@@ -157,14 +161,14 @@ export default function Adventures() {
             {room || scan ? <Confirm code={scan} room={room} {...commands} />
               : q ? <Mission key={q.id} q={q} progress={progress} spot={spot?.quest === q.id && !offer ? spot : undefined} {...commands} />
               : <>
-                <Discovery progress={progress} setPrefs={setPrefs} searching={action === 'offer'} {...commands} />
-                <Catalog progress={progress} show={show} busy={commands.busy} />
-                <div id="qr-scan" style={accent({ color: 'pink' })}><Scanner busy={commands.busy} onCode={commands.onCode} /></div>
                 <Link to="/shop" className={s.shop}>
                   <Store size={26} />
                   <span><strong>Weekly Shop</strong><small>Ai {progress.coins} monede pentru premii</small></span>
                   <ArrowUpRight size={24} />
                 </Link>
+                <Discovery progress={progress} setPrefs={setPrefs} searching={action === 'offer'} {...commands} />
+                <Catalog progress={progress} show={show} busy={commands.busy} />
+                <div id="qr-scan" style={accent({ color: 'pink' })}><Scanner busy={commands.busy} onCode={commands.onCode} /></div>
                 <Stamps progress={progress} />
                 <Rewards progress={progress} />
                 <div className={s.demoTools}>
@@ -176,7 +180,8 @@ export default function Adventures() {
                 </div>
               </>}
           </div>}
-      {wins[0] && <Celebration key={wins[0].quest.id} win={wins[0]} hasNext={wins.length > 1} onNext={() => { setWins(w => w.slice(1)); top() }} />}
+      {gift && !wins.length && <Milestone apply={apply} onClose={() => setGift(false)} />}
+      {wins[0] && <Celebration key={wins[0].quest.id} win={wins[0]} hasNext={wins.length > 1 || gift} onNext={() => { setWins(w => w.slice(1)); top() }} />}
     </div>
   )
 }
@@ -330,7 +335,7 @@ function Discovery({ progress, prefs, run, busy, searching, setPrefs }: Commands
   return (
     <section className={s.console}>
       <div className={s.consoleHead}>
-        <span>Radar NIBIRU</span>
+        <span>{activeDemo ? 'Radar · ' + activeDemo.name : 'Radar NIBIRU'}</span>
         <span className={s.unavailable}>⊘ indisponibil pentru tine</span>
       </div>
       <span className={s.legend}>
@@ -347,6 +352,7 @@ function Discovery({ progress, prefs, run, busy, searching, setPrefs }: Commands
         <div className={s.filters}>
           <label>Ce preferi?
             <select value={prefs.interest} onChange={e => setPrefs({ ...prefs, interest: e.target.value })}>
+              {activeDemo && <option value="profile">Pentru {activeDemo.name}</option>}
               <option value="">Orice activitate</option>
               {QUESTS.filter(q => q.id !== 'worlds').map(q => <option key={q.id} value={q.id}>{q.tag}</option>)}
               <option value="family">În familie</option>
@@ -367,20 +373,23 @@ function Discovery({ progress, prefs, run, busy, searching, setPrefs }: Commands
 }
 
 function Catalog({ progress, show, busy }: Pick<Commands,'show' | 'busy'> & { progress: Progress }) {
+  const preferred = activeDemo?.quests ?? []
+  const rank = (q: Quest) => (done(progress,q.id) ? 10 : 0) + (preferred.includes(q.id) ? preferred.indexOf(q.id) : 3)
+  const ordered = activeDemo ? [...QUESTS].sort((a,b) => rank(a) - rank(b)) : QUESTS
   return (
     <section className={s.section}>
       <div className={s.secHead}>
-        <h3>Misiunile tale</h3>
+        <h3>{activeDemo ? 'Pentru tine' : 'Misiunile tale'}</h3>
         <span className={s.mono}>{QUESTS.filter(q => done(progress, q.id)).length}/{QUESTS.length}</span>
         <Link className={s.mapLink} to="/map"><MapIcon size={16} />Hartă</Link>
       </div>
-      <div className={s.series}>{QUESTS.map(q => {
+      <div className={s.series}>{ordered.map(q => {
         const earned = done(progress, q.id)
         return <button key={q.id} data-series={q.id} onClick={() => show(q.id)} className={s.tile} style={accent(q)} disabled={busy}>
           <span className={s.tilePic}><QuestArt level={q.level} /></span>
           <span className={s.tileBody}>
             <strong>{q.title}</strong>
-            <small>{q.id === 'worlds' && !earned ? 'Activă în fundal' : q.tag} · +{q.xp} XP</small>
+            <small>{q.id === 'worlds' && !earned ? 'Activă în fundal' : preferred.includes(q.id) && !earned ? 'Recomandat' : q.tag} · +{q.xp} XP</small>
           </span>
           <span className={s.tileCount}>
             {earned ? <IcCheck size={18} className={s.finished} aria-label="Finalizat" /> : `${stepsFor(progress, q.id).length}/${q.total}`}

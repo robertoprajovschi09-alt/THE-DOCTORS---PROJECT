@@ -8,8 +8,27 @@ Prototip independent pentru Hackstage 2026, în React și TypeScript pe Cloudfla
 
 1. În **Acasă**, căutați „Galaxia”. Urmați **Adaugă în coș → Simulează comanda → Biletele mele**. Biletele există doar în fila curentă. Aplicația nu procesează plăți și nu emite bilete reale.
 2. În [Locații](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/map), căutați **Nibiru Arena** și apăsați **Program**. În **Calendar** apar toate evenimentele în ordine.
-3. În **Profil → Pașaportul meu**, apăsați **Deschide pașaportul**. Pe pagina 5 apar toate ștampilele obținute. Preferințele din carnet se resetează la redeschidere. Soldul și ștampilele se păstrează în Cloudflare D1.
+3. În **Profil → Pașaportul meu**, apăsați **Deschide pașaportul**. Pe pagina 5 apar toate ștampilele obținute. Preferințele din carnet se păstrează în acest browser, separat pe profil. Soldul și ștampilele se păstrează în Cloudflare D1.
 4. Numele de test, emailul, tema și limba meniului se păstrează în browser. **Deconectează-te** resetează profilul local și biletele. Pașaportul folosește un vizitator fictiv separat. Unele opțiuni din profil sunt doar ilustrative.
+
+## Trei vizitatori la aceeași ediție
+
+Deschideți [Profiluri demo](https://the-doctors-nibiru-demo.robertoprajovschi09.workers.dev/#/demo) sau alegeți **Profil → Profiluri demo**. Selectați profilul înainte de a intra în sesiunea operatorului. Pentru a păstra profilul la scanare, folosiți scannerul din Quests în aceeași filă.
+
+| Profil | Prima vizită | Sugestie inițială | Sold de pornire |
+| --- | --- | --- | --- |
+| Familia Popescu, 4 persoane | Plan Echilibrat, 19–20 iulie | Secret Planet · BUNZO | 100 XP și 20 de monede |
+| Alex, o persoană | Fă-mi planul, 19 iulie | Beat the Game · CRISPO | 0 XP și 0 monede |
+| Maria și David, 2 persoane | Plan Descoperire, 19–21 iulie | Summer Dump · SOLIA | 600 XP și 120 de monede |
+
+1. În profilul lui Alex alegeți **Fă-mi planul → Completează pentru Alex → Construiește planul**. Schimbați varianta și deschideți traseul spre prima oprire. **Reia demonstrația** șterge doar planul lui Alex.
+2. Pe profilul familiei, deschideți **Quests → Cere quest**. Radarul caută patru locuri. Pentru a arăta o redirecționare, intrați în sesiunea operatorului cu scannerul din Quests și închideți muzeul din panou. Cereți o nouă ofertă.
+3. Cu Maria și David, deschideți **Weekly Shop**, confirmați oferta SOLIA de 20 de monede și verificați **Profil → Vouchere**. XP-ul rămâne la 600. Folosirea voucherului este simulată, o singură dată. La nivelul 5 se poate revendica gratuit accesul VIP în Nibiru Arena.
+4. Alegeți **Schimbă profilul → Revino la profilul meu**. Contul inițial își păstrează soldul și progresul.
+
+Calendarul folosește programul fictiv din iulie 2027. Planificatorul calculează opririle din ziua sosirii și prețurile pentru tot grupul. Artiștii apar separat pentru întreaga vizită. Biletele la concerte nu intră în total. Planul se adaptează disponibilității, fără să rezerve locuri.
+
+Profilul activ este separat pe filă. Planurile, preferințele și favoritele sunt locale. Worker-ul acceptă în antetul `X-Nibiru-Demo` doar identificatorii din [lista de profiluri](src/demo/people.ts). El separă progresul în D1 printr-o amprentă a sesiunii și profilului. Soldurile de start sunt calculate pe server, fără ștampile, coduri sau vizite inventate. Niciun profil demo nu acordă beneficii reale. Stocul și timpul rămas în shop sunt ilustrative.
 
 ## Harta interactivă
 

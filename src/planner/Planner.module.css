@@ -271,3 +271,74 @@
 @media (prefers-reduced-motion: reduce) {
   .overlay *, .overlay, .card * { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 }
+
+/* Planuri personalizate */
+.fill, .size, .review button, .event {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 15px/1.35 var(--font);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.fill { margin-bottom: 14px; color: var(--on-accent); background: var(--blue); border: none; }
+.size { margin-top: 12px; }
+.size select { min-width: 60px; padding: 6px; border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.help { margin: 8px 0 12px; color: var(--text-2); font: 500 14px/1.45 var(--font); }
+.budget .help { margin-bottom: 0; font-size: 13px; }
+.review { display: grid; gap: 8px; padding-bottom: 12px; }
+.review svg { flex: none; }
+.chips button, .availability button, .stopMeta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  padding: 4px 0;
+  border: 0;
+  cursor: pointer;
+  background: none;
+  color: var(--blue);
+  font: 800 13px var(--font);
+  text-decoration: underline;
+}
+.stopMeta a { text-decoration: none; min-height: 34px; }
+.stopMeta > span { font-size: 12px; color: var(--muted); }
+.variants { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 16px 0 12px; }
+.variants button {
+  display: grid;
+  gap: 5px;
+  padding: 12px 1px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 clamp(11px, 3.35vw, 14px) var(--font);
+  cursor: pointer;
+}
+.variants strong { font-weight: 900; }
+.variants button[aria-pressed='true'] { background: var(--blue); color: var(--on-accent); border-color: var(--blue); }
+.availability { font: 600 13px/1.5 var(--font); color: var(--text-2); }
+.availability i { display: inline-block; vertical-align: 1px; border-radius: 50%; width: 8px; height: 8px; background: #45be89; }
+.availability b { color: var(--blue); }
+.subhead { margin: 21px 0 0; font-size: 20px; letter-spacing: -0.5px; font-weight: 900; }
+.subhead + .timeline { margin-top: 4px; }
+.event { padding: 8px; margin-top: 6px; }
+.event img { border-radius: 10px; object-fit: cover; }
+.event span { margin-left: auto; font-size: 13px; color: var(--text-2); }
+:root[data-theme='light'] :is(.chips button, .availability button, .availability b, .stopMeta a) { color: #1d6a94; }
+@media (max-width: 380px) {
+  .foot { gap: 4px; padding-inline: 12px; }
+  .foot .next { padding-inline: 10px; gap: 4px; font-size: 14px; }
+  .planBody { padding-inline: 14px; }
+  .timeline li { gap: 7px; }
+  .planLinks { gap: 10px; }
+}

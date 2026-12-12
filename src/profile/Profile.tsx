@@ -1,3 +1,5 @@
+import { activeDemo } from '../demo/session'
+import { DemoSummary, ProfileLink } from '../demo/Profiles'
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { BookOpen } from 'lucide-react'
@@ -58,6 +60,7 @@ export default function Profile() {
     <main className={s.page}>
       <h1 className={s.title}>{t('account')}</h1>
 
+      {activeDemo ? <DemoSummary person={activeDemo} /> : <>
       <div className={s.card}>
         <div className={s.avatar}>{prefs.name.trim().charAt(0).toUpperCase() || '?'}</div>
         {editing ? (
@@ -96,6 +99,7 @@ export default function Profile() {
         )}
       </div>
 
+      <ProfileLink />
       <div className={s.notice}>
         {tickets.length > 0 ? (
           <Link to="/tickets">{t('myTickets')} ({tickets.length}) · Demo <ArrowRight size={14} /></Link>
@@ -106,6 +110,7 @@ export default function Profile() {
         </>}
       </div>
 
+      </>}
       <Section title="secTickets" rows={[
         { key: 'passport', Icon: BookOpen, to: '/pasaport' },
         { key: 'myTickets', Icon: Tickets, to: '/tickets' },
@@ -136,11 +141,11 @@ export default function Profile() {
         {(['privacy', 'campaigns', 'terms', 'cookies'] as const).map(k => <Link key={k} to={`/profile/${k}`}>{t(k)}</Link>)}
       </nav>
 
-      <button className={`${s.row} ${s.logout}`} onClick={() => { clearSelection(); resetPrefs(); navigate('/') }}>
+      {activeDemo ? <Link className={s.row} to="/demo">Schimbă profilul demo</Link> : <button className={`${s.row} ${s.logout}`} onClick={() => { clearSelection(); resetPrefs(); navigate('/') }}>
         <LogOut size={24} className={s.rowIcon} />
         <span className={s.rowLabel}>{t('logout')}</span>
         <ChevronRight size={18} className={s.chev} />
-      </button>
+      </button>}
     </main>
   )
 }

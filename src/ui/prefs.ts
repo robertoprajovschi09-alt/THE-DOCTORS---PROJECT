@@ -1,3 +1,4 @@
+import { activeDemo, scopedKey } from '../demo/session.ts'
 import { useSyncExternalStore } from 'react'
 
 // Preferințe locale (temă, limbă, profil demo), salvate în localStorage.
@@ -8,8 +9,8 @@ export type Prefs = {
   email: string
 }
 
-const KEY = 'nibiru.prefs'
-const DEFAULTS: Prefs = { theme: 'dark', lang: 'ro', name: 'Vizitator Demo', email: 'demo@nibiru.test' }
+const KEY = scopedKey('nibiru.prefs')
+const DEFAULTS: Prefs = { theme: 'dark', lang: 'ro', name: activeDemo?.name ?? 'Vizitator Demo', email: (activeDemo?.id ?? 'demo') + '@nibiru.test' }
 
 function load(): Prefs {
   try {

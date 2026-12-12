@@ -1,13 +1,44 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 import booklet from '../../mockups/pasaport-nibiru.html?raw'
+import { personFor } from '../demo/people'
+import { activeDemo, scopedKey } from '../demo/session'
 import { IcChevronLeft } from '../ui/icons'
 import { useT } from '../ui/prefs'
 import { usePassport, type Progress } from './progress'
 import { QUEST_XP, coinsFor, rankOf } from './rules'
 import s from './Passport.module.css'
 
-// The sandboxed srcDoc has an opaque origin. Send only the public reward display.
+const answerKey = scopedKey('nibiru.passport.answers.v1')
+// Use the booklet's own options to validate messages and stored data against the same catalog.
+const catalog = Array.from(
+  new DOMParser().parseFromString(booklet, 'text/html').querySelectorAll<HTMLElement>('.chips[data-key]'),
+  group => ({ key: group.dataset.key!, options: group.textContent.split(',') }),
+)
+function validAnswers(value: unknown) {
+  if (!value || typeof value !== 'object' || Object.keys(value).length !== catalog.length) return false
+  return catalog.every(({ key, options }) => {
+    const list = (value as Record<string, unknown>)[key]
+    return Array.isArray(list) && list.length <= options.length && new Set(list).size === list.length
+      && list.every(item => options.includes(item))
+  })
+}
+
+// Only send display fields from a fictional profile. The iframe never receives an account identifier.
+function showProfile(frame: HTMLIFrameElement) {
+  const profile = activeDemo && {
+    name: activeDemo.name, kind: activeDemo.kind, size: activeDemo.size,
+    from: activeDemo.planner.from, to: activeDemo.planner.to,
+  }
+  let answers = personFor(activeDemo?.id)?.answers
+  try {
+    const saved = JSON.parse(localStorage.getItem(answerKey) ?? 'null')
+    if (validAnswers(saved)) answers = saved
+  } catch { /* Start from the demo or booklet defaults if storage is unavailable. */ }
+  if (profile || answers) frame.contentWindow?.postMessage({ type: 'passport-profile', profile, answers }, '*')
+}
+
+// A sandboxed srcDoc without allow-same-origin has an opaque origin.
 function showProgress(frame: HTMLIFrameElement | null, progress: Progress | null) {
   if (!progress) return
   const { xp, coins } = progress
@@ -27,6 +58,22 @@ export default function Passport() {
     : { to: '/profile', text: t('profile') }
   const { progress, error, refresh } = usePassport()
   useEffect(() => { showProgress(frame.current, progress) }, [progress])
+  useEffect(() => {
+    function save(event: MessageEvent) {
+      const sender = frame.current?.contentWindow
+      if (!sender || event.source !== sender || event.origin !== 'null' || event.data?.type !== 'passport-answers') return
+      const { answers } = event.data
+      if (!validAnswers(answers)) return
+      let ok = false
+      try {
+        localStorage.setItem(answerKey, JSON.stringify(answers))
+        ok = true
+      } catch { /* Keep the changes visible and tell the visitor they were not saved. */ }
+      sender.postMessage({ type: 'passport-saved', ok }, '*')
+    }
+    window.addEventListener('message', save)
+    return () => window.removeEventListener('message', save)
+  }, [])
   return (
     <main className={s.page}>
       <header className={s.header}>
@@ -46,7 +93,10 @@ export default function Passport() {
         referrerPolicy="no-referrer"
         srcDoc={booklet}
         ref={frame}
-        onLoad={() => showProgress(frame.current, progress)}
+        onLoad={event => {
+          showProfile(event.currentTarget)
+          showProgress(event.currentTarget, progress)
+        }}
       />
     </main>
   )

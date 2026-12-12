@@ -1,3 +1,4 @@
+import { scopedKey } from '../demo/session.ts'
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowDownUp, ArrowLeft, ArrowUpRight, Bookmark, Check, ChevronRight, Compass, Footprints, List, Map as MapIcon, MapPin, Search, X, type LucideIcon } from 'lucide-react'
@@ -10,7 +11,7 @@ import { GROUPS, PLACES, findPlace, keywords, normalize, stationsFor, type Place
 import { FestivalMap, Wordmark } from './FestivalMap'
 import s from './Map.module.css'
 
-const bookmarks = 'nibiru.map.saved.v1'
+const bookmarks = scopedKey('nibiru.map.saved.v1')
 const media = window.matchMedia('(min-width: 800px)')
 const listen = (onChange:()=>void) => {
   media.addEventListener('change',onChange)

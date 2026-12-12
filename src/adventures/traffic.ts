@@ -34,7 +34,7 @@ export function worldFor(point: Station) {
   return null
 }
 
-export function recommend(p: Journey, request: RequestOffer, today: string, skipped: string[]): Station | undefined {
+export function recommend(p: Journey, request: RequestOffer, today: string, skipped: string[], preferences: Series[] = []): Station | undefined {
   const size = request.size ?? 1
   if (!Number.isInteger(size) || size < 1 || size > 6) return
   const worlds = p.steps.filter(step => step.id === 'worlds')
@@ -54,7 +54,14 @@ export function recommend(p: Journey, request: RequestOffer, today: string, skip
 
     const load = loadPercent(area)
     const family = request.interest === 'family' && ['museum', 'planet', 'sunset', 'basket', 'neon'].includes(point.id)
+    // Never override a manual choice. Prefer the visitor's top three within
+    // available destinations, with crowding and recent refusals taking precedence.
+    const rank = !request.id && request.interest === 'profile' ? preferences.indexOf(point.quest) : -1
+    // Keep an uncongested alternative in the primary quest ahead of a
+    // slightly shorter walk in a different quest (e.g. museum → SOLIA).
+    const affinity = rank === 0 && load < 70 ? 46 : ([35, 18, 8][rank] ?? 0)
     const score = load + point.walk * 2 + (skipped.includes(point.id) ? 150 : 0)
+      - affinity
       - (request.interest === point.quest || family ? 28 : 0)
       - (p.steps.some(s => s.id === point.quest) ? 8 : 0)
     return [{ point, score, critical: Number(load >= criticalAt) }]

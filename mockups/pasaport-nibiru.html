@@ -126,7 +126,7 @@
   .f strong { display: block; font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .f strong.mono { font: 700 11.5px "Space Mono", monospace; }
   .sign { margin-top: 10px; display: flex; align-items: end; justify-content: space-between; gap: 10px; }
-  .sign .sig { flex: 1; border-bottom: 1px solid var(--line); font: 600 26px/1 Caveat, cursive; color: var(--blue); padding-bottom: 2px; }
+  .sign .sig { flex: 1; border-bottom: 1px solid var(--line); font: italic 600 clamp(16px, 4.7vw, 19px)/1.2 Georgia, serif; color: var(--blue); padding-bottom: 2px; }
   .sign small { display: block; color: var(--muted); font-size: 7.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-top: 3px; }
   .level { text-align: right; white-space: nowrap; }
   .level b { font-size: 21px; font-weight: 900; color: var(--yellow); }
@@ -163,22 +163,31 @@
   .q { margin-bottom: 13px; }
   .q h3 { margin: 0 0 7px; display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; line-height: 1.25; }
   .q h3 .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--pink)); box-shadow: 0 0 10px var(--c, var(--pink)); }
-  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip {
-    padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px;
-    background: var(--paper-2); color: var(--muted);
-    font: 600 10.5px Inter, sans-serif; cursor: pointer;
+    min-height: 32px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--paper-2); color: #d3cad9;
+    font: 600 11.5px Inter, system-ui, sans-serif; cursor: pointer;
     transition: background .2s, color .2s, border-color .2s, transform .15s;
   }
   .chip:active { transform: scale(.94); }
-  .chip.on { background: var(--c, var(--pink)); border-color: transparent; color: #000; }
-  .chip.on::before { content: "✓ "; font-weight: 900; }
-  .artists { display: grid; gap: 5px; }
-  .artist { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 8px; background: var(--paper-2); border: 1px solid var(--line); }
-  .artist i { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, var(--a), #000); flex: none; }
-  .artist b { font-size: 11.5px; }
-  .artist span { margin-left: auto; color: var(--muted); font: 10px "Space Mono", monospace; }
-  .page.active .chip, .page.active .artist { animation: rise .5s backwards; animation-delay: calc(var(--i) * 35ms + .35s); }
+  .chip[aria-pressed=true] { background: var(--c, var(--pink)); border-color: transparent; color: #000; }
+  .chip[aria-pressed=true]::before { content: "✓ "; font-weight: 900; }
+  .artists { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .artists .chip { display: flex; align-items: center; gap: 6px; min-height: 40px; border-radius: 9px; text-align: left; }
+  .artists .chip::before {
+    content: "♪"; display: grid; place-items: center; flex: none; width: 20px; height: 20px;
+    border-radius: 50%; background: #100d18; color: var(--c);
+  }
+  .artists .chip[aria-pressed=true]::before { content: "✓"; }
+  [data-title="Spectacole"] .chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  [data-title="Spectacole"] .chip { grid-column: span 3; overflow-wrap: anywhere; }
+  [data-key=spectacole] .chip:nth-child(n+3):nth-child(-n+8),
+  [data-key=recompense] .chip:nth-child(n+3):nth-child(-n+5) { grid-column: span 2; }
+  [data-title="Spectacole"] .chip { min-height: 31px; border-radius: 9px; font-size: 11px; line-height: 1.15; padding: 3px; }
+  [data-key=mancare] .chip, [data-key=atractii] .chip { padding-inline: 8px; }
+  .saved { color: var(--blue); font: 600 11px Inter, system-ui, sans-serif; }
+  .page.active .chip { animation: rise .35s backwards; animation-delay: calc(var(--i) * 25ms + .25s); }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
   /* Pagina de ștampile (vize) */
@@ -254,8 +263,14 @@
     .mrz { margin: auto -14px -12px -18px; padding: 9px 5px 9px 16px; font-size: 9px; }
     .head { margin-bottom: 8px; padding-bottom: 7px; }
     .q { margin-bottom: 8px; }
-    .artist { padding-block: 4px; }
-    .chip { padding-inline: 7px; }
+    .chips { gap: 4px; }
+    .chip { min-height: 29px; padding: 4px 7px; font-size: 11px; }
+    .artists .chip { min-height: 34px; }
+    .folio { padding-top: 3px; }
+    [data-title="Gusturi"] .q { margin-bottom: 5px; }
+    [data-title="Spectacole"] .chip { min-height: 26px; font-size: 10px; padding: 1px 3px; }
+    [data-key=mancare] .chip, [data-key=atractii] .chip { min-height: 27px; padding-inline: 6px; }
+    .artists .chip::before { width: 16px; height: 16px; }
     .controls { gap: 6px; }
     .btn { padding-inline: 14px; }
   }
@@ -316,17 +331,16 @@
           <svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="40" r="22" fill="#000" opacity=".82"/><path d="M8 110c2-28 20-42 42-42s40 14 42 42z" fill="#000" opacity=".82"/></svg>
         </div>
         <div class="fields">
-          <div class="f full"><small>Nume / Surname</small><strong id="surname">VIZITATOR</strong></div>
-          <div class="f full"><small>Prenume / Given name</small><strong id="given">DEMO</strong></div>
-          <div class="f"><small>Vârstă</small><strong>18–25 ani</strong></div>
-          <div class="f"><small>Cetățenie</small><strong>NIBIRU</strong></div>
-          <div class="f"><small>Emis la</small><strong class="mono">12.12.2026</strong></div>
-          <div class="f"><small>Valabil</small><strong class="mono">31.08.2027</strong></div>
-          <div class="f full"><small>Nr. pașaport</small><strong class="mono">NB 2027 004821</strong></div>
+          <div class="f full"><small>Titular</small><strong id="holder">Vizitator Demo</strong></div>
+          <div class="f"><small>Profil</small><strong id="kind">Demo</strong></div>
+          <div class="f"><small>Persoane</small><strong id="size">1</strong></div>
+          <div class="f"><small>Sosire</small><strong class="mono" id="from">—</strong></div>
+          <div class="f"><small>Plecare</small><strong class="mono" id="to">—</strong></div>
+          <div class="f full"><small>Ediție</small><strong class="mono">NIBIRU 2027</strong></div>
         </div>
       </div>
       <div class="sign">
-        <div><div class="sig">Vizitator D.</div><small>Semnătura titularului</small></div>
+        <div><div class="sig" id="sig">Vizitator Demo</div><small>Semnătura titularului</small></div>
         <div class="level"><b id="xp">— XP</b><div class="awards" id="coins">— monede</div></div>
       </div>
       <div class="rank">
@@ -341,35 +355,30 @@
     <section class="leaf page" data-title="Muzică">
       <div class="head"><b>Muzică & artiști</b><span>02</span></div>
       <div class="q" style="--c:var(--pink)"><h3><i class="dot"></i>Ce muzică preferi?</h3>
-        <div class="chips" data-on="Electronică,Pop,Hip-hop">Electronică,Pop,Rock,Hip-hop,Latino,Manele,Acustic,Techno</div></div>
-      <div class="q" style="--c:var(--purple)"><h3><i class="dot"></i>Care sunt artiștii tăi preferați?</h3>
-        <div class="artists">
-          <div class="artist" style="--a:#ff95cc"><i></i><b>Luna Vega</b><span>pop</span></div>
-          <div class="artist" style="--a:#966fe6"><i></i><b>DJ Orbital</b><span>electronică</span></div>
-          <div class="artist" style="--a:#a3deff"><i></i><b>Kairo</b><span>hip-hop</span></div>
-          <div class="artist" style="--a:#ffcc5e"><i></i><b>Mara Dunel</b><span>acustic</span></div>
-        </div></div>
-      <div class="folio"><span>NB 2027 004821</span><span>02</span></div>
+        <div class="chips" data-key="muzica" data-on="Electronică,Pop,Hip-hop">Pop,House,Techno,Muzică comercială,Electronică,Rock,Hip-hop,Latino,Manele,Acustic</div></div>
+      <div class="q" style="--c:#c9a5ff"><h3><i class="dot"></i>Pe cine vrei să asculți?</h3>
+        <div class="chips artists" data-key="artisti">Lunera,Mada,Dariox,Kayro,Nova D.,The Midnights</div></div>
+      <div class="folio"><span class="saved" role="status">Atinge opțiunile ca să le schimbi</span><span>02</span></div>
     </section>
 
     <!-- Pagina 3 · mâncare + atracții -->
     <section class="leaf page" data-title="Gusturi">
       <div class="head"><b>Gusturi & atracții</b><span>03</span></div>
-      <div class="q" style="--c:var(--yellow)"><h3><i class="dot"></i>Care sunt preferințele tale culinare?</h3>
-        <div class="chips" data-on="Street food,Asiatică,Deserturi">Street food,Pizza,Grill,Asiatică,Vegetarian,Fructe de mare,Deserturi</div></div>
-      <div class="q" style="--c:var(--blue)"><h3><i class="dot"></i>Ce atracții ai vrea să încerci la NIBIRU?</h3>
-        <div class="chips" data-on="Roata panoramică,Tiroliană,Jocuri VR">Roata panoramică,Tiroliană,Carusele,Jocuri VR,Patinaj pe role,Padel sau baschet</div></div>
-      <div class="folio"><span>NB 2027 004821</span><span>03</span></div>
+      <div class="q" style="--c:var(--yellow)"><h3><i class="dot"></i>Ce ai vrea să mănânci?</h3>
+        <div class="chips" data-key="mancare" data-on="Street food,Asiatică,Deserturi">Burgeri,Pizza,Street food,Crispy chicken,Fresh bowls,Fructe de mare,Grill,Asiatică,Vegetarian,Deserturi</div></div>
+      <div class="q" style="--c:var(--blue)"><h3><i class="dot"></i>Ce atracții vrei să încerci?</h3>
+        <div class="chips" data-key="atractii" data-on="Roata panoramică,Tiroliană,Jocuri VR">Roata panoramică,Baschet,Padel,Muzeul Planetelor,Tiroliană,Gaming,Zone foto,Carusele,Jocuri VR,Patinaj pe role</div></div>
+      <div class="folio"><span class="saved" role="status">Atinge opțiunile ca să le schimbi</span><span>03</span></div>
     </section>
 
     <!-- Pagina 4 · spectacole + recompense -->
     <section class="leaf page" data-title="Spectacole">
       <div class="head"><b>Spectacole & recompense</b><span>04</span></div>
-      <div class="q" style="--c:var(--purple)"><h3><i class="dot"></i>Ce fel de spectacole sau expoziții îți plac?</h3>
-        <div class="chips" data-on="Stand-up,Proiecții imersive">Stand-up,Circ și acrobații,Cabaret,Proiecții imersive,Expoziții interactive</div></div>
-      <div class="q" style="--c:var(--pink)"><h3><i class="dot"></i>Ce recompense te-ar motiva să faci o misiune Adventures?</h3>
-        <div class="chips" data-on="Reduceri la mâncare,Ștampile de colecție,Monede">Reduceri la mâncare,Intrări la activități,Ștampile de colecție,Monede,Aleg după cât de distractivă e misiunea</div></div>
-      <div class="folio"><span>NB 2027 004821</span><span>04</span></div>
+      <div class="q" style="--c:#c9a5ff"><h3><i class="dot"></i>Ce spectacole îți plac?</h3>
+        <div class="chips" data-key="spectacole" data-on="Stand-up,Proiecții imersive">Spectacole de familie,Spectacole live,Magie,DJ Sets,Stand-up,Concerte,Cabaret,Circ și acrobații,Proiecții imersive,Expoziții interactive</div></div>
+      <div class="q" style="--c:var(--pink)"><h3><i class="dot"></i>Ce recompense ai vrea să câștigi?</h3>
+        <div class="chips" data-key="recompense" data-on="Reduceri la mâncare,Ștampile de colecție,Monede">Reduceri la mâncare,Experiențe gratuite,Bilete,Monede,Merchandise,Experiențe premium,Oferte pentru două persoane,Intrări la activități,Ștampile de colecție</div></div>
+      <div class="folio"><span class="saved" role="status">Atinge opțiunile ca să le schimbi</span><span>04</span></div>
     </section>
 
     <!-- Pagina 5 · ștampile -->
@@ -397,7 +406,7 @@
       </div>
       <div class="archive" id="archive" hidden></div>
       <button class="inBook archiveSwitch" id="archiveSwitch" aria-controls="archive" aria-expanded="false" hidden>Arhivă</button>
-      <div class="folio"><span>NB 2027 004821</span><span>05</span></div>
+      <div class="folio"><span>NIBIRU 2027</span><span>05</span></div>
     </section>
   </div>
 
@@ -488,27 +497,69 @@
   })()
   pages.forEach(p => p.insertAdjacentHTML('afterbegin', g))
 
-  // Chips: textul devine butoane; cele din data-on sunt bifate. Se pot comuta cu un tap.
-  document.querySelectorAll('.chips').forEach(box => {
-    const on = new Set((box.dataset.on || '').split(','))
-    const items = box.textContent.split(',').map(s => s.trim())
-    box.textContent = ''
-    items.forEach((t, i) => {
-      const b = document.createElement('button')
-      b.className = 'chip' + (on.has(t) ? ' on' : '')
-      b.textContent = t
-      b.style.setProperty('--i', i)
-      b.setAttribute('aria-pressed', on.has(t))
-      b.onclick = e => { e.stopPropagation(); b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')) }
-      box.append(b)
+  // Preferințele rămân în pagina părinte. Cartea izolată afișează doar opțiunile din catalog.
+  const groups = [...document.querySelectorAll('.chips')]
+  function statusText(text) {
+    document.querySelectorAll('.saved').forEach(node => { node.textContent = text })
+  }
+  for (const box of groups) {
+    const defaults = (box.dataset.on || '').split(',')
+    const items = box.textContent.split(',')
+    box.replaceChildren()
+    box.setAttribute('role', 'group')
+    box.setAttribute('aria-label', box.previousElementSibling.textContent)
+    items.forEach((value, i) => {
+      const button = document.createElement('button')
+      button.className = 'chip'
+      button.textContent = value
+      button.style.setProperty('--i', i)
+      button.setAttribute('aria-pressed', defaults.includes(value))
+      button.onclick = () => {
+        button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') !== 'true')
+        if (parent === window) return
+        const answers = Object.fromEntries(groups.map(group => [
+          group.dataset.key,
+          [...group.querySelectorAll('[aria-pressed=true]')].map(chip => chip.textContent)
+        ]))
+        parent.postMessage({ type: 'passport-answers', answers }, '*')
+      }
+      box.append(button)
     })
+  }
+  function showHolder(name) {
+    document.getElementById('holder').textContent = name
+    document.getElementById('sig').textContent = name
+    const code = name.normalize('NFD').toUpperCase().replace(/\p{Mark}/gu, '').replace(/[^A-Z]+/g, '<')
+    document.getElementById('mrz').textContent =
+      ('P<NBR' + code).padEnd(36, '<').slice(0, 36) + '\n' + 'NIBIRU<2027<COSTINESTI'.padEnd(36, '<')
+  }
+  showHolder(document.getElementById('holder').textContent)
+  window.addEventListener('message', event => {
+    if (event.source !== parent) return
+    const data = event.data
+    if (data?.type === 'passport-saved' && typeof data.ok === 'boolean') {
+      statusText(data.ok ? 'Salvat pe acest dispozitiv' : 'Stocare indisponibilă · nesalvat')
+      return
+    }
+    if (data?.type !== 'passport-profile') return
+    const { answers, profile } = data
+    if (groups.every(group => Array.isArray(answers?.[group.dataset.key]))) {
+      for (const group of groups) {
+        const selected = answers[group.dataset.key]
+        for (const chip of group.children) chip.setAttribute('aria-pressed', selected.includes(chip.textContent))
+      }
+    }
+    const kinds = { familie: 'Familie', singur: 'Singur', cuplu: 'Cuplu' }
+    if (!profile || !Object.hasOwn(kinds, profile.kind) || typeof profile.name !== 'string'
+      || !Number.isSafeInteger(profile.size) || profile.size < 1
+      || ![profile.from, profile.to].every(date => /^2027-\d{2}-\d{2}$/.test(date))) return
+    showHolder(profile.name)
+    document.getElementById('kind').textContent = kinds[profile.kind]
+    document.getElementById('size').textContent = profile.size
+    for (const id of ['from', 'to']) {
+      document.getElementById(id).textContent = profile[id].split('-').reverse().join('.')
+    }
   })
-  document.querySelectorAll('.artist').forEach((a, i) => a.style.setProperty('--i', i))
-
-  // Zona MRZ (ca la pașapoartele reale), din numele titularului.
-  const pad = (s, n) => (s + '<'.repeat(n)).slice(0, n)
-  document.getElementById('mrz').textContent =
-    pad('P<NBR' + 'VIZITATOR' + '<<' + 'DEMO', 36) + '\n' + pad('NB2027004821<9NBR0001018F2708311', 36)
 
   function render() {
     leaves.forEach((l, i) => {

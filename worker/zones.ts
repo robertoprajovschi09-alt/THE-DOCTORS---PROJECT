@@ -82,13 +82,14 @@ type RequestOffer = Extract<Action,{action:'offer'}>
 export async function reserve(c: Context, request: RequestOffer, progress: Progress) {
   const { db,hash,room,now } = c
   if (progress.offer) return 'Ai deja o invitație. Am reluat-o.'
-  const size = request.size ?? 1
+  const size = request.size ?? c.demo?.size ?? 1
   if (!Number.isInteger(size) || size<1 || size>6 || (request.id && !byId(request.id)) ||
     (request.station && !byStation(request.station))) throw new Problem('Verifică opțiunile alese.')
   const skipped = await db.prepare(`SELECT station FROM quest_offers WHERE visitor=? AND room=?
     AND closed='released' AND created>? ORDER BY created DESC LIMIT 4`).bind(hash,room,now-300000).all<{station:string}>()
   const day = dayInRomania(now)
-  const point = recommend(progress,request,day,skipped.results.map(r=>r.station))
+  const interest = request.interest ?? (c.demo ? 'profile' : '')
+  const point = recommend(progress,{ ...request, size, interest },day,skipped.results.map(r=>r.station),c.demo?.quests)
   if (!point) {
     if (request.id==='worlds' && progress.steps.some(s=>s.id==='worlds'&&s.day===day)) throw new Problem('Ai deja o lume azi. Revino în altă zi pentru următoarea.')
     throw new Problem('Nicio destinație disponibilă pentru această alegere. Încearcă altă opțiune sau revino mai târziu.',409)

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
-import { ArrowUpRight, ChevronRight } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, Gift } from 'lucide-react'
 import { usePassport } from '../passport/progress'
 import type { Progress } from '../passport/types'
 import { LEVELS, QUEST_XP, rankOf, type QuestId } from '../passport/rules'
@@ -21,6 +21,9 @@ export function Rewards({ progress, fromVouchers = false }: { progress: Progress
   return (
     <section className={s.list}>
       <h3>Recompensele tale</h3>
+      {!fromVouchers && level >= 5 && !purchases.some(item => item.id === 'vip5') && <Link className={s.perk} to="/shop?item=vip5">
+        <span><small>Nivel 5 · Cadou gratuit</small>Acces VIP Nibiru Arena</span><Gift size={20} />
+      </Link>}
       {bunzo && <Link className={s.perk} to="/shop?item=bunzo">
         <span><small>Taste the World · Weekly Shop</small>−50% la următorul meniu BUNZO</span><ChevronRight size={20} />
       </Link>}
@@ -66,7 +69,7 @@ export function PassportBand({ progress, fromVouchers = false }: { progress: Pro
     <Link to="/pasaport" state={{ fromQuests: !fromVouchers, fromVouchers }} className={s.band}
       aria-label={`Vezi pașaportul, nivel ${level}, ${xp} XP, ${coins} monede, ${name}, ${collected} din 6 ștampile`}>
       <div className={s.level}>
-        <small>Nivel</small>
+        <small>{level === 5 ? <Gift size={14} aria-label="Nivel cu premiu" /> : 'Nivel'}</small>
         <strong>{level}</strong>
       </div>
       <div className={s.xp}>

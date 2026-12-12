@@ -1,3 +1,5 @@
+import { Milestone } from '../adventures/Milestone'
+import { levelOf, QUEST_XP } from './rules'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Coins, Zap } from 'lucide-react'
@@ -53,6 +55,7 @@ function PromenadeStamp({ earned }: { earned: boolean }) {
 
 function Mission({ code }: { code?: string }) {
   const [state, setState] = useState<State>({ phase: 'loading' })
+  const [gift, setGift] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -71,6 +74,7 @@ function Mission({ code }: { code?: string }) {
     try {
       const progress = await claimQuest('promenada', code)
       setState({ phase: 'done', progress, awarded: progress.awarded })
+      setGift(progress.awarded && progress.level === 5 && levelOf(progress.xp - QUEST_XP.promenada) < 5)
     } catch (error) {
       setState(failure(error))
     }
@@ -80,6 +84,7 @@ function Mission({ code }: { code?: string }) {
   const canClaim = code && (state.phase === 'ready' || state.phase === 'claiming')
   return (
     <main className={s.page}>
+      {gift && <Milestone apply={progress => setState({ phase: 'done', progress, awarded: true })} onClose={() => setGift(false)} />}
       <header className={s.header}>
         <Link to="/pasaport"><IcChevronLeft size={20} /> Pașaport</Link>
         <span>Demo</span>

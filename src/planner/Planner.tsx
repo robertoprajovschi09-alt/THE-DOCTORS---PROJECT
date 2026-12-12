@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { activeDemo } from '../demo/session'
+import { budgetFor, groupSize, windowFor } from './itineraries'
+import { makePlan, savePlan, useSavedPlan } from './storage'
+import { DemoPlan } from './DemoPlan'
 import { IcArrowRight, IcCheck, IcChevronLeft, IcChevronRight, IcClose } from '../ui/icons'
 import {
-  EMPTY, MONTHS, QUESTIONS, buildPlan, iso, nice, nights, savePlan, useSavedPlan,
+  EMPTY, MONTHS, QUESTIONS, iso, nice, nights,
   type Answers, type Plan, type Question,
 } from './plan'
 import s from './Planner.module.css'
@@ -14,18 +18,28 @@ const STEPS = QUESTIONS.length + 1 // datele + 5 întrebări
 /* Cardul de pe Home                                                   */
 /* ------------------------------------------------------------------ */
 
+function visitDates(a: Answers) {
+  return a.from === a.to ? nice(a.from) : nice(a.from) + ' – ' + nice(a.to)
+}
+
+export function PlannerPage() {
+  const navigate = useNavigate()
+  return <PlannerSheet onClose={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/', { replace: true })} />
+}
+
 export function PlannerCard() {
+  const navigate = useNavigate()
   const saved = useSavedPlan()
   const [open, setOpen] = useState(false)
   return (
     <section className={s.cardWrap}>
-      <button className={s.card} onClick={() => setOpen(true)} aria-haspopup="dialog">
+      <button className={s.card} onClick={() => activeDemo ? navigate('/plan') : setOpen(true)} aria-haspopup="dialog">
         <div className={s.cardTop}>
           <span className={s.badge}>Planificator</span>
-          <span className={s.cardTime}>{saved ? 'Planul tău e gata' : '6 întrebări · 1 minut'}</span>
+          <span className={s.cardTime}>{saved?.variant ?? (saved ? 'Planul tău e gata' : '6 întrebări · 1 minut')}</span>
         </div>
         <h2 className={s.cardTitle}>
-          {saved ? <>Ziua ta la NIBIRU,<br />{nice(saved.answers.from)} – {nice(saved.answers.to)}</> : <>Îți facem ziua<br />la NIBIRU.</>}
+          {saved ? <>Ziua ta la NIBIRU,<br />{visitDates(saved.answers)}</> : <>Îți facem ziua<br />la NIBIRU.</>}
         </h2>
         <div className={s.track} aria-hidden="true">
           {(saved?.plan.stops.slice(0, 4) ?? [{ time: '14:00' }, { time: '18:00' }, { time: '22:00' }, { time: '00:30' }]).map((st, i) => (
@@ -33,7 +47,11 @@ export function PlannerCard() {
           ))}
         </div>
         <p className={s.cardText}>
-          {saved
+          {activeDemo
+            ? saved
+              ? activeDemo.name + ' · ' + LABEL('time', saved.answers) + ' · Vezi opririle disponibile acum.'
+              : 'Alege orele, bugetul și activitățile sau completează cu preferințele lui ' + activeDemo.name + '.'
+            : saved
             ? `${saved.plan.stops.length} opriri · ${saved.plan.total} lei estimat · ${saved.plan.stops.map(x => x.place).slice(0, 2).join(', ')}…`
             : 'Spune-ne când vii, cu cine și ce vrei să eviți. Îți așezăm activitățile fără cozi și fără drumuri inutile.'}
         </p>
@@ -56,14 +74,15 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
   const [answers, setAnswers] = useState<Answers>(saved?.answers ?? EMPTY)
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
-  const [phase, setPhase] = useState<'ask' | 'build' | 'plan'>(saved ? 'plan' : 'ask')
-  const [plan, setPlan] = useState<Plan | null>(saved?.plan ?? null)
+  const [phase, setPhase] = useState<'ask' | 'review' | 'build' | 'plan'>(saved ? 'plan' : 'ask')
   const [closing, setClosing] = useState(false)
   const sheet = useRef<HTMLDivElement>(null)
+  const timer = useRef<number | undefined>(undefined)
 
   const close = () => {
     setClosing(true)
-    setTimeout(onClose, 260)
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(onClose, 260)
   }
   useEffect(() => {
     document.body.style.overflow = 'hidden'
@@ -71,6 +90,7 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
     addEventListener('keydown', onKey)
     return () => {
+      window.clearTimeout(timer.current)
       document.body.style.overflow = ''
       removeEventListener('keydown', onKey)
     }
@@ -78,6 +98,10 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
   }, [])
 
   const q = step > 0 ? QUESTIONS[step - 1] : null
+  const invalid = activeDemo && q && answers[q.id].includes('d') && (
+    q.id === 'time' && !windowFor(answers) ? 'Scrie intervalul ca în exemplul 16:30 – 23:00.' :
+    q.id === 'budget' && budgetFor(answers) === null ? 'Scrie o sumă în lei, de exemplu 350.' : ''
+  )
   const ready = q
     ? answers[q.id].length > 0 && (!answers[q.id].includes('d') || !!answers.other[q.id]?.trim())
     : !!answers.from && !!answers.to
@@ -88,20 +112,21 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
   }
   const finish = () => {
     setPhase('build')
-    const p = buildPlan(answers)
-    setPlan(p)
-    setTimeout(() => {
+    const result = makePlan(answers, saved?.variant)
+    savePlan(result)
+    timer.current = window.setTimeout(() => {
       setPhase('plan')
-      savePlan({ answers, plan: p })
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : 2300)
+  }
+  const edit = (index = 0) => {
+    setDir('back')
+    setStep(index)
+    setPhase('ask')
   }
   const restart = () => {
     savePlan(null)
     setAnswers(EMPTY)
-    setPlan(null)
-    setDir('back')
-    setStep(0)
-    setPhase('ask')
+    edit()
   }
 
   return createPortal(
@@ -126,22 +151,29 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
             <div className={s.progress} aria-label={`Pasul ${step + 1} din ${STEPS}`}>
               {Array.from({ length: STEPS }, (_, i) => <i key={i} className={i <= step ? s.on : ''} />)}
             </div>
-            <div className={s.body}>
-              <div key={step} className={`${s.step} ${dir === 'fwd' ? s.fwd : s.back}`}>
+            <div className={s.body} key={step}>
+              <div className={`${s.step} ${dir === 'fwd' ? s.fwd : s.back}`}>
                 <p className={s.num}>{String(step + 1).padStart(2, '0')} / {String(STEPS).padStart(2, '0')}</p>
                 {q ? (
                   <QuestionStep q={q} answers={answers} setAnswers={setAnswers} />
                 ) : (
                   <>
                     <h2 className={s.q}>Când vii și când pleci de la Nibiru?</h2>
+                    {activeDemo && !saved && (
+                      <button className={s.fill} onClick={() => {
+                        setAnswers(activeDemo?.planner ?? EMPTY)
+                        setPhase('review')
+                      }}>Completează pentru {activeDemo.name} <IcArrowRight size={16} /></button>
+                    )}
                     <DateRange answers={answers} setAnswers={setAnswers} />
                   </>
                 )}
+                {invalid && <p className={s.help} role="status">{invalid}</p>}
               </div>
             </div>
             <footer className={s.foot}>
               {step > 0 ? <button className={s.backBtn} onClick={() => go(step - 1)}><IcChevronLeft size={20} />Înapoi</button> : <span />}
-              <button className={s.next} disabled={!ready} onClick={() => (step < STEPS - 1 ? go(step + 1) : finish())}>
+              <button className={s.next} disabled={!ready || !!invalid} onClick={() => (step < STEPS - 1 ? go(step + 1) : finish())}>
                 {step < STEPS - 1 ? 'Continuă' : 'Construiește planul'}
                 <IcArrowRight size={18} strokeWidth={2.4} />
               </button>
@@ -149,8 +181,30 @@ function PlannerSheet({ onClose }: { onClose: () => void }) {
           </>
         )}
 
+        {phase === 'review' && (
+          <>
+            <section className={s.body}>
+              <h2 className={s.q}>Verifică preferințele</h2>
+              <p className={s.help}>Poți modifica fiecare răspuns înainte de generare.</p>
+              <div className={s.review}>
+                {[
+                  visitDates(answers) + ' 2027', LABEL('time', answers), LABEL('budget', answers),
+                  LABEL('company', answers), 'Evită ' + answers.avoid.map(id => ({
+                    a: 'cozile', b: 'drumurile inutile', c: 'programul încărcat',
+                  }[id])).join(' și '), LABEL('wish', answers),
+                ].map((text, i) => <button key={i} onClick={() => edit(i)}>{text}<IcChevronRight size={18}/></button>)}
+              </div>
+            </section>
+            <footer className={s.foot}>
+              <button className={s.next} onClick={finish}>Construiește planul <IcArrowRight size={18} /></button>
+            </footer>
+          </>
+        )}
         {phase === 'build' && <Building />}
-        {phase === 'plan' && plan && <PlanView plan={plan} answers={answers} onDone={close} onRestart={restart} />}
+        {phase === 'plan' && saved && (activeDemo
+          ? <DemoPlan person={activeDemo} saved={saved} dates={visitDates(saved.answers)}
+              time={LABEL('time', saved.answers)} onDone={close} onEdit={() => edit()} onRestart={restart} />
+          : <PlanView plan={saved.plan} answers={saved.answers} onDone={close} onRestart={restart} />)}
       </div>
     </div>,
     document.body,
@@ -236,12 +290,13 @@ function QuestionStep({ q, answers, setAnswers }: { q: Question; answers: Answer
   const picked = answers[q.id]
   const toggle = (id: string) => {
     const next = q.multi ? (picked.includes(id) ? picked.filter(x => x !== id) : [...picked, id]) : [id]
-    setAnswers({ ...answers, [q.id]: next })
+    setAnswers({ ...answers, [q.id]: next, ...(q.id === 'company' && !picked.includes(id) && { size: undefined }) })
   }
   return (
     <>
       <h2 className={s.q}>{q.title}</h2>
       {q.multi && <p className={s.multi}>Poți alege mai multe variante.</p>}
+      {q.id === 'budget' && activeDemo && <p className={s.help}>Alege bugetul total pentru tot grupul.</p>}
       <div className={s.options} role={q.multi ? 'group' : 'radiogroup'}>
         {q.options.map((o, i) => {
           const on = picked.includes(o.id)
@@ -265,6 +320,14 @@ function QuestionStep({ q, answers, setAnswers }: { q: Question; answers: Answer
           )
         })}
       </div>
+      {activeDemo && q.id === 'company' && picked.length > 0 && !picked.includes('a') && (
+        <label className={s.size}>
+          Persoane în grup
+          <select value={groupSize(activeDemo, answers)} onChange={e => setAnswers({ ...answers, size: Number(e.target.value) })}>
+            {[2, 3, 4, 5, 6].map(n => <option key={n}>{n}</option>)}
+          </select>
+        </label>
+      )}
     </>
   )
 }
@@ -347,7 +410,7 @@ function PlanView({ plan, answers, onDone, onRestart }: { plan: Plan; answers: A
         <button className={s.next} onClick={onDone}>Salvează planul <IcCheck size={18} /></button>
         <div className={s.planLinks}>
           <button onClick={onRestart}>Refă planul</button>
-          <Link to="/adventures" onClick={onDone}>Deschide Quests</Link>
+          <Link to="/adventures">Deschide Quests</Link>
         </div>
       </div>
     </div>

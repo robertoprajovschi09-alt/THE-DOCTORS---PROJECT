@@ -1,8 +1,9 @@
+import { scopedKey } from '../demo/session.ts'
 import { useSyncExternalStore } from 'react'
 
 type Selections = { cart: string[]; tickets: string[] }
 const empty: Selections = { cart: [], tickets: [] }
-const key = 'doctors.demo.selection'
+const key = scopedKey('doctors.demo.selection')
 
 function load(): Selections {
   try {

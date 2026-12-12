@@ -1,9 +1,10 @@
+import { activeDemo, scopedKey } from '../demo/session.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { QUEST_XP } from './rules.ts'
 import type { Action, Progress, Result } from './types.ts'
 export type { Action, Progress, Result, Stamp, Step, Series } from './types.ts'
 
-const changeKey = 'nibiru.passport.changed'
+const changeKey = scopedKey('nibiru.passport.changed')
 
 function isProgress(data: Progress | null): data is Progress {
   return !!data && Number.isInteger(data.xp) && Number.isInteger(data.coins) &&
@@ -19,7 +20,11 @@ async function requestProgress(action?: Action): Promise<Result> {
   const timer = window.setTimeout(() => controller.abort(), 15000)
   try {
     const response = await fetch(action ? '/api/action' : '/api/passport', {
-      ...(action && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action) }),
+      headers: {
+        ...(action && { 'Content-Type': 'application/json' }),
+        ...(activeDemo && { 'X-Nibiru-Demo': activeDemo.id }),
+      },
+      ...(action && { method: 'POST', body: JSON.stringify(action) }),
       cache: 'no-store', credentials: 'same-origin', signal: controller.signal,
     })
     const body = await response.json()

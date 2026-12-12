@@ -1,3 +1,4 @@
+import { scopedKey } from '../demo/session.ts'
 import { useEffect, useState } from 'react'
 import { Download, ImagePlus, Lock, Share2, X } from 'lucide-react'
 import s from './Media.module.css'
@@ -11,7 +12,7 @@ const memory = new Map<string, Gallery>()
 // collection. Only an explicit opt-in saves the resized JPEGs beyond this tab.
 function localPhotos(scope: string, write?: string[]) {
   return new Promise<string[]>((resolve, reject) => {
-    const open = indexedDB.open('nibiru.summer', 1)
+    const open = indexedDB.open(scopedKey('nibiru.summer'), 1)
     open.onerror = open.onblocked = () => reject(new Error())
     open.onupgradeneeded = () => open.result.createObjectStore('photos')
     open.onsuccess = () => {
