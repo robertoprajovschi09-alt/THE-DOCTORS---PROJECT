@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { AwardDialog } from './AwardDialog'
 import { LevelButton } from './LevelMap'
-import { ArrowRight, ArrowUpRight, BookUser, Check, ChevronRight } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BookUser, Check, ChevronRight, LockKeyhole, MapPin } from 'lucide-react'
 import { coinsFor, rankOf } from '../passport/rules'
 import { usePrefs } from '../ui/prefs'
-import { completionDate, type Win } from './quests'
+import type { Checkpoint } from './scanFeedback'
+import { byStation, completionDate, type Win } from './quests'
 import { AwardScene, Coin, Star } from './AwardScene'
 import s from './Celebration.module.css'
 
-type CelebrationProps = { win: Win; onNext: () => void; hasNext?: boolean; advance?: boolean; preview?: boolean }
+type CelebrationProps = { win: Win | Checkpoint; onNext: () => void; hasNext?: boolean; advance?: boolean; preview?: boolean }
 
 // This clock only drives the displayed values. The QR response already contains
 // the confirmed reward and replaying the animation never repeats the scan.
@@ -49,6 +50,25 @@ function Balance({ win, en, preview }: {win: Win; en: boolean; preview?: boolean
   </div>
 }
 
+function StepProgress({ step, en }: {step: Checkpoint; en: boolean}) {
+  const { quest, completed, station } = step
+  return <div className={s.balance}>
+    <div className={s.stop}>
+      <strong><MapPin size={18}/>{byStation(station)?.name}</strong>
+      <b>{completed} {en ? 'of' : 'din'} {quest.total}</b>
+    </div>
+    <div className={s.track} aria-hidden="true">
+      {Array.from({length:quest.total}, (_,i)=><span key={i}>
+        {i<completed && <i className={i===completed-1 ? s.arrived : undefined}/>}
+      </span>)}
+    </div>
+    <div className={s.locked}>
+      <span><LockKeyhole size={14}/>{en ? 'Quest reward' : 'La finalul questului'}</span>
+      <b><Star/>{quest.xp} XP</b><b><Coin/>{coinsFor(quest.xp)}</b>
+    </div>
+  </div>
+}
+
 export function Celebration({ win, onNext, hasNext, advance, preview }: CelebrationProps) {
   const en = usePrefs().lang === 'en'
   const { quest: q } = win
@@ -62,7 +82,8 @@ export function Celebration({ win, onNext, hasNext, advance, preview }: Celebrat
   const perk = q.id === 'taste' ? { to: '/shop?item=bunzo', text: en ? '50% off your next BUNZO meal' : '−50% la următorul meniu BUNZO' }
     : q.id === 'worlds' ? { to: '/shop', text: 'Golden Ticket · Dream Weekend' }
     : null
-  const status = en ? 'Quest completed' : 'Quest finalizat'
+  const partial = 'completed' in win
+  const status = partial ? (en ? 'Step completed' : 'Etapă validată') : (en ? 'Quest completed' : 'Quest finalizat')
 
   return <AwardDialog title={status+' · '+q.title} color={q.color} preview={preview} onClose={onNext} onReplay={()=>setReplay(n=>n+1)}>
     <div className={s.act} key={q.id+':'+replay}>
@@ -71,8 +92,8 @@ export function Celebration({ win, onNext, hasNext, advance, preview }: Celebrat
         <p className={s.kicker} title={completionDate(win.earnedAt, en)}><Check size={18} strokeWidth={3.5}/>{status}</p>
         <h2 className={s.head}>{q.title}</h2>
       </div>
-      <Balance win={win} en={en} preview={preview}/>
-      {perk && (hasNext ? <div className={s.reward}>
+      {partial ? <StepProgress step={win} en={en}/> : <Balance win={win} en={en} preview={preview}/>}
+      {!partial && perk && (hasNext ? <div className={s.reward}>
         <small>Weekly Shop · Demo</small><strong>{perk.text}</strong>
       </div> : <Link className={s.reward} to={perk.to}>
         <small>{en ? 'Reward unlocked' : 'Recompensă deblocată'} · Demo</small>

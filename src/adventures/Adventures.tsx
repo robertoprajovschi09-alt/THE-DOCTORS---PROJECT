@@ -1,7 +1,7 @@
 import { romaniaTime as clock } from '../ui/romaniaTime'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { ArrowLeft, ArrowRight, ChevronRight, Clock3, Footprints, MapPin, Navigation, Pause } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronRight, Clock3, Footprints, MapPin, Navigation, Pause, RotateCcw } from 'lucide-react'
 import { useQuestProfile } from '../passport/context'
 import { getProgress, usePassport } from '../passport/progress'
 import { coinsFor, LEVELS, levelsCrossed, QUEST_XP } from '../passport/rules'
@@ -13,6 +13,7 @@ import { QUESTS, byId, byStation, completionDate, type Quest, type Win, type Sta
 import { activationPattern, screens, screenLabel } from './venue'
 import { leave, pause, markRead, play, useQuests, syncProgress } from './session'
 import { Celebration } from './Celebration'
+import { lastCheckpoint, scanFeedback, type Checkpoint } from './scanFeedback'
 import { PreloadAward } from './AwardScene'
 import { LevelButton, LevelMap } from './LevelMap'
 import { Milestone } from './Milestone'
@@ -132,11 +133,11 @@ export default function Adventures() {
     if (map) return <LevelMap key={n} preview xp={xp} onClose={close}/>
     return <Milestone key={n} preview fromXp={LEVELS[n-2].xp} toXp={xp} onClose={close}/>
   }
-  return preview ? <AwardDemo key={preview.id} quest={preview}/> : <Journey/>
+  return preview ? <AwardDemo key={preview.id} quest={preview} step={params.get('step')==='1'}/> : <Journey/>
 }
 
 // Use the same screens and XP thresholds without entering the QR or reward flow.
-function AwardDemo({ quest }: { quest: Quest }) {
+function AwardDemo({ quest, step }: { quest: Quest; step: boolean }) {
   const navigate = useNavigate()
   const [earnedAt] = useState(() => new Date().toISOString())
   const [showLevel, setShowLevel] = useState(false)
@@ -144,6 +145,9 @@ function AwardDemo({ quest }: { quest: Quest }) {
   const toXp = fromXp + quest.xp
   const advance = levelsCrossed(fromXp, toXp).length > 0
   const close = () => navigate('/adventures', {replace:true})
+  if (step && quest.id==='secret') {
+    return <Celebration preview win={{quest, station:'museum', completed:1, earnedAt}} onNext={close}/>
+  }
   if (showLevel) return <Milestone preview fromXp={fromXp} toXp={toXp} onClose={close}/>
   return <Celebration preview win={{quest, earnedAt, fromXp, toXp}} hasNext={advance} advance={advance}
     onNext={advance ? () => setShowLevel(true) : close}/>
@@ -160,6 +164,7 @@ function Journey() {
   const [notice,setNotice]=useState('')
   const [busy,setBusy]=useState(false)
   const [wins,setWins]=useState<Win[]>([])
+  const [checkpoint,setCheckpoint]=useState<Checkpoint>()
   const [advance,setAdvance]=useState<{fromXp:number;toXp:number}>()
   const [scanCode,setCode]=useState('')
   const [recheck,setRecheck]=useState(false)
@@ -171,6 +176,7 @@ function Journey() {
   const q=byId(offer?.id??'')
   const point=byStation(offer?.station??'')
   const chosen=byId(selected??'')
+  const replayStep=p && chosen && lastCheckpoint(p,chosen)
   useEffect(()=>{if(progress && !isStart)syncProgress(progress)},[progress,isStart])
   useEffect(()=>{if(offer && !offer.accepted && view==='home' && !room)markRead(offer.key)},[offer?.key,offer?.accepted,view,room])
   function go(next:View, id?:Series) {
@@ -193,14 +199,8 @@ function Journey() {
       } else if(a.action==='request' && !r.offer){
         setNotice(r.message||'Nu avem încă o misiune potrivită. Încearcă din nou.')
       } else if(a.action==='scan' && q) {
-        const queue:Win[]=[]
-        const won=r.awarded.map(byId).filter((item):item is Quest=>!!item)
-        let xp=r.xp-won.reduce((sum,item)=>sum+item.xp,0)
-        for(const quest of won) {
-          const saved=r.stamps.find(item=>item.id===quest.id)
-          if(saved)queue.push({quest,fromXp:xp,toXp:xp+quest.xp,earnedAt:saved.earnedAt,station:point?.id})
-          xp+=quest.xp
-        }
+        const {wins:queue,checkpoint:step}=scanFeedback(p,r,q,point?.id)
+        setCheckpoint(step)
         setWins(queue)
         const fromXp = queue[0]?.fromXp
         if(fromXp !== undefined && levelsCrossed(fromXp,r.xp).length) setAdvance({fromXp,toXp:r.xp})
@@ -267,6 +267,9 @@ function Journey() {
           <div className={v.prize}>La final · +{chosen.xp} XP și {coinsFor(chosen.xp)} de monede</div></>
         :<><p>{done(p,chosen.id)?'Ai primit recompensa în Pașaport.':'Progresul tău este salvat. Continuăm la următoarea invitație.'}</p>
           {currentPlan()?<Link className={v.main} to="/plan">Înapoi la plan</Link>:<Link className={v.main} to="/pasaport" state={{fromQuests:true}}>Pașaportul meu</Link>}</>}
+        {replayStep && <button className={v.link} onClick={()=>setCheckpoint(replayStep)}>
+          <RotateCcw size={16}/>{en?'Replay step animation':'Reia animația etapei'}
+        </button>}
         {chosen.id==='summer' && stepsFor(p,'summer').length>0 && <div style={accent(chosen)}><Collage count={stepsFor(p,'summer').length} scope={stepsFor(p,'summer')[0].earnedAt}/></div>}
         </div></section>
     : view==='catalog'?<Catalog p={p} show={id=>id===offer?.id?go('home'):go('catalog',id)}/>
@@ -284,7 +287,8 @@ function Journey() {
     </>}
     {p?.room && !room && <button className={v.link} disabled={busy} onClick={()=>void run({action:'leave'})}>Ieși din sesiunea demo</button>}
     </div>
-    {advance && p && !wins.length && <Milestone {...advance} progress={p} apply={data=>{apply(data);syncProgress(data)}} onClose={()=>setAdvance(undefined)}/>}
-    {wins[0] && <Celebration win={wins[0]} hasNext={wins.length>1||!!advance} advance={wins.length===1 && !!advance} onNext={()=>{setWins(w=>w.slice(1));top()}}/>}
+    {checkpoint && <Celebration win={checkpoint} hasNext={wins.length>0} onNext={()=>setCheckpoint(undefined)}/>}
+    {advance && p && !checkpoint && !wins.length && <Milestone {...advance} progress={p} apply={data=>{apply(data);syncProgress(data)}} onClose={()=>setAdvance(undefined)}/>}
+    {!checkpoint && wins[0] && <Celebration win={wins[0]} hasNext={wins.length>1||!!advance} advance={wins.length===1 && !!advance} onNext={()=>{setWins(w=>w.slice(1));top()}}/>}
   </main>
 }

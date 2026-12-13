@@ -275,3 +275,26 @@ div.reward { grid-template-columns: 1fr; }
   .aura { opacity: .77; }
   .sparks { display: none; }
 }
+
+.stop, .stop strong, .locked, .locked span, .locked b { display: flex; align-items: center; gap: 7px; }
+.stop { justify-content: space-between; text-align: left; }
+.stop strong { font-size: clamp(16px,4.3vw,19px); line-height: 1.15; font-weight: 820; letter-spacing: -.035em; }
+.stop svg { color: var(--pink); flex: none; }
+.stop b { white-space: nowrap; color: var(--pink); font-weight: 850; font-size: 15px; }
+.track { display: flex; gap: 6px; margin-block: 15px 20px; }
+.track span { flex: 1; background: #ffffff21; height: 8px; border-radius: 12px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--pink); transform-origin: left; }
+.arrived { animation: fillStop .9s .63s var(--ease) backwards; }
+@keyframes fillStop { from { transform: scaleX(0); } }
+.locked { font-size: 13px; gap: 12px; padding-top: 15px; border-top: 1px solid #ffffff1a; }
+.locked span { color: #d3cad9; text-align: left; font-weight: 620; margin-right: auto; line-height: 1.18; }
+.locked span svg { flex: none; }
+.locked b { white-space: nowrap; font-size: 15px; font-weight: 820; gap: 5px; }
+.locked b svg { width: 20px; }
+.locked b:last-child { color: #ffda8b; }
+.locked b:last-child svg { width: 24px; }
+@media (max-width: 375px), (max-height: 560px) {
+  .locked { font-size: 12px; gap: 9px; padding-top: 11px; }
+  .locked b { font-size: 14px; }
+  .track { margin-block: 12px 14px; }
+}
