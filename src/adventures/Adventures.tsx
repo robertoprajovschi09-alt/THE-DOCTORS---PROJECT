@@ -1,6 +1,6 @@
 import { romaniaTime as clock } from '../ui/romaniaTime'
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, ArrowRight, ChevronRight, Clock3, Footprints, MapPin, Navigation, Pause } from 'lucide-react'
 import { useQuestProfile } from '../passport/context'
 import { getProgress, usePassport } from '../passport/progress'
@@ -13,6 +13,7 @@ import { QUESTS, byId, byStation, completionDate, type Quest, type Win, type Sta
 import { activationPattern, screens, screenLabel } from './venue'
 import { leave, pause, markRead, play, useQuests, syncProgress } from './session'
 import { Celebration } from './Celebration'
+import { PreloadAward } from './AwardScene'
 import { Milestone } from './Milestone'
 import { Scanner } from './Scanner'
 import { Collage } from './Collage'
@@ -113,6 +114,21 @@ function Invite({p,q,point,onScan,run,busy}:{p:Progress;q:Quest;point:Station;on
 }
 
 export default function Adventures() {
+  const { pathname, search } = useLocation()
+  const preview = pathname === '/adventures' && byId(new URLSearchParams(search).get('celebrate') ?? '')
+  return preview ? <AwardDemo quest={preview}/> : <Journey/>
+}
+
+// Show the real completion component without entering the QR or reward flow.
+function AwardDemo({ quest }: { quest: Quest }) {
+  const navigate = useNavigate()
+  const [earnedAt] = useState(() => new Date().toISOString())
+  const fromXp = 100
+  return <Celebration preview win={{quest, earnedAt, fromXp, toXp: fromXp + quest.xp}}
+    onNext={() => navigate('/adventures', {replace: true})}/>
+}
+
+function Journey() {
   const {code,room}=useParams()
   const navigate=useNavigate()
   const en=usePrefs().lang==='en'
@@ -191,6 +207,7 @@ export default function Adventures() {
   const back=view!=='home'||isStart||!!code||!!room
   const count=p?.gate?.total??0
   return <main className={s.page}>
+    {offer?.accepted && <PreloadAward/>}
     <header className={s.title}>
       {back && <button className={s.go} disabled={busy} onClick={()=>go(selected && view==='catalog'?'catalog':'home')} aria-label="Înapoi"><ArrowLeft size={19}/></button>}
       <h1>Quests</h1>
