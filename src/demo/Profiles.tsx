@@ -6,7 +6,7 @@ import { LevelButton } from '../adventures/LevelMap'
 import { byId } from '../adventures/quests'
 import { usePassport } from '../passport/progress'
 import { useSavedPlan } from '../planner/storage'
-import { PEOPLE, passportExamples, type DemoPerson } from './people'
+import { PEOPLE, primaryDemo, passportExamples, type DemoPerson } from './people'
 import { activeDemo, identity, readAnswers, switchProfile } from './session'
 import s from './Profiles.module.css'
 
@@ -47,17 +47,17 @@ export function Planet({ kind }: { kind: DemoPerson['kind'] | 'prieteni' }) {
 
 export default function Profiles() {
   const [blocked, setBlocked] = useState(false)
-  const choose = (person: { id: string } | null, to = '/profile') => {
+  const choose = (person: { id: string }, to = '/profile') => {
     try { switchProfile(person, to) } catch { setBlocked(true) }
   }
   return <main className={s.page}>
     <Link className={s.back} to="/profile"><ArrowLeft size={18} />Contul meu</Link>
-    <h1>Profiluri demo</h1>
+    <h1>Schimbă profilul</h1>
     <p>Alege cine vine la NIBIRU. Planul, questurile și ofertele se schimbă în funcție de profil.</p>
     <div className={s.profiles}>
       {PEOPLE.map(p => <button key={p.id} data-person={p.id} aria-current={p.id === activeDemo?.id}
           className={s.card + ' ' + s[p.kind]} onClick={() => choose(p)}>
-        <span className={s.caption}>{group[p.kind]}</span>
+        <span className={s.caption}>{p.id === primaryDemo.id ? 'Profil principal' : group[p.kind]}</span>
         <strong>{p.name}</strong>
         <span className={s.interests}>{byId(p.quests[0])?.title} · {p.restaurant}</span>
         <span className={s.status}>{p.id === activeDemo?.id ? <><Check size={14} /> Activ</> : <>{p.variant ? 'Plan ' + p.variant.toLowerCase() : 'Plan interactiv'}<ArrowUpRight size={15} strokeWidth={3} /></>}</span>
@@ -74,13 +74,12 @@ export default function Profiles() {
       </button>)}
     </section>
     {blocked && <p role="alert">Permite stocarea în browser ca să schimbi profilul.</p>}
-    {identity && <button className={s.restore} onClick={() => choose(null)}><ArrowLeft size={17} /> Revino la profilul meu</button>}
     <p className={s.note}>Fiecare profil are progres separat pe acest dispozitiv. Profilul ales rămâne activ în fila curentă.</p>
   </main>
 }
 
 export function ProfileLink() {
-  return <Link className={s.link} to="/demo"><UsersRound size={20} />Profiluri demo<ChevronRight size={18} /></Link>
+  return <Link className={s.link} to="/demo"><UsersRound size={20} />Schimbă profilul<ChevronRight size={18} /></Link>
 }
 
 export function DemoSummary({ person }: { person: DemoPerson }) {
@@ -89,10 +88,10 @@ export function DemoSummary({ person }: { person: DemoPerson }) {
   const { progress, error, refresh } = usePassport()
   const plan = useSavedPlan()
   const artists = readAnswers(person).artisti
-  const mission = progress?.offer?.id ?? person.quests.find(id => !progress?.stamps.some(st => st.id === id))
+  const mission = progress?.offer?.id
   return <section className={s.summary}>
     <div className={s.card + ' ' + s[person.kind]}>
-      <span className={s.caption}>Demo · {group[person.kind]}</span>
+      <span className={s.caption}>{group[person.kind]}</span>
       <strong>{person.name}</strong>
       <span className={s.interests}>{progress ? <><LevelButton xp={progress.xp} className={s.levelButton}>Nivel {progress.level}<ChevronRight size={13}/></LevelButton> · {progress.xp} XP · <Coins size={13} /> {progress.coins}</> : 'Pașaport NIBIRU'}</span>
       <Link className={s.status} to="/demo">Schimbă profilul <ChevronRight size={15}/></Link>
@@ -101,7 +100,7 @@ export function DemoSummary({ person }: { person: DemoPerson }) {
     {error && <button className={s.restore} onClick={refresh}>{error} Reîncearcă</button>}
     <Link className={s.primary} to="/plan"><Route size={21}/>{plan ? 'Vezi planul' + (plan.variant ? ' · ' + plan.variant : '') : 'Fă-mi planul'}<ArrowUpRight size={20}/></Link>
     <nav className={s.shortcuts}>
-      <Link to="/adventures"><Orbit size={21} /><span><b>Quests</b>{mission ? byId(mission)?.title : 'Misiunile tale'}</span><ChevronRight size={18}/></Link>
+      <Link to="/adventures"><Orbit size={21} /><span><b>Quests</b>{mission ? byId(mission)?.title : progress?.gate?.active ? 'Cere quest' : 'Activează prin QR'}</span><ChevronRight size={18}/></Link>
       <Link to="/map?gps=1"><MapPin size={21}/><span><b>GPS demo</b>Mută profilul pe hartă</span><ChevronRight size={18}/></Link>
       <Link to="/shop"><Store size={21}/><span><b>Weekly Shop</b>Oferte {person.restaurant}</span><ChevronRight size={18}/></Link>
       <Link to="/profile/vouchers"><Gift size={21}/><span><b>Vouchere</b>{progress?.purchases.filter(p => !p.usedAt).length ?? 0} din shop nefolosite</span><ChevronRight size={18}/></Link>

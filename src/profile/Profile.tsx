@@ -150,7 +150,7 @@ export default function Profile() {
         {(['privacy', 'campaigns', 'terms', 'cookies'] as const).map(k => <Link key={k} to={`/profile/${k}`}>{t(k)}</Link>)}
       </nav>
 
-      {activeDemo ? <Link className={s.row} to="/demo">Schimbă profilul demo</Link> : <button className={`${s.row} ${s.logout}`} onClick={() => {
+      {!activeDemo && <button className={`${s.row} ${s.logout}`} onClick={() => {
         try {
           if (!example) { clearSelection(); resetPrefs() }
           endSession()

@@ -14,6 +14,7 @@ export type DemoPerson = {
   }
   variant: 'Economic' | 'Echilibrat' | 'Descoperire' | null
   xp: number
+  coins?: number
 }
 
 // The demo uses the same July dates as the 2027 event calendar.
@@ -45,6 +46,7 @@ export const PEOPLE: DemoPerson[] = [
     },
     variant: 'Echilibrat',
     xp: 100,
+    coins: 300,
   },
   {
     id: 'alex_explorer',
@@ -105,6 +107,11 @@ export const PEOPLE: DemoPerson[] = [
 ]
 
 export const personFor = (id: unknown) => PEOPLE.find(person => person.id === id) ?? null
+
+export const primaryDemo = personFor('familia_popescu')!
+// Start this rehearsal with clean progress on existing devices, without deleting past sessions.
+// Keep the public profile ID stable for QR codes and dispatcher preferences.
+export const demoScope = (id: string) => id === primaryDemo.id ? id + '.v2' : id
 
 // Fictitious account results, independent of the three preplanned visit demos.
 // These are pre-existing balances, never grants for issuing a passport.

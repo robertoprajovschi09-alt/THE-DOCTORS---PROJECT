@@ -169,7 +169,7 @@ export default function Passport() {
   const completed = mission && progress ? progress.steps.filter(step => step.id === mission.id).length : 0
   const finished = mission && progress?.stamps.some(row=>row.id===mission.id)
   const action = !offer ? 'Quests' : offer.accepted ? en ? 'Resume quest' : 'Reia misiunea' : en ? 'View invite' : 'Vezi invitația'
-  const name = identity?.name ?? (prefs.name === 'Vizitator Demo' ? en ? 'Visitor' : 'Vizitator' : prefs.name.trim().split(/\s+/)[0])
+  const name = identity?.name ?? (prefs.name === 'Profil personal' ? en ? 'My profile' : 'Profil personal' : prefs.name.trim().split(/\s+/)[0])
   const optional = en ? 'Add preferences' : 'Adaugă preferințe'
   const old = en ? 'Saved details' : 'Detalii salvate'
   const row = (key: Editor, title: string, value: string) => <button key={key} className={s.row} onClick={() => setEdit(key)}>

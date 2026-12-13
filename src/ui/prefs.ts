@@ -10,7 +10,7 @@ export type Prefs = {
 }
 
 const KEY = scopedKey('nibiru.prefs')
-const DEFAULTS: Prefs = { theme: 'dark', lang: 'ro', name: identity?.name ?? 'Vizitator Demo', email: (identity?.id ?? 'demo') + '@nibiru.test' }
+const DEFAULTS: Prefs = { theme: 'dark', lang: 'ro', name: identity?.name ?? 'Profil personal', email: (identity?.id ?? 'demo') + '@nibiru.test' }
 
 function load(): Prefs {
   try {
@@ -18,7 +18,7 @@ function load(): Prefs {
     return {
       lang: data.lang === 'en' ? 'en' : 'ro',
       theme: data.theme === 'light' ? 'light' : 'dark',
-      name: typeof data.name === 'string' && data.name.trim() ? data.name.slice(0, 40) : DEFAULTS.name,
+      name: typeof data.name === 'string' && data.name !== 'Vizitator Demo' && data.name.trim() ? data.name.slice(0, 40) : DEFAULTS.name,
       email: typeof data.email === 'string' ? data.email.slice(0, 60) : DEFAULTS.email,
     }
   } catch {

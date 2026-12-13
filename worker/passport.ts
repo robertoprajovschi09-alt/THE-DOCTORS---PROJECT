@@ -1,5 +1,5 @@
 import type { DispatchEnv } from './dispatch.ts'
-import { personFor, passportExample } from '../src/demo/people.ts'
+import { demoScope, personFor, passportExample } from '../src/demo/people.ts'
 import { coinsFor, levelOf, QUEST_XP, type QuestId } from '../src/passport/rules.ts'
 import type { Action, Progress } from '../src/passport/types.ts'
 import { ensureTables, Problem, type Context } from './db.ts'
@@ -56,7 +56,7 @@ export async function snapshot(c: Context): Promise<Progress> {
   // Only the server preset can seed a demo balance. No stamps or visits are invented.
   const initial = c.account?.xp ?? c.demo?.xp ?? 0
   const xp = rows.reduce((acc,row)=>acc+row.xp,initial)
-  const coins = rows.reduce((acc,row)=>acc+row.coins,c.account?.coins ?? coinsFor(initial))-spentCoins(purchases)
+  const coins = rows.reduce((acc,row)=>acc+row.coins,c.account?.coins ?? c.demo?.coins ?? coinsFor(initial))-spentCoins(purchases)
   const earnedAt = rows.find(row=>row.id==='promenada')?.earnedAt ?? null
   const today=dayInRomania(c.now)
   const active=session?.day===today
@@ -151,7 +151,7 @@ export async function passportApi(request: Request, db: D1Database, route: strin
     if (selected !== null && !demo && !account) return fail(400, 'Profil demo necunoscut.')
     const guest = route !== '/api/operator' && !selected && request.headers.get('X-Nibiru-Guest')
     if (guest && !/^[a-f0-9-]{36}$/.test(guest)) return fail(400, 'Sesiune invalidă.')
-    const scope = selected ? ':demo:' + selected : guest ? ':guest:' + guest : ''
+    const scope = selected ? ':demo:' + demoScope(selected) : guest ? ':guest:' + guest : ''
     const hash = await passportHash(session + scope)
     await ensureTables(db)
     const room = await db.prepare('SELECT room FROM quest_guests WHERE visitor=?').bind(hash).first<string>('room') ?? ''
