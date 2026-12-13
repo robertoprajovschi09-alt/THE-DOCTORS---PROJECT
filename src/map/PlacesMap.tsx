@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ArrowDownUp, ArrowLeft, ArrowUpRight, Bookmark, Check, ChevronRight, Compass, Footprints, List, Map as MapIcon, MapPin, QrCode, Search, X, type LucideIcon } from 'lucide-react'
 import { activationPattern, screenLabel } from '../adventures/venue'
+import { tasksFor } from '../adventures/challenge'
 import { Scanner } from '../adventures/Scanner'
 import { RomaniaClock } from '../ui/RomaniaClock'
 import { romaniaTime } from '../ui/romaniaTime'
@@ -47,7 +48,8 @@ function ScanPoint({kind,place,progress}:{kind:QrKind;place:Place;progress:Progr
   const point=byStation(offer?.station??'')
   const here=point?.zone===place.id
   const start=kind==='start'
-  const canScan=start?!offer:here&&offer?.accepted
+  const task=!start && here && offer?.accepted ? tasksFor(point)[offer.proofs??0] : undefined
+  const canScan=start?!offer:here&&offer?.accepted&&!task
   const instructions=start
     ? offer?'Ai deja o invitație. Verifică misiunea înainte de a porni alta.':'Scanează ecranul de la '+screenLabel(place.id)+' pentru a începe.'
     : here&&offer?.accepted?point.hint:here?'Acceptă invitația înainte de scanare.':
@@ -63,7 +65,8 @@ function ScanPoint({kind,place,progress}:{kind:QrKind;place:Place;progress:Progr
   }
   return <section className={s.scanPoint} data-qr={kind} aria-label={qrName[kind]}>
     <strong><QrCode size={17}/>{qrName[kind]}{here&&offer?.accepted&&!start&&' · până la '+romaniaTime(offer.expires)}</strong>
-    <p>{instructions}</p>
+    <p>{task?'Înainte de codul final, '+(task.kind==='answer'?'rezolvă ghicitoarea.':'verifică fotografia în Quests.'):instructions}</p>
+    {task&&<Link to="/adventures">{task.kind==='answer'?'Rezolvă ghicitoarea':'Adaugă fotografia'} <ChevronRight size={15}/></Link>}
     {canScan&&<Scanner startOnly={start} busy={false} onCode={scan}/>}
     {message&&<p role="alert">{message}</p>}
     {!start&&!offer&&!progress?.gate?.active&&<Link to="/map?qr=start">Găsește un QR de pornire <ChevronRight size={14}/></Link>}

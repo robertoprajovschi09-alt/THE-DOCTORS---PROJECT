@@ -69,7 +69,7 @@ export async function activate(c:Context,code:string,s:Signal) {
     .bind(c.hash,dayInRomania(c.now),c.now,screen.zone,c.now).run()
 }
 export type Window = { start:number; total:number; source:string; reason:'first'|'crowd'|'hour'; signal:Signal }
-export async function observe(c:Context,s:Signal,p:Progress):Promise<Window|null> {
+export async function observe(c:Context,s:Signal,p:Progress,requested=false):Promise<Window|null> {
   const [old,day]=await Promise.all([check(c),daily(c)])
   const source=old.zone
   const origin=p.zones.find(z=>z.id===source)
@@ -85,7 +85,7 @@ export async function observe(c:Context,s:Signal,p:Progress):Promise<Window|null
   if(!result.meta.changes || p.offer || day.total>=5 || old.rest>c.now ||
     !s.available || !Number.isFinite(s.minutes) || s.minutes<=0 || protectedAreas.includes(source) ||
     !origin?.open && source!=='promenada')return null
-  const reason=day.total===0?'first':crowded && c.now-since>=15000?'crowd':quiet>=3600000?'hour':null
+  const reason=day.total===0 || requested?'first':crowded && c.now-since>=15000?'crowd':quiet>=3600000?'hour':null
   if(!reason || day.last && c.now-day.last<900000)return null
   return {start:day.start,total:day.total,source,reason,signal:s}
 }

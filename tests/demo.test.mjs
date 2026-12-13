@@ -1,4 +1,4 @@
-import { activate, signal } from './quest-fixtures.mjs'
+import { activate, signal, confirmed } from './quest-fixtures.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getPlatformProxy } from 'wrangler'
@@ -34,7 +34,9 @@ test('Profilurile păstrează pașapoarte, coduri, rezervări și solduri separa
     const data = await send(id)
     assert.deepEqual([data.xp, data.coins, data.level], [xp, coins, level])
     assert.deepEqual([data.offer, data.stamps, data.purchases, data.steps], [null, [], [], []])
-    const { offer } = await send(id,await activate(env.PASAPORT_DB,{size:group,priorities:[quest],budget:100}))
+    const start=await activate(env.PASAPORT_DB,{size:group,priorities:[quest],budget:100})
+    assert.equal((await send(id,start)).offer,null)
+    const { offer } = await send(id,{action:'request',signal:start.signal})
     assert.deepEqual([offer.size, offer.id], [group, quest])
     offers.push(offer.key)
   }
@@ -101,7 +103,8 @@ test('QR de final demo · profilul, oprirea și acceptarea sunt obligatorii. O s
     ['maria_david',2,['summer','taste','worlds'],'sunset','DEMO-DUO-SUNSET',100],
   ]) {
     const request=await activate(db,{size,priorities})
-    const before=await send(id,request)
+    await send(id,request)
+    const before=await send(id,{action:'request',signal:request.signal})
     assert.equal(before.offer.station,station)
     assert.equal(demoFinishCode(id,byStation(station)),code)
     const offerId=before.offer.key
@@ -113,6 +116,8 @@ test('QR de final demo · profilul, oprirea și acceptarea sunt obligatorii. O s
     }
     await send(id,{...claim,code:demoFinishCode(id,byStation('wheel'))},409)
     await send(id,{...claim,offerId:'expired'},409)
+    await send(id,claim,409)
+    await confirmed(db,offerId,byStation(station))
     const [one,two]=await Promise.all([send(id,claim),send(id,claim)])
     assert.deepEqual([...one.awarded,...two.awarded],[before.offer.id])
     assert.deepEqual((await send(id,claim)).awarded,[])

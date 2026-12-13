@@ -1,5 +1,5 @@
 import { romaniaTime as clock } from '../ui/romaniaTime'
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, ArrowRight, ChevronRight, Clock3, Footprints, MapPin, Navigation, Pause } from 'lucide-react'
 import { useQuestProfile } from '../passport/context'
@@ -15,6 +15,7 @@ import { leave, pause, markRead, play, useQuests, syncProgress } from './session
 import { Celebration } from './Celebration'
 import { PreloadAward } from './AwardScene'
 import { Milestone } from './Milestone'
+import { Arrival, QuestSteps } from './QuestSteps'
 import { Scanner } from './Scanner'
 import { Collage } from './Collage'
 import { QuestArt } from './QuestArt'
@@ -39,10 +40,10 @@ function Cover({point,tag,muted=false}:{point?:Station;tag:string;muted?:boolean
 function Intro({onScan,busy}:{onScan:(code:string)=>void;busy:boolean}) {
   const [guide,setGuide]=useState(false)
   return <section className={v.card}>
-    <Cover muted tag="Quests inactive"/>
+    <Cover muted tag="Activare Quests"/>
     <div className={v.body}>
       <h2>Începe aventura în NIBIRU</h2>
-      <p>Scanează codul QR de pornire de pe un ecran din stațiune și primești automat prima invitație.</p>
+      <p>Scanează codul de pornire de pe un ecran NIBIRU. Confirmă locația demo, apoi apasă „Cere quest”.</p>
       <Scanner startOnly busy={busy} onCode={onScan}/>
       <button className={v.link} aria-expanded={guide} onClick={()=>setGuide(!guide)}>
         <MapPin size={17}/>Unde găsesc un ecran?</button>
@@ -77,38 +78,41 @@ function ProgressLine({p,q}:{p:Progress;q:Quest}) {
     <b>{done(p,q.id)?q.total:n} din {q.total}</b></div>
 }
 function invitation(point:Station, size:number) {
-  if(point.id==='museum')return size>1?'Găsiți casa planetelor. Pe care v-ați muta împreună?':'Găsește casa planetelor. Pe care ai locui?'
-  if(point.id==='sunset')return size>1?'Prindeți apusul între palme. Păstrați poza pentru voi.':'Prinde apusul în rama de lângă mare.'
-  if(point.id==='neon')return 'Găsește locul unde ziua doarme și noaptea se aprinde.'
+  if(point.id==='museum')return size>1?'Descifrați împreună ghicitoarea și fotografiați o planetă la muzeu. La final, scanați codul de la intrare.':'Rezolvă ghicitoarea, fotografiază o planetă și scanează codul de la intrare.'
+  if(point.id==='wheel')return 'Rezolvă ghicitoarea de la roată și scanează afișul de la intrare. Nu ai nevoie de bilet.'
+  if(point.id==='planet')return 'Găsește globul de pe Promenada Sud, fotografiază-l și scanează afișul de lângă el.'
+  if(point.id==='sunset')return 'Fotografiază apusul sau rama de la malul mării, apoi scanează codul de la Sunset Spot.'
+  if(point.id==='neon')return 'Fotografiază tunelul de neon, apoi scanează codul de la intrare.'
   if(point.id==='basket' && size>1)return 'Cine înscrie primul trei coșuri? Puteți alege și proba adaptată.'
-  if(point.id==='brand')return 'Caută soarele ascuns în numele standului. Câte raze i-ai desena?'
+  if(point.id==='brand')return 'Rezolvă ghicitoarea de pe firma SOLIA și scanează codul de lângă siglă. Nu trebuie să cumperi nimic.'
   return point.clue
 }
-function Invite({p,q,point,onScan,run,busy}:{p:Progress;q:Quest;point:Station;onScan:(code:string)=>void;run:(a:Action)=>void;busy:boolean}) {
+function Invite({p,q,point,onScan,run,busy,code}:{p:Progress;q:Quest;point:Station;onScan:(code:string)=>void;run:(a:Action)=>Promise<void>;busy:boolean;code?:string}) {
   const offer=p.offer!
   const {zone}=useQuests()
   const cost=point.cost==='Gratuit'?'Gratuit':point.cost.includes('lei')?parseInt(point.cost,10)*offer.size+' lei în total':point.cost
   const arrived=zone===point.zone
   const route='/map?qr=quest&pin='+point.zone+(zone && !arrived?'&from='+zone:'')
   return <section className={v.card}>
-    <Cover point={point} tag={offer.accepted?arrived?'Ai ajuns':'Pe drum':'Invitație'}/>
+    {!offer.accepted && <Cover point={point} tag="Invitație"/>}
     <div className={v.body}>
-      <ProgressLine p={p} q={q}/>
-      <div><h2>{q.title}</h2><strong className={v.dest}>{point.name}</strong></div>
-      <p>{invitation(point,offer.size)}</p>
-      <div className={v.facts}><span><Footprints size={15}/>{arrived?'La destinație':point.walk+' min pe jos'}</span><span>{cost}</span><span>{offer.size===1?'1 persoană':offer.size+' persoane'}</span></div>
-      <small><Clock3 size={14}/>{offer.accepted?'Validează':'Răspunde'} până la {clock(offer.expires)}</small>
+      {!offer.accepted && <ProgressLine p={p} q={q}/>}
+      <div className={v.heading}>
+        <div><h2>{q.title}</h2><strong className={v.dest}>{point.name}</strong></div>
+        {offer.accepted && <Link className={v.route} to={route}><Navigation size={17}/>Traseu</Link>}
+      </div>
+      {(!offer.accepted || point.quest==='beat' || point.quest==='worlds') && <p>{invitation(point,offer.size)}</p>}
+      {!offer.accepted && <div className={v.facts}><span><Footprints size={15}/>{arrived?'La destinație':point.walk+' min pe jos'}</span><span>{cost}</span><span>{offer.size===1?'1 persoană':offer.size+' persoane'}</span></div>}
+      <small><Clock3 size={15}/>{offer.accepted?'Validează':'Răspunde'} până la {clock(offer.expires)}</small>
       {offer.accepted?<>
-        <Scanner key={offer.key} busy={busy} onCode={onScan}/>
-        <details><summary>Unde găsesc codul?</summary><p>{point.hint}</p></details>
-        {!arrived && <Link className={v.link} to={route}><Navigation size={17}/>Vezi traseul</Link>}
+        <QuestSteps key={offer.key} offer={offer} point={point} busy={busy} run={run} onScan={onScan} code={code}/>
         <button className={v.link} disabled={busy} onClick={()=>run({action:'release',offerId:offer.key})}>Renunță la oprire</button>
       </>:<>
-        <div className={v.prize}>La {q.total} din {q.total} · +{q.xp} XP și {coinsFor(q.xp)} de monede</div>
+        <div className={v.prize}>La finalul aventurii · +{q.xp} XP și {coinsFor(q.xp)} de monede</div>
         <button className={v.main} disabled={busy} onClick={()=>run({action:'accept',offerId:offer.key})}>{offer.size>1?'Mergem':'Hai să merg'}<ArrowRight size={18}/></button>
         <button className={v.link} disabled={busy} onClick={()=>run({action:'release',offerId:offer.key})}>Nu acum</button>
       </>}
-      <small>Disponibilitate și traseu simulate</small>
+      {!offer.accepted && <small>Disponibilitate și traseu simulate</small>}
     </div>
   </section>
 }
@@ -137,7 +141,6 @@ function Journey() {
   const [view,setView]=useState<View>('home')
   const [selected,select]=useState<Series>()
   const [notice,setNotice]=useState('')
-  const attempted=useRef('')
   const [busy,setBusy]=useState(false)
   const [wins,setWins]=useState<Win[]>([])
   const [gift,setGift]=useState(false)
@@ -152,13 +155,6 @@ function Journey() {
   const point=byStation(offer?.station??'')
   const chosen=byId(selected??'')
   useEffect(()=>{if(progress && !isStart)syncProgress(progress)},[progress,isStart])
-  const activate=useEffectEvent(()=>{void run({action:'activate',code:qr})})
-  useEffect(()=>{
-    if(!isStart){attempted.current='';return}
-    if(!progress || busy || attempted.current===qr)return
-    attempted.current=qr
-    activate()
-  },[isStart,qr,progress,busy])
   useEffect(()=>{if(offer && !offer.accepted && view==='home' && !room)markRead(offer.key)},[offer?.key,offer?.accepted,view,room])
   function go(next:View, id?:Series) {
     setView(next);select(id);setCode('');setNotice('')
@@ -175,7 +171,11 @@ function Journey() {
     try {
       const r=await play(a)
       apply(r)
-      if(a.action==='scan' && q) {
+      if(a.action==='proof'){
+        top()
+      } else if(a.action==='request' && !r.offer){
+        setNotice(r.message||'Nu avem încă o misiune potrivită. Încearcă din nou.')
+      } else if(a.action==='scan' && q) {
         const queue:Win[]=[]
         const won=r.awarded.map(byId).filter((item):item is Quest=>!!item)
         let xp=r.xp-won.reduce((sum,item)=>sum+item.xp,0)
@@ -189,6 +189,10 @@ function Journey() {
         go('result',q.id)
       } else go('home')
     } catch(e) {
+      if(a.action==='proof'){
+        refresh()
+        throw e
+      }
       failed(e)
       if(a.action==='scan')setRecheck(true)
       if(session.enabled)void getProgress().then(syncProgress).catch(()=>{})
@@ -206,33 +210,28 @@ function Journey() {
   }
   const back=view!=='home'||isStart||!!code||!!room
   const count=p?.gate?.total??0
+  const next=p?.gate?.nextRequest
+  const cooling=!!next && next>Date.now()
   return <main className={s.page}>
     {offer?.accepted && <PreloadAward/>}
     <header className={s.title}>
       {back && <button className={s.go} disabled={busy} onClick={()=>go(selected && view==='catalog'?'catalog':'home')} aria-label="Înapoi"><ArrowLeft size={19}/></button>}
       <h1>Quests</h1>
-      {active && !session.paused && <button className={v.pause} onClick={()=>pause(!session.paused)}><Pause size={13}/>{session.paused?'Reia':'Pauză'}</button>}
+      {active && !session.paused && <button className={v.pause} disabled={busy} onClick={()=>pause(!session.paused)}><Pause size={13}/>{session.paused?'Reia':'Pauză'}</button>}
     </header>
     <div className={v.stack}>
-    {(notice||session.error||error) && <div role="alert" className={s.message}>{notice||session.error||error}
+    {!isStart && (notice||session.error||error) && <div role="alert" className={s.message}>{notice||session.error||error}
       {error && <button className={v.link} onClick={refresh}>Reîncearcă</button>}</div>}
     {recheck && <button className={v.link} onClick={()=>void getProgress().then(data=>{apply(data);syncProgress(data);setRecheck(false);go('home')}).catch(failed)}>Verifică progresul salvat</button>}
+    {isStart && <Arrival busy={busy} ready={!!p} error={notice||error} confirm={()=>void run({action:'activate',code:qr})}
+      cancel={()=>go('home')} rescan={()=>go('activation')}/>}
     {room ? <section className={s.notice}><b>Sesiune demo · {room}</b><p>Intrarea în sesiune nu activează Quests.</p>
       <button className={v.main} disabled={busy||!p} onClick={()=>void run({action:'join',room})}>Intră în sesiune</button></section>
-    : isStart ? <section className={v.card}>
-        <Cover tag="Activare Quests"/><div className={v.body}>
-          {!notice && !error && <p role="status">Căutăm o misiune pentru tine…</p>}
-          {notice && !busy && <button className={v.main} onClick={()=>void run({action:'activate',code:qr})}>Reîncearcă</button>}
-          {!busy && (notice || error) && <button className={v.link} onClick={()=>go('activation')}>Scanează din nou</button>}
-        </div></section>
     : view==='activation'?<section className={s.notice}><strong>Scanează QR-ul de pornire</strong><Scanner startOnly busy={busy} onCode={scan}/></section>
     : !active || !p ? session.enabled?<section className={s.notice}><p role="status">Se încarcă misiunile…</p>
         <button className={v.link} onClick={()=>void leave().catch(failed)}>Oprește Quests</button></section>:<Intro busy={busy} onScan={scan}/>
     : session.paused?<section className={s.notice}><strong>Quests sunt pe pauză</strong><button className={v.main} onClick={()=>pause(false)}>Reia Quests</button>
       <button className={v.link} onClick={()=>void leave().catch(failed)}>Oprește Quests</button></section>
-    : qr && !isStart && offer?.accepted?<section className={s.notice}>
-        <strong>{point?.name}</strong><p>Confirmă codul de la această oprire.</p>
-        <button className={v.main} disabled={busy} onClick={()=>scan(qr)}>Validează</button></section>
     : view==='history'?<section className={v.body}><h2>Istoricul meu</h2>
         {p.steps.length===0 && <p>Încă nu ai validat nicio oprire.</p>}
         {[...p.steps].reverse().map(step=><div key={step.id+step.step} className={v.record}><strong>{byId(step.id)?.title}</strong>
@@ -248,16 +247,17 @@ function Journey() {
         {chosen.id==='summer' && stepsFor(p,'summer').length>0 && <div style={accent(chosen)}><Collage count={stepsFor(p,'summer').length} scope={stepsFor(p,'summer')[0].earnedAt}/></div>}
         </div></section>
     : view==='catalog'?<Catalog p={p} show={id=>id===offer?.id?go('home'):go('catalog',id)}/>
-    : offer && point && q?<Invite p={p} q={q} point={point} onScan={scan} run={run} busy={busy}/>
-    : <section className={v.card}><Cover tag={count+' / 5 azi'}/><div className={v.body}>
-        <h2>{count>=5?'Ai primit toate invitațiile de azi':'Te anunțăm când apare o misiune potrivită'}</h2>
-        <p>{count>=5?'Revino mâine la un ecran de pornire.':'Poți scana un QR de pornire. Codul de finalizare devine disponibil după ce accepți invitația.'}</p>
-        {count<5 && <Scanner startOnly busy={busy} onCode={scan}/>}
-        <button className={v.main} onClick={()=>go('catalog')}>Toate aventurile<ArrowRight size={18}/></button></div></section>}
+    : offer && point && q?<Invite p={p} q={q} point={point} onScan={scan} run={run} busy={busy} code={!isStart?qr:undefined}/>
+    : <section className={v.card}><Cover tag="Ești în NIBIRU"/><div className={v.body}>
+        <strong className={v.location}><MapPin size={16}/>{screenLabel(session.zone)} · Demo</strong>
+        <h2>{count>=5?'Ai primit toate invitațiile de azi':cooling?'E timpul pentru o pauză':count?'Mai mergem într-o aventură?':'Prima ta aventură'}</h2>
+        <p>{count>=5?'Revino mâine la un ecran de pornire.':cooling?'Poți cere următoarea misiune de la '+clock(next)+'.':'Îți propunem o misiune în funcție de preferințe și de locurile disponibile. Tu alegi dacă mergi.'}</p>
+        {count<5 && !cooling && <button className={v.main} disabled={busy} onClick={()=>void run({action:'request'})}>{busy?'Căutăm o misiune…':'Cere quest'}<ArrowRight size={19}/></button>}
+      </div></section>}
     {active && !room && !session.paused && view==='home' && <>
-      {offer && <button className={v.row} onClick={()=>go('catalog')}>Toate aventurile<ChevronRight size={17}/></button>}
+      <button className={v.row} onClick={()=>go('catalog')}>Toate aventurile<ChevronRight size={17}/></button>
       <button className={v.row} onClick={()=>go('history')}>Istoricul meu<ChevronRight size={17}/></button>
-      <button className={v.link} onClick={()=>{go('home');void leave().catch(failed)}}>Oprește Quests</button>
+      <button className={v.link} disabled={busy} onClick={()=>{go('home');void leave().catch(failed)}}>Oprește Quests</button>
     </>}
     {p?.room && !room && <button className={v.link} disabled={busy} onClick={()=>void run({action:'leave'})}>Ieși din sesiunea demo</button>}
     </div>

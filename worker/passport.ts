@@ -7,6 +7,7 @@ import { offerFor, operator, zones, switchRoom, reserve, decide } from './zones.
 import { readyForOffers } from './heat.ts'
 import { activate, daily, observe, presence, stop } from './questGate.ts'
 import { dayInRomania } from './db.ts'
+import { verifyProof } from './proof.ts'
 import { scan, welcome, visitsFor } from './visits.ts'
 import { purchasesFor, shopAction, spentCoins, ShopError } from './shop.ts'
 
@@ -22,7 +23,8 @@ async function parseBody(request: Request) {
   const type = request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()
   if (type !== 'application/json' || !request.body) throw new Problem('Format invalid.')
   const reader = request.body.getReader()
-  const bytes = new Uint8Array(2048)
+  const photo=request.headers.get('X-Quest-Photo')==='1' && new URL(request.url).pathname==='/api/action'
+  const bytes = new Uint8Array(photo ? 802048 : 2048)
   let size = 0
   while (true) {
     const {value,done} = await reader.read()
@@ -34,10 +36,12 @@ async function parseBody(request: Request) {
     bytes.set(value,size)
     size+=value.length
   }
+  let body
   try {
-    const body = JSON.parse(new TextDecoder().decode(bytes.subarray(0,size)))
-    if (typeof body?.action==='string') return body as Record<string,unknown>
+    body = JSON.parse(new TextDecoder().decode(bytes.subarray(0,size)))
   } catch { /* malformed input */ }
+  if(size>2048 && (body?.action!=='proof'||body.kind!=='photo'))throw new Problem('Cererea este prea mare.',413)
+  if(typeof body?.action==='string')return body as Record<string,unknown>
   throw new Problem('Cerere invalidă.')
 }
 
@@ -56,7 +60,9 @@ export async function snapshot(c: Context): Promise<Progress> {
   const earnedAt = rows.find(row=>row.id==='promenada')?.earnedAt ?? null
   const today=dayInRomania(c.now)
   const active=session?.day===today
-  return { gate:{active,total:day.total,day:today,zone:active ? session.zone : undefined},xp,coins,level:levelOf(xp),completed:!!earnedAt,earnedAt,
+  const nextRequest=Math.max(day.last+900000,active?session.rest:0)
+  return { gate:{active,total:day.total,day:today,zone:active ? session.zone : undefined,
+    ...(active && nextRequest>c.now && {nextRequest})},xp,coins,level:levelOf(xp),completed:!!earnedAt,earnedAt,
     stamps: rows.map(({id,earnedAt})=>({id,earnedAt})), ...visits, offer:active ? offer : null, purchases, room:c.room || null,
     zones:occupancy.map(({id,name,occupancy,capacity,free,open,reserved})=>({id,name,occupancy,capacity,free,open,reserved})) }
 }
@@ -64,19 +70,28 @@ export async function snapshot(c: Context): Promise<Progress> {
 async function act(c: Context, a: Action, dispatch?: DispatchEnv) {
   let message: string
   switch (a.action) {
-    case 'activate': case 'pulse': {
+    case 'activate': case 'pulse': case 'request': {
       if (a.signal?.visible!==true) throw new Problem('Revino în aplicație pentru a continua.',403)
       if(a.action==='activate') {
         await activate(c,a.code,a.signal)
         await welcome(c)
+        message='Locația demo a fost setată în NIBIRU.'
+        break
       }
       const progress=await snapshot(c)
-      const window=await readyForOffers(c) ? await observe(c,a.signal,progress) : null
-      message=window ? await reserve(c,window,progress,dispatch) : ''
+      if(!progress.gate?.active)throw new Problem('Scanează QR-ul de pornire de pe un ecran NIBIRU.',403)
+      // No automatic first invitation, including after reload or in another tab.
+      if(a.action==='pulse' && !progress.gate.total)return {message:'',awarded:[]}
+      const ready=await readyForOffers(c)
+      const window=ready ? await observe(c,a.signal,progress,a.action==='request') : null
+      message=window ? await reserve(c,window,progress,dispatch) : !ready ? 'Se actualizează locurile disponibile. Încearcă din nou.' :
+        !a.signal.available || a.signal.minutes<=0 ? 'Programul tău este ocupat acum. Încearcă în următoarea pauză.' :
+        'Nu avem o oprire potrivită acum. Încearcă din nou mai târziu.'
       break
     }
     case 'stop': await stop(c); message='Quests oprite.'; break
-    case 'offer': throw new Problem('Invitațiile vin automat după activarea în NIBIRU.')
+    case 'proof': message=await verifyProof(c,a,dispatch); break
+    case 'offer': throw new Problem('Cere o misiune din Quests.')
     case 'accept': case 'release':
       if(a.action==='accept' && !await readyForOffers(c)) throw new Problem('Așteptăm disponibilitatea actualizată.',409)
       message = await decide(c,a.action==='accept',a.offerId,a.signal); break

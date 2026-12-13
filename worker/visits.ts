@@ -1,3 +1,4 @@
+import { tasksFor } from '../src/adventures/challenge.ts'
 import { check } from './questGate.ts'
 import type { Signal } from '../src/adventures/venue.ts'
 import { STATIONS, byStation, byId, demoFinishCode } from '../src/adventures/quests.ts'
@@ -77,6 +78,8 @@ export async function scan(c: Context, raw: string, _signal?:Signal, offerId?:st
   if (offer.station!==point.id || !offer.accepted) {
     throw new Problem(offer.station!==point.id ? 'Codul aparține altei opriri. Încheie sau eliberează întâi rezervarea curentă.' : 'Acceptă întâi invitația și apoi scanează din nou.',409)
   }
+  const missing=tasksFor(point)[offer.proofs]
+  if(missing)throw new Problem(missing.kind==='answer'?'Rezolvă întâi ghicitoarea din Quests.':'Verifică întâi fotografia în Quests.',409)
   const date = dayInRomania(now), time = new Date(now).toISOString(), receipt = crypto.randomUUID()
   // Record only the scanned stop. A demo finish never counts as a physical visit or a loyalty day.
   const {quest,step,zone} = point, world = demo ? null : worldFor(point)

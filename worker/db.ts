@@ -22,6 +22,8 @@ const schema = [
     created INTEGER NOT NULL, expires INTEGER NOT NULL, accepted INTEGER NOT NULL DEFAULT 0, closed TEXT)`,
   'CREATE INDEX IF NOT EXISTS offer_guest ON quest_offers(visitor,closed,expires)',
   'CREATE INDEX IF NOT EXISTS offer_slots ON quest_offers(room,zone,closed,expires)',
+  `CREATE TABLE IF NOT EXISTS quest_proofs (
+    offer_key TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (offer_key,kind))`,
   `CREATE TABLE IF NOT EXISTS quest_codes (
     code TEXT PRIMARY KEY, host TEXT NOT NULL, station TEXT NOT NULL, expires INTEGER NOT NULL)`,
   'CREATE INDEX IF NOT EXISTS code_time ON quest_codes(expires)',

@@ -11,13 +11,13 @@ export const completionDate = (time: string, en = false) => new Date(time).toLoc
 
 export const QUESTS: Quest[] = [
   { id: 'summer', title: 'Summer Dump', tag: 'Fotografie', color: 'pink', level: 1, total: 3, xp: QUEST_XP.summer,
-    text: 'Descoperă trei locuri de fotografiat. Scanează fiecare punct și creează opțional un colaj de vară.', cost: 'Gratuit', duration: '15 min' },
+    text: 'Descoperă trei locuri de fotografiat. Verifică fotografia la fiecare oprire, apoi scanează codul. La final poți crea un colaj.', cost: 'Gratuit', duration: '15 min' },
   { id: 'secret', title: 'Secret Planet', tag: 'Ghicitori', color: 'purple', level: 2, total: 3, xp: QUEST_XP.secret,
-    text: 'O planetă a dispărut din universul NIBIRU. Rezolvă trei indicii și unește fragmentele ascunse pe Promenadă.', cost: 'Gratuit', duration: '20 min' },
+    text: 'O planetă a dispărut din universul NIBIRU. Rezolvă ghicitorile și fotografiază o planetă la muzeu. Scanează codul la fiecare oprire.', cost: 'Gratuit', duration: '20 min' },
   { id: 'beat', title: 'Beat the Game', tag: 'Provocare', color: 'blue', level: 3, total: 1, xp: QUEST_XP.beat,
     text: 'Alege una dintre cele cinci provocări. Participă și cere operatorului codul de finalizare.', cost: '0–45 lei', duration: '10–30 min' },
   { id: 'taste', title: 'Taste the World', tag: 'Gastronomie', color: 'yellow', level: 4, total: 3, xp: QUEST_XP.taste,
-    text: 'Încearcă street food, o băutură fără alcool și un desert. Trei coduri de la casă îți deblochează o ofertă BUNZO în Weekly Shop.', cost: '3 achiziții', duration: '30–60 min' },
+    text: 'Încearcă street food, o băutură fără alcool și un desert. Verifică poza fiecărui produs și codul de la casă pentru oferta BUNZO din Weekly Shop.', cost: '3 achiziții', duration: '30–60 min' },
   { id: 'worlds', title: '3 Days, 3 Worlds', tag: 'Fidelitate', color: 'pink', level: 5, total: 3, xp: QUEST_XP.worlds,
     text: 'Mâncare, aventură și spectacol în trei zile diferite, în orice ordine. Experiențele eligibile se salvează automat pentru Golden Ticket.', cost: 'În funcție de activități', duration: '3 zile' },
 ]
@@ -37,7 +37,7 @@ const fixed = (quest: 'summer' | 'secret', id: string, name: string, zone: strin
 const game = (id: string, name: string, zone: string, clue: string, walk: number, cost: string): Station =>
   ({ id, quest: 'beat', step: 'play', name, zone, clue, walk, cost, hint: 'La final, cere operatorului codul unic pentru proba ta.' })
 const food = (id: string, step: string, zone: string, name: string, cost: string, walk: number): Station =>
-  ({ id, quest: 'taste', step, zone, name: zone.toUpperCase() + ' · ' + name, clue: 'Comandă ' + name.toLowerCase() + ' la ' + zone.toUpperCase() + ' și scanează codul primit la casă.', hint: 'Codul de pe meniu nu validează o cumpărătură.', cost, walk })
+  ({ id, quest: 'taste', step, zone, name: zone.toUpperCase() + ' · ' + name, clue: 'Comandă ' + name.toLowerCase() + ' la ' + zone.toUpperCase() + '. Fotografiază produsul și păstrează codul de la casă.', hint: 'Codul de pe meniu nu validează o cumpărătură.', cost, walk })
 export const STATIONS: Station[] = [
   fixed('summer','planet','The Planet','south','PLANETA27','Par o planetă, dar sunt la doi pași de tine, printre decoruri.','Caută globul de pe Promenada Sud și scanează afișul de lângă el.',4),
   fixed('summer','sunset','Sunset Spot','beach','APUS27','Am marea în spate și luminile în față. Unde prinzi cel mai frumos apus?','Găsește rama de fotografii orientată spre mare.',6),

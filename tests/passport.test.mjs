@@ -1,4 +1,4 @@
-import { activate, signal } from './quest-fixtures.mjs'
+import { activate, signal, confirmed } from './quest-fixtures.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getPlatformProxy } from 'wrangler'
@@ -44,6 +44,7 @@ test('Pașaportul comun în D1 · ediția de festival',async t=>{
       .bind(hash,dayInRomania(now),now,st.zone,now).run()
     await db.prepare("INSERT INTO quest_offers(key,visitor,room,zone,series,station,size,created,expires,accepted) VALUES(?,?,'',?,?,?,1,?,?,1)")
       .bind(key,hash,st.zone,st.quest,station,now,now+3600000).run()
+    await confirmed(db,key,st)
     return {action:'scan',signal:signal(st.zone,{},now),offerId:key,code:st.code??await issue(station)}
   }
   const visit=async(c,code,status=200)=>{
@@ -102,6 +103,29 @@ test('Pașaportul comun în D1 · ediția de festival',async t=>{
     await visit(winner,expired,400)
     await data(send('operator',owner,{action:'issue',station:'museum'}),400)
   })
+  await t.test('Cumpărătura cere produsul corect în fotografie și codul unic de la casă',async()=>{
+    const c=await create(),hash=passportHash(c)
+    const start=await activate(db,{priorities:['taste'],meal:true,budget:100})
+    await act(c,start)
+    const {offer}=await act(c,{action:'request',signal:start.signal})
+    assert.equal(offer.id,'taste')
+    const offerId=offer.key
+    await act(c,{action:'accept',offerId,signal:start.signal})
+    const purchase={action:'scan',offerId,code:await issue(offer.station)}
+    await act(c,purchase,409)
+    const {verifyProof}=await import('../worker/proof.ts')
+    const context={db,hash,now:Date.now(),room:''}
+    const proof={action:'proof',offerId,kind:'photo',value:'data:image/jpeg;base64,'+Buffer.from([255,216,255,...Array(128).fill(0),255,217]).toString('base64')}
+    await assert.rejects(verifyProof(context,proof),{status:503})
+    await assert.rejects(verifyProof(context,proof,{AI:{run:async()=>({response:'NO'})}}),{status:422})
+    await act(c,purchase,409)
+    assert.equal((await read(c)).steps.length,0)
+    await verifyProof(context,proof,{AI:{run:async()=>({response:'YES'})}})
+    await act(c,{...purchase,code:await issue('gaming')},409)
+    const saved=await act(c,purchase)
+    assert.equal(saved.steps.filter(step=>step.id==='taste').length,1)
+    assert.deepEqual((await act(c,purchase)).awarded,[])
+  })
   await t.test('Grupuri, ultima rezervare, expirarea și statistici izolate pe sesiune',async()=>{
     const a=await create(), b=await create()
     const {room}=await data(send('operator',owner))
@@ -110,7 +134,8 @@ test('Pașaportul comun în D1 · ediția de festival',async t=>{
     await cap('museum',39)
     await Promise.all([a,b].map(c=>act(c,{action:'join',room})))
     const request=await activate(db,{size:3})
-    const both=await Promise.all([a,b].map(c=>act(c,request)))
+    await Promise.all([a,b].map(c=>act(c,request)))
+    const both=await Promise.all([a,b].map(c=>act(c,{action:'request',signal:request.signal})))
     assert.equal(both.filter(item=>item.offer.station==='museum').length,1)
     const [winner,other]=both[0].offer.station==='museum'?[a,b]:[b,a]
     const first=(await read(winner)).offer
@@ -125,6 +150,7 @@ test('Pașaportul comun în D1 · ediția de festival',async t=>{
     await act(winner,proof,409)
     await act(winner,{action:'accept',offerId:first.key,signal:request.signal})
     await act(winner,{...proof,code:'SOLAR27',signal:signal('solia')},409)
+    await confirmed(db,first.key,byStation('museum'))
     const final=await act(winner,proof)
     assert.equal(final.offer,null)
     await act(winner,proof)

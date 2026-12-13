@@ -77,7 +77,8 @@ export async function switchRoom(c: Context, room: string) {
 }
 
 export async function offerFor({ db,hash,now }: Context): Promise<Offer|null> {
-  const item = await db.prepare(`SELECT key,series AS id,station,expires,accepted,size FROM quest_offers
+  const item = await db.prepare(`SELECT key,series AS id,station,expires,accepted,size,
+    (SELECT COUNT(*) FROM quest_proofs WHERE offer_key=quest_offers.key) AS proofs FROM quest_offers
     WHERE visitor=? AND closed IS NULL AND expires>? LIMIT 1`).bind(hash,now).first<Offer>()
   return item ? { ...item,accepted: Boolean(item.accepted) } : null
 }
@@ -135,7 +136,7 @@ export async function reserve(c:Context,w:Window,p:Progress,env?:DispatchEnv) {
         if((await env.DISPATCH_LIMIT?.limit({key:'quest-crowd'}))?.success){
           const advice=(await askDispatcher(env,request))?.[0]
           if(advice && advice.action!=='PROPOSE')return ''
-          if(advice)ranked=choices.find(st=>st.id===advice.pick.stationId)
+          if(advice?.action==='PROPOSE')ranked=choices.find(st=>st.id===advice.pick.stationId)
         }
       }catch{ /* The local recommender still checks every eligibility constraint. */ }
     }

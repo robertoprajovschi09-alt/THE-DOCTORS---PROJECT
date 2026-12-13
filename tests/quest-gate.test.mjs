@@ -34,13 +34,19 @@ async function fixture(t) {
   return {db,host,cap,guest,pulse,env}
 }
 
-test('QR-ul valabil oferă direct o misiune fără GPS. Acceptarea și validarea folosesc sesiunea QR',async t=>{
+test('QR fără GPS, Cere quest, ghicitoare, poză verificată și cod final',async t=>{
   const {db,env}=await fixture(t)
   const get=await worker.fetch(new Request('https://demo.test/api/passport'),env)
   const cookie=get.headers.get('set-cookie').split(';')[0]
+  let verdict='NO'
+  const ai={run:async(model,input)=>{
+    assert.match(model,/scout/)
+    assert.match(input.messages[1].content[0].text,/planet/)
+    return {response:verdict}
+  }}
   async function api(body,status){
     const res=await worker.fetch(new Request('https://demo.test/api/action',{method:'POST',
-      headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify(body)}),env)
+      headers:{cookie,'Content-Type':'application/json','X-Quest-Photo':body.kind==='photo'?'1':'0'},body:JSON.stringify(body)}),{PASAPORT_DB:db,AI:ai})
     const json=await res.json()
     assert.equal(res.status,status,json.error)
     return json.data
@@ -54,7 +60,13 @@ test('QR-ul valabil oferă direct o misiune fără GPS. Acceptarea și validarea
   await api({...a,code:'START-AAAAAAAAAAAAAAAA'},403)
   const expired=await activate(db,{},'south',Date.now()-300000)
   await api({...a,code:expired.code},403)
-  const initial=await api(a,200)
+  await api({action:'request',signal:a.signal},403)
+  const arrival=await api(a,200)
+  assert.equal(arrival.offer,null)
+  assert.equal(arrival.gate.total,0)
+  assert.equal((await api({action:'pulse',signal:a.signal},200)).offer,null)
+  const initial=await api({action:'request',signal:a.signal},200)
+  assert.equal((await api({action:'request',signal:a.signal},200)).offer.key,initial.offer.key)
   assert.equal(initial.gate.total,1)
   assert.equal(initial.gate.zone,'south')
   assert.equal(initial.offer.station,'museum')
@@ -72,6 +84,25 @@ test('QR-ul valabil oferă direct o misiune fără GPS. Acceptarea și validarea
   const claim={action:'scan',code:'COSMOS27',offerId}
   await api({...claim,code:'SOLAR27'},409)
   await api({...claim,offerId:'other'},409)
+  await api({...claim,proofs:2},409)
+  const answer={action:'proof',offerId,kind:'answer',value:'  MARTE! '}
+  const photo={...answer,kind:'photo',value:'data:image/jpeg;base64,'+Buffer.from([255,216,255,...Array(2048).fill(0),255,217]).toString('base64')}
+  await api(photo,409)
+  await api({...answer,value:'Venus'},422)
+  await api({...answer,offerId:'wrong'},409)
+  assert.equal((await api(answer,200)).offer.proofs,1)
+  await api(claim,409)
+  await api({...photo,value:'data:image/jpeg;base64,a'},400)
+  await api(photo,422)
+  verdict='unknown'
+  await api(photo,503)
+  await api(claim,409)
+  verdict='YES'
+  const verified=await api(photo,200)
+  assert.equal(verified.offer.proofs,2)
+  assert.equal(verified.xp,initial.xp)
+  assert.equal(verified.steps.length,0)
+  await api(photo,409)
   for(let i=0;i<2;i++){
     const p=await api(claim,200)
     assert.equal(p.gate.zone,'museum')

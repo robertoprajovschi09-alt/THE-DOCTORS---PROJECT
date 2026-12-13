@@ -91,7 +91,8 @@ test('Același pașaport demo la revenire, fără premii la emitere sau dublarea
   const family = priorities('Familie cu copii', ['Gaming & Arcade'])
   const couple = priorities('Cuplu', ['Gaming & Arcade'])
   const request=await activate(env.PASAPORT_DB,{size:2,priorities:family})
-  const offer = (await send('mara', request)).offer
+  await send('mara',request)
+  const offer = (await send('mara',{action:'request',signal:request.signal})).offer
   assert.deepEqual([offer.id, offer.station, offer.size], ['secret', 'museum', 2])
   assert.equal((await send('mara', { action:'pulse',signal:signal('south',{size:2,priorities:couple}) })).offer.key, offer.key)
   await send('mara', { action:'release', offerId:offer.key })

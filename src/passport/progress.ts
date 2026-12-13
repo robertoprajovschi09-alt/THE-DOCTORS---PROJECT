@@ -34,11 +34,12 @@ function message(text: string) {
 class ClientError extends Error {}
 async function requestProgress(action?: Action): Promise<Result> {
   const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), 15000)
+  const timer = window.setTimeout(() => controller.abort(), action?.action==='proof' ? 35000 : 15000)
   try {
     const response = await fetch(action ? '/api/action' : '/api/passport', {
       headers: {
         ...(action && { 'Content-Type': 'application/json' }),
+        ...(action?.action==='proof' && action.kind==='photo' && { 'X-Quest-Photo':'1' }),
         ...(identity && { 'X-Nibiru-Demo': identity.id }),
         ...(guestId && { 'X-Nibiru-Guest': guestId }),
       },

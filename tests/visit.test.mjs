@@ -46,7 +46,7 @@ test('Un vizitator personalizat rămâne titularul pașaportului inițial', () =
   }
 })
 
-test('Aceeași vizită la LUNO cu locuri și fără locuri. Doar activarea cu prezență rezervă în D1', async t => {
+test('Aceeași vizită la LUNO cu locuri și fără locuri. Doar cererea după activare rezervă în D1', async t => {
   const { env, dispose } = await getPlatformProxy({ persist: false, remoteBindings: false })
   t.after(() => dispose())
   const first = await worker.fetch(new Request('https://demo.test/api/passport'), env)
@@ -77,7 +77,9 @@ test('Aceeași vizită la LUNO cu locuri și fără locuri. Doar activarea cu pr
   assert.equal(restaurantOffer(person, after).brand.toLowerCase(), suggestion.zone.id)
   await send('action',want,400)
   const opts={size:3,priorities:person.quests,meal:true,budget:200}
-  const booked=await send('action',await activate(env.PASAPORT_DB,opts))
+  const arrival=await send('action',await activate(env.PASAPORT_DB,opts))
+  assert.equal(arrival.offer,null)
+  const booked=await send('action',{action:'request',signal:signal('south',opts)})
   const repeated=await send('action',{action:'pulse',signal:signal('south',opts)})
   assert.equal(repeated.offer.key,booked.offer.key)
   assert.deepEqual([booked.offer.station, booked.offer.size], [suggestion.point.id, 3])

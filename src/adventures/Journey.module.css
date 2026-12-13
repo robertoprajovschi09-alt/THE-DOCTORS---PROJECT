@@ -7,7 +7,7 @@
 .cover span,.pause { border-radius:50px; display:inline-flex; gap:5px; align-items:center; font-size:11px; font-weight:800; letter-spacing:.01em; }
 .cover span { position:absolute; left:15px; top:14px; color:#fff; background:#080808e8; padding:7px 10px; text-transform:uppercase; }
 .cover div { color:#fff; position:absolute; z-index:1; right:14px; bottom:1px; transform:rotate(-8deg); filter:drop-shadow(0 6px 6px #0005); }
-.pause { background:var(--surface); color:var(--text); padding:11px 13px; border:none; }
+.pause { background:var(--surface); color:var(--text); padding:11px 13px; border:none; min-height:44px; font-size:13px; }
 .body { padding:8px 18px 17px; }
 .body h2,.dialog h2,.stack h2 { margin:0; font-size:clamp(22px,6.6vw,29px); line-height:1.13; font-weight:880; letter-spacing:-.04em; }
 .body p,.dialog p,.stack p { font-size:15px; line-height:1.45; color:var(--text-2); margin:0; }
@@ -39,3 +39,11 @@
 .filters button { font-size:13px; border-radius:99px; }
 .people button[aria-pressed=true],.filters button[aria-pressed=true] { background:var(--pink); color:#000; }
 @media(max-height:760px){.cover{max-height:144px}.body{gap:9px}.main{min-height:48px}}
+.heading,.route,.location { display:flex; align-items:center; gap:7px; }
+.heading { justify-content:space-between; flex-wrap:wrap; }
+.route { min-height:44px; padding:10px 14px; font-size:14px; font-weight:750; text-decoration:none; border-radius:28px; color:var(--text); background:var(--surface-2); border:1px solid var(--line); }
+.location { color:var(--pink-text); font-size:14px; }
+.card > .body:first-child { padding-top:18px; }
+.card .body > small { font-size:13px; }
+.card .body > p { font-size:16px; }
+.card .main { font-size:16px; }

@@ -38,8 +38,9 @@ export function QuestScreen({only}:{only?:string}) {
           <div className={s.posterTop}><strong>NIBIRU</strong><span>Activare Quests</span></div>
           <div className={s.posterBody}>
             <h2>{screenLabel(id)}</h2>
-            <p>Scanează codul QR și primești automat prima invitație.</p>
+            <p>Scanează codul, confirmă locația demo și apasă „Cere quest”.</p>
             {item?<Code href={window.location.origin+'/#/scan/'+item.code} label={screenLabel(id)}/>:<p role="status">Actualizăm codul…</p>}
+            {only && item && <a className={q.full} href={'/#/scan/'+item.code}>Deschide pe acest dispozitiv</a>}
             {!only && <a className={q.full} href={'/#/afise?start='+id}>Deschide ecranul</a>}
           </div>
         </article>
@@ -82,8 +83,8 @@ export function DemoFinishScreens() {
     <div className={s.postIntro}>
       <div>
         <h1>Finalizare Quests · Demo</h1>
-        <p>Acceptă misiunea pe telefon. Alege mai jos oprirea din invitație, apoi apasă „Scanează QR” în Quests.</p>
-        <p>Doar pentru aceste trei profiluri, un singur QR finalizează misiunea și acordă recompensa o singură dată.</p>
+        <p>Acceptă misiunea și rezolvă pașii din Quests. Alege mai jos oprirea din invitație, apoi scanează codul final.</p>
+        <p>În demo, o oprire validată încheie misiunea. Recompensa se acordă o singură dată.</p>
       </div>
     </div>
     <div className={s.posters}>

@@ -221,7 +221,7 @@ function Editor({ count, scope }: { count: number; scope: string }) {
   return (
     <section className={s.editor} aria-label="Colaj Summer Dump">
       <strong>Colajul tău <span>9 × 16</span></strong>
-      <p className={s.note}>Pozele sunt opționale. Le folosești doar pe dispozitivul tău.</p>
+      <p className={s.note}>Pozele pentru colaj sunt opționale și rămân pe dispozitivul tău.</p>
       <div className={s.photos}>
         {photos.map((photo, i) => (
           <div className={s.slot} key={i}>
