@@ -12,7 +12,7 @@ const FOOD: Record<string, string> = {
 }
 export const ADS_DEMO = 'nibiru.adsDemo'
 
-function passportFoods(): string[] {
+export function passportFoods(): string[] {
   try {
     const answers = activeDemo ? readAnswers(activeDemo) : readLegacy(suffix).answers
     const list: unknown = answers?.mancare

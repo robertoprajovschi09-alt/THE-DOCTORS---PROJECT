@@ -59,3 +59,9 @@
   .card .mascot, .card[data-next="true"] .mascot { width: 78px; }
   .card span { font-size: 11.5px; }
 }
+.sponsor, .card .sponsor {
+  display: inline-flex; align-items: center; width: fit-content; flex: none;
+  padding: 4px 8px; margin: 0; border-radius: 7px;
+  color: #14100a; background: var(--yellow); font: 800 12px/1.15 var(--font); letter-spacing: 0;
+}
+.card .sponsor { display:flex; margin-bottom:8px; }

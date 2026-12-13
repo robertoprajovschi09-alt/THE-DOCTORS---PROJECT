@@ -7,7 +7,7 @@ import { Terrain } from '../map/Terrain'
 import { SPOTS, walkingPath, type Point } from '../map/walk'
 import { Button } from '../ui/Button'
 import type { Itinerary, Visit } from './itineraries'
-import { StopArt } from './PlanArt'
+import { SponsorTag, StopArt } from './PlanArt'
 import s from './RouteView.module.css'
 
 type Props = {
@@ -112,13 +112,13 @@ export function RouteView({ plan, index, size, warning, onAdvance, onPlan }: Pro
         <section className={s.stop}>
           <div className={s.icon}><StopArt stop={current}/></div>
           <div className={s.details}>
-            <time>{current.time}</time>
+            <time>{current.time}{current.sponsorship && <SponsorTag/>}</time>
             <div className={s.cost}><strong>{name(current)}</strong><b>{price(current)}</b></div>
             <p>{current.what}{size ? ' · ' + (size === 1 ? '1 persoană' : size + ' persoane') : ''}</p>
           </div>
         </section>
         <button className={s.advance} onClick={onAdvance}>
-          {next ? <><span>Apoi, {next.time} · {name(next)} · {price(next)}</span><b>Continuă <ChevronRight size={16}/></b></>
+          {next ? <><span>Apoi, {next.time} · {name(next)} · {price(next)}{next.sponsorship && <> · Sponsorizat</>}</span><b>Continuă <ChevronRight size={16}/></b></>
             : <><span>Ultima oprire</span><b>Încheie traseul <Check size={16}/></b></>}
         </button>
       </>}

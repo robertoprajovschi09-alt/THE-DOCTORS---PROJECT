@@ -28,6 +28,10 @@ function Mascot() {
 
 type EntryProps = { stop?: Visit; size: number; warning?: string }
 
+export function SponsorTag() {
+  return <span className={s.sponsor}>Sponsorizat</span>
+}
+
 export function EntryCard({ stop, size, warning }: EntryProps) {
   const people = size === 1 ? '1 persoană' : size + ' persoane'
   const title = stop ? stop.time + ' · ' + (findPlace(stop.pin)?.short ?? stop.place) : 'Fă-mi planul'
@@ -38,6 +42,7 @@ export function EntryCard({ stop, size, warning }: EntryProps) {
         <div>
           <strong>{warning || title}</strong>
           <span>{warning ? 'Vezi alternativele pentru grupul tău.' : summary}</span>
+          {stop?.sponsorship && !warning && <SponsorTag/>}
           <em>{warning ? 'Vezi planul' : stop ? 'Vezi traseul' : 'Începe'} <IcArrowRight size={15} /></em>
         </div>
         <Mascot />

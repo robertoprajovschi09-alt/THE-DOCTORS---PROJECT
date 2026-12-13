@@ -106,7 +106,7 @@ function Editor({ value, field, onChange, onClose }: Props & { field: Field; onC
           })}
         </div>
         <button type="button" className={s.toggle} role="switch" aria-checked={draft.meal}
-          onClick={() => update({ meal: !draft.meal })}>O masă pentru fiecare<span/></button>
+          onClick={() => update({ meal: !draft.meal })}>Include o masă pentru fiecare<span/></button>
         <button type="button" className={s.toggle} role="switch" aria-checked={draft.avoidCrowds}
           onClick={() => update({ avoidCrowds: !draft.avoidCrowds })}>Evită aglomerația<span/></button>
       </>}
@@ -124,14 +124,14 @@ export function PlanControls({ value, onChange }: Props) {
   const choices = [
     ['group', 'Grup', group],
     ['time', 'Interval', value.start + '–' + value.end],
-    ['dates', 'Sosire / Plecare', dates(value.from, value.to)],
+    ['dates', 'Perioadă', dates(value.from, value.to)],
   ] as const
   const summary = value.interests.map(id => interests[id]).join(', ')
   return <>
     <div className={s.panel}>
       <div className={s.fields}>
         {choices.map(([id, label, content]) =>
-          <button type="button" key={id} aria-haspopup="dialog" onClick={() => setField(id)}>
+          <button type="button" key={id} aria-haspopup="dialog" aria-label={titles[id]+' '+content} onClick={() => setField(id)}>
             <span>{label} <ChevronDown size={11}/></span>
             <strong>{content}</strong>
           </button>)}

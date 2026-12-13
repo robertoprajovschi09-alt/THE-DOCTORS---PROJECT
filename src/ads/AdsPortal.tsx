@@ -178,7 +178,7 @@ function Overview({ list, onNew }: { list: Campaign[]; onNew: () => void }) {
 function openAsVisitor(navigate: (to: string) => void) {
   sessionStorage.setItem(ADS_DEMO, '1')
   if (!currentPlan()) savePlan(makePlan({ ...EMPTY, from: '2027-07-15', to: '2027-07-17', time: ['b'], budget: ['b'], company: ['c'], avoid: ['a'], wish: ['a'] }))
-  navigate('/plan')
+  navigate('/plan?ads=1')
 }
 
 /** Prezentarea pentru juriu: deschizi Planificatorul ca vizitator și vezi aici afișarea în timp real. */

@@ -1,4 +1,7 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
+import { ADS_DEMO, passportFoods } from '../ads/PlannerSponsored'
+import { pickSponsored, track, useCampaigns } from '../ads/adsData'
+import { recommendMeals } from './recommendations'
 import { activeDemo, readAnswers } from '../demo/session'
 import { usePassport } from '../passport/progress'
 import { getVisit, visitPerson } from '../visit/profile'
@@ -100,8 +103,23 @@ export function useVariants(input:PlanInput, zones:typeof demoZones, enabled:boo
     // key represents the full input and eligible IDs. Room polls alone must not trigger AI.
   }, [key,pending,attempt,pool])
   const source:Source = ranking ? 'ai' : 'local'
+  const campaigns=useCampaigns()
+  const [demo]=useState(()=>{try{return sessionStorage.getItem(ADS_DEMO)==='1'}catch{return false}})
+  const foods=passportFoods()
+  const audience=foods.length ? foods : demo ? ['pizza'] : []
+  const reported=useRef(new Set<string>())
+  function report(plan:Itinerary,event:'impressions'|'plans'){
+    const id=plan.stops.find(s=>s.sponsorship)?.sponsorship?.campaignId
+    if(!id)return
+    const token=[id,plan.variant,event].join('/')
+    const pick=pickSponsored(campaigns.filter(c=>c.id===id),audience)
+    if(!pick || reported.current.has(token))return
+    reported.current.add(token)
+    track(id,event,pick.matched)
+  }
+  const plans=enabled && !pending ? recommendMeals(generatePlans(input,pool,ranking ?? undefined),pool,input,campaigns,audience) : []
   return {
-    plans:enabled ? generatePlans(input,pool,ranking ?? undefined) : [], source, pending,
+    plans, source, pending, demo, report,
     canRetry:feasible && ranking === null,
     retry:()=>{ setReply(undefined); retry(n=>n+1) },
     useLocal:()=>setReply({key, suggestions:null}),

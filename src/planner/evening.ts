@@ -91,7 +91,7 @@ const highlights: Record<Interest,string[]> = {
 }
 const pause = 15
 export const finish = (stop:Visit) => hhmm(minutes(stop.time) + stop.duration)
-function toStop(item:Item, time:string, size:number):Visit {
+export function toStop(item:Item, time:string, size:number):Visit {
   return {station:item.id, pin:item.pin, time, place:item.place, what:item.what,
     duration:item.duration, cost:item.price*size}
 }

@@ -1,13 +1,12 @@
-import { lazy, useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Footprints, Info, Sparkles } from 'lucide-react'
-import { PlannerSponsored } from '../ads/PlannerSponsored'
+import { lazy, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Footprints, Info, Sparkles, Utensils } from 'lucide-react'
 import { getProgress } from '../passport/progress'
 import { Button } from '../ui/Button'
 import { finish, itemById, minutes, replacement } from './evening'
-import { type Itinerary, type Visit, VARIANTS } from './itineraries'
+import { type Itinerary, VARIANTS } from './itineraries'
 import { nice } from './plan'
-import { EntryCard, StopArt } from './PlanArt'
+import { EntryCard, SponsorTag, StopArt } from './PlanArt'
 import { PlanControls } from './PlanControls'
 import { isEvening, savePlan, useSavedPlan, type SavedEvening } from './storage'
 import { initialInput, selectPlan, useAvailability, useVariants } from './useEvening'
@@ -53,27 +52,57 @@ const styles = {
   Echilibrat:'Un mix de mișcare și relaxare',
   Descoperire:'Încearcă experiențe noi',
 }
-function highlight(plan:Itinerary) {
-  const {variant,stops} = plan
-  const meal = stops.find(stop=>itemById(stop.station)?.kind === 'street')
-  const activities = stops.filter(stop=>itemById(stop.station)?.kind === 'activity')
-  const featured = variant === 'Economic' ? meal : activities.find(stop=>stop.cost)
-  const art = featured ?? activities[0] ?? stops[0]
-  const other = (variant !== 'Economic' && meal) || activities.find(stop=>stop !== art)
-  const label = (stop:Visit) => itemById(stop.station)?.kind === 'activity' ? stop.place : stop.what + ' la ' + stop.place
-  return {art, text:[label(art),other && label(other)].filter(Boolean).join(' · ')}
+type ChoiceProps = {
+  plan:Itinerary; size:number; onChoose:()=>void
+  report:ReturnType<typeof useVariants>['report']
 }
-function Choice({plan, onChoose}:{plan:Itinerary; onChoose:()=>void}) {
-  if (!plan.stops.length) return <div className={s.empty}>
-    <strong>{plan.variant}</strong><p>{plan.tips[0]}</p>
+function Choice({plan,size,onChoose,report}:ChoiceProps) {
+  const {stops,variant,total}=plan
+  const meal=stops.find(stop=>itemById(stop.station)?.kind==='street')
+  const campaign=meal?.sponsorship?.campaignId
+  const ref=useRef<HTMLSpanElement>(null)
+  const seen=useEffectEvent(()=>report(plan,'impressions'))
+  useEffect(()=>{
+    if(!campaign || !ref.current)return
+    if(typeof IntersectionObserver==='undefined'){seen();return}
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(e=>e.isIntersecting && e.intersectionRatio>=.5)){
+        observer.disconnect()
+        seen()
+      }
+    },{threshold:.5})
+    observer.observe(ref.current)
+    return ()=>observer.disconnect()
+  },[campaign])
+  if(!stops.length)return <div className={s.empty}>
+    <strong>{variant}</strong><p>{plan.tips[0]}</p>
   </div>
-  const {art,text} = highlight(plan)
-  return <button className={s.choice} onClick={onChoose}>
-    <StopArt stop={art}/>
-    <span className={s.content}>
-      <span className={s.row}><strong>{plan.variant}</strong><b>{price(plan.total)}</b></span>
-      <span className={s.preview}>{text}</span>
-      <span className={s.row}><small>{plan.stops.length} {plan.stops.length === 1 ? 'oprire' : 'opriri'} · până la {finish(plan.stops.at(-1)!)}</small><ArrowRight size={17}/></span>
+  const activities=stops.filter(stop=>itemById(stop.station)?.kind==='activity')
+  const activity=activities.find(stop=>stop.cost)??activities[0]
+  const art=variant==='Economic' && meal ? meal : activity??stops[0]
+  return <button className={s.choice} onClick={()=>{
+    if(campaign)report(plan,'impressions')
+    onChoose()
+  }}>
+    <span className={s.choiceTop}>
+      <StopArt stop={art}/>
+      <span className={s.content}>
+        <strong>{variant}</strong>
+        <span className={s.preview}>{activity?.place ?? (meal?'Pauză de masă':art.place)}</span>
+      </span>
+      <span className={s.price}>
+        <b aria-label={price(total)+' în total'}>{price(total)}</b>
+        {size>1 && total>0 && <small>{price(total/size)}/pers.</small>}
+      </span>
+    </span>
+    {meal && <span className={s.meal} data-ad={!!meal.sponsorship} ref={ref}>
+      <span><Utensils size={15} aria-hidden="true"/><span>{meal.what} la <b>{meal.place}</b></span></span>
+      {meal.sponsorship && <SponsorTag/>}
+      {meal.sponsorship?.title && <span className={s.offer}>{meal.sponsorship.title}</span>}
+    </span>}
+    <span className={s.row}>
+      <small>{stops.length} {stops.length===1?'oprire':'opriri'} · până la {finish(stops.at(-1)!)}</small>
+      <ArrowRight size={19} aria-hidden="true"/>
     </span>
   </button>
 }
@@ -81,26 +110,30 @@ function Timeline({saved}:{saved:SavedEvening}) {
   const {input,index} = saved.evening
   const {stops,total} = saved.plan
   return <>
-    <ol className={s.timeline}>
+    <div className={s.summary} aria-label="Costul planului">
+      <div>{input.size===1?'Total estimat':'Total pentru '+input.size+' persoane'}<strong>{price(total)}</strong></div>
+      {input.size>1 && <div>De persoană<strong>{price(total/input.size)}</strong></div>}
+    </div>
+    <ol className={s.timeline} aria-label="Opririle planului">
       {stops.map((stop,i)=>{
         const travel = i ? minutes(stop.time)-minutes(finish(stops[i-1])) : 0
         return <li key={stop.station} aria-current={index===i?'step':undefined} data-past={i<index}>
           {travel>0 && <div className={s.gap}><Footprints size={15}/>15 min de mers{travel>15 && ' · '+(travel-15)+' min pauză'}</div>}
-          <div className={s.stop}>
+          <div className={s.stop} data-ad={!!stop.sponsorship}>
             <StopArt stop={stop}/>
             <div className={s.content}>
-              <time>{i<index && <Check size={14}/>} {stop.time} – {finish(stop)}</time>
+              <div className={s.when}>
+                <time>{i<index && <Check size={14}/>} {stop.time} – {finish(stop)}</time>
+                {stop.sponsorship && <SponsorTag/>}
+              </div>
               <div className={s.row}><strong>{stop.place}</strong><b>{price(stop.cost)}</b></div>
               <small>{stop.what}{stop.cost>0 && <> · {input.size} × {price(stop.cost/input.size)}</>}</small>
+              {stop.sponsorship?.title && <small className={s.offer}>{stop.sponsorship.title} · Oferta nu este scăzută din total.</small>}
             </div>
           </div>
         </li>
       })}
     </ol>
-    <div className={s.summary}>
-      <div>Total pentru {input.size===1?'o persoană':'grup'}<strong>{price(total)}</strong></div>
-      {input.size>1 && <div>De persoană<strong>{price(total/input.size)}</strong></div>}
-    </div>
   </>
 }
 
@@ -147,7 +180,8 @@ export function PlannerPage() {
   const saved = useSavedPlan()
   const active = isEvening(saved) ? saved : null
   const [input,setInput] = useState(()=>active?.evening.input ?? initialInput())
-  const [picking,setPicking] = useState(!active)
+  const [search, setSearch]=useSearchParams()
+  const [picking,setPicking] = useState(!active || search.get('ads')==='1')
   const selected = picking ? null : active
   const availability = useAvailability()
   const options = useVariants(input, availability.zones, !selected)
@@ -159,11 +193,11 @@ export function PlannerPage() {
   useEffect(()=>{window.scrollTo(0,0)},[picking])
   return <main className={s.page}>
     <header className={s.heading}>
-      <button onClick={back} aria-label={selected?'Toate variantele':'Acasă'}><ArrowLeft size={19}/></button>
+      <button onClick={back} aria-label={selected?'Înapoi la variante':'Înapoi acasă'}><ArrowLeft size={19}/></button>
       Fă-mi planul
       <span role="status">{(pending || source==='ai') && <Sparkles size={14}/>} {status}</span>
     </header>
-    <h1>Ce facem <span>azi?</span></h1>
+    <h1>{selected?<>Planul <span>tău</span></>:<>Ce facem <span>azi?</span></>}</h1>
     <PlanControls value={input} onChange={next=>{setInput(next);setPicking(true)}}/>
     {selected ? <>
       <div className={s.section}>
@@ -175,7 +209,7 @@ export function PlannerPage() {
     </> : <>
       <div className={s.section}>
         <h2>Alege planul</h2>
-        <small>{input.from!==input.to && nice(input.from)+' · '}{input.size>1?'Preț pentru grup':'Preț individual'}</small>
+        <small>{nice(input.from)} · {input.size>1?'Grup de '+input.size:'O persoană'}</small>
       </div>
       <div className={s.list} aria-busy={pending}>
         {pending ? VARIANTS.map(variant=><div key={variant} className={s.placeholder}>
@@ -183,19 +217,25 @@ export function PlannerPage() {
           : plans.every(p=>!p.stops.length) ? <div className={s.empty} role="status">
             <strong>Nu încape un traseu în acest interval.</strong>
             <p>{input.meal?'Încearcă un interval mai lung sau elimină masa din Personalizează.':'Alege un alt interval sau verifică disponibilitatea mai târziu.'}</p>
-          </div> : plans.map(plan=><Choice key={plan.variant} plan={plan} onChoose={()=>{
-            savePlan(selectPlan(plan,input,options.source))
+          </div> : plans.map(plan=><Choice key={plan.variant} plan={plan} size={input.size} report={options.report} onChoose={()=>{
+            const same=active && JSON.stringify(active.evening.input)===JSON.stringify(input) &&
+              active.variant===plan.variant && JSON.stringify(active.plan.stops)===JSON.stringify(plan.stops)
+            if(!same){
+              savePlan(selectPlan(plan,input,options.source))
+              options.report(plan,'plans')
+            }
+            if(search.has('ads'))setSearch({}, {replace:true})
             setPicking(false)
           }}/>)}
       </div>
       {pending && <button className={s.local} onClick={options.useLocal}>Continuă fără AI</button>}
       {canRetry && <div className={s.retry}>AI indisponibil · Variante locale<button onClick={options.retry}>Reîncearcă</button></div>}
     </>}
-    <div className={s.note}><Info size={15}/><span>Program, locuri și prețuri demo. Fără rezervare. Totalul exclude accesul pe Promenadă.</span></div>
+    <div className={s.note}><Info size={15}/><span>Program și prețuri demo. Planul nu rezervă locuri și nu include accesul pe Promenadă.</span></div>
     {selected && <div className={s.action}>{blocked?.index===selected.evening.index
       ? <Button className={s.cta} onClick={()=>setPicking(true)}>Alege alt plan <ArrowRight size={20}/></Button>
       : <Button className={s.cta} onClick={()=>navigate('/map/plan')}>Vezi traseul <ArrowRight size={20}/></Button>}</div>}
     <Link className={s.home} to="/">Înapoi la Acasă</Link>
-    <PlannerSponsored/>
+    {options.demo && <Link to="/ads" className={s.home}>Înapoi la NIBIRU Ads <ArrowRight size={16}/></Link>}
   </main>
 }

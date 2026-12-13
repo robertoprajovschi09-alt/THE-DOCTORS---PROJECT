@@ -8,7 +8,10 @@ import { ADMISSION, hhmm, iso, MONTHS, type Answers, type Plan, type Stop } from
 
 export const VARIANTS = ['Economic', 'Echilibrat', 'Descoperire'] as const
 export type Variant = typeof VARIANTS[number]
-export type Visit = Stop & { station: string; pin: string; duration: number }
+export type Visit = Stop & {
+  station: string; pin: string; duration: number
+  sponsorship?: { venue:'bunzo'|'crispo'|'luno'; campaignId?: string; title?: string }
+}
 export type Itinerary = Omit<Plan, 'stops'> & { variant: Variant; stops: Visit[]; avoided: string[] }
 
 const seed = ZONES.map(z => ({ ...z, open: true, free: baselineFree(z) }))
