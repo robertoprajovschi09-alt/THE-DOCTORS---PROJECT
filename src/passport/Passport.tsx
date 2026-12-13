@@ -1,3 +1,5 @@
+import { LevelButton } from '../adventures/LevelMap'
+import { Mascot } from '../adventures/AwardScene'
 import { Planet } from '../adventures/Planet'
 import { byId } from '../adventures/quests'
 import { useEffect, useState } from 'react'
@@ -190,7 +192,7 @@ export default function Passport() {
       <div>
         <small>{identity ? en ? 'Fictional profile' : 'Profil fictiv' : en ? 'Guest · Demo' : 'Anonim · Demo'}</small>
         <strong>{name}</strong>
-        <b>{en ? 'Level' : 'Nivel'} {data.level}</b>
+        <LevelButton xp={data.xp} className={s.levelButton}><Mascot/>{en ? 'Level' : 'Nivel'} {data.level}<ChevronRight size={16}/></LevelButton>
         <span>{data.xp} XP &nbsp;·&nbsp; {data.coins} {en ? 'coins' : 'monede'}</span>
       </div>
     </section>

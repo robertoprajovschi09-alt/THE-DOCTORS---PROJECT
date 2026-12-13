@@ -177,3 +177,4 @@
   .detail p, .detail footer { margin: 8px 0; }
   .detail h2 { font-size: 24px; }
 }
+.levelButton { color: var(--pink); font: inherit; font-weight: 780; padding: 3px 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }

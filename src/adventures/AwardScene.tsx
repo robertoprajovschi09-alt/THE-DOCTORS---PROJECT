@@ -1,4 +1,4 @@
-import { memo, useId, type CSSProperties } from 'react'
+import { memo, useId, type CSSProperties, type ReactNode } from 'react'
 import { preload } from 'react-dom'
 import planet from './award-planet.webp'
 import coin from './award-coin.webp'
@@ -13,7 +13,7 @@ export function PreloadAward() {
 
 // Keep the original framing of each sprite. Clip the two gaps in the ring as
 // well as the silhouette so the orbit and the stars can move behind it.
-function Mascot() {
+export function Mascot() {
   const id = useId()
   return <svg viewBox="456 310 1112 752" className={s.planet} aria-hidden="true">
     <defs>
@@ -75,7 +75,7 @@ const sparks = Array.from({length: 24}, (_, i) => ({
   '--delay': (330 + i * 53 % 280) + 'ms',
 })) as CSSProperties[]
 
-export const AwardScene = memo(function AwardScene() {
+export const AwardScene = memo(function AwardScene({ children }: { children?: ReactNode }) {
   return <div className={s.scene} aria-hidden="true">
     <div className={s.aura}/>
     <div className={s.rings}><i/><i/><i/></div>
@@ -87,5 +87,6 @@ export const AwardScene = memo(function AwardScene() {
     <div className={s.starB}><Star/></div>
     <div className={s.starC}><Star/></div>
     <div className={s.moon}/>
+    {children}
   </div>
 })

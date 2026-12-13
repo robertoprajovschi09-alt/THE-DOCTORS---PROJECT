@@ -342,3 +342,5 @@ a.primary { text-decoration: none; }
 .sizePrompt p { font-size: 14px; color: var(--text-2); line-height: 1.45; }
 .sizePrompt div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 15px 0; }
 .sizePrompt div button { background: var(--pink); color: #000; border: 0; border-radius: 14px; min-height: 46px; font-weight: 750; }
+.levelButton { display: flex; padding: 10px 9px 10px 13px; align-items: center; border-radius: 30px; border: 0; font-size: 12px; font-weight: 800; gap: 2px; color: var(--pink); background: #ff91ca1a; }
+@media (max-width: 370px) { .title { gap: 5px; } .levelButton { padding-inline: 5px; } }

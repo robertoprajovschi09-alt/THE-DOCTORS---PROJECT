@@ -50,3 +50,5 @@
   .top strong { font-size: 13px; }
   .bottom, .top { font-size: 11.5px; gap: 3px; }
 }
+.band .level { border: 0; font-family: inherit; padding: 0; }
+.band .xp { text-decoration: none; color: inherit; }

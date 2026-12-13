@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, ArrowRight, ChevronRight, Clock3, Footprints, MapPin, Navigation, Pause } from 'lucide-react'
 import { useQuestProfile } from '../passport/context'
 import { getProgress, usePassport } from '../passport/progress'
-import { coinsFor } from '../passport/rules'
+import { coinsFor, LEVELS, levelsCrossed, QUEST_XP } from '../passport/rules'
 import type { Action, Progress, Series } from '../passport/types'
 import { currentPlan } from '../planner/storage'
 import { usePrefs } from '../ui/prefs'
@@ -14,6 +14,7 @@ import { activationPattern, screens, screenLabel } from './venue'
 import { leave, pause, markRead, play, useQuests, syncProgress } from './session'
 import { Celebration } from './Celebration'
 import { PreloadAward } from './AwardScene'
+import { LevelButton, LevelMap } from './LevelMap'
 import { Milestone } from './Milestone'
 import { Arrival, QuestSteps } from './QuestSteps'
 import { Scanner } from './Scanner'
@@ -119,17 +120,33 @@ function Invite({p,q,point,onScan,run,busy,code}:{p:Progress;q:Quest;point:Stati
 
 export default function Adventures() {
   const { pathname, search } = useLocation()
-  const preview = pathname === '/adventures' && byId(new URLSearchParams(search).get('celebrate') ?? '')
-  return preview ? <AwardDemo quest={preview}/> : <Journey/>
+  const navigate = useNavigate()
+  const params = new URLSearchParams(search)
+  const demo = pathname === '/adventures'
+  const preview = demo && byId(params.get('celebrate') ?? '')
+  const map = params.has('levels')
+  const n = Number(params.get(map ? 'levels' : 'levelup'))
+  if (demo && Number.isInteger(n) && n >= (map ? 1 : 2) && n <= LEVELS.length) {
+    const xp = LEVELS[n-1].xp + (n===3 ? 50 : 0)
+    const close = () => navigate('/adventures', {replace:true})
+    if (map) return <LevelMap key={n} preview xp={xp} onClose={close}/>
+    return <Milestone key={n} preview fromXp={LEVELS[n-2].xp} toXp={xp} onClose={close}/>
+  }
+  return preview ? <AwardDemo key={preview.id} quest={preview}/> : <Journey/>
 }
 
-// Show the real completion component without entering the QR or reward flow.
+// Use the same screens and XP thresholds without entering the QR or reward flow.
 function AwardDemo({ quest }: { quest: Quest }) {
   const navigate = useNavigate()
   const [earnedAt] = useState(() => new Date().toISOString())
+  const [showLevel, setShowLevel] = useState(false)
   const fromXp = 100
-  return <Celebration preview win={{quest, earnedAt, fromXp, toXp: fromXp + quest.xp}}
-    onNext={() => navigate('/adventures', {replace: true})}/>
+  const toXp = fromXp + quest.xp
+  const advance = levelsCrossed(fromXp, toXp).length > 0
+  const close = () => navigate('/adventures', {replace:true})
+  if (showLevel) return <Milestone preview fromXp={fromXp} toXp={toXp} onClose={close}/>
+  return <Celebration preview win={{quest, earnedAt, fromXp, toXp}} hasNext={advance} advance={advance}
+    onNext={advance ? () => setShowLevel(true) : close}/>
 }
 
 function Journey() {
@@ -143,7 +160,7 @@ function Journey() {
   const [notice,setNotice]=useState('')
   const [busy,setBusy]=useState(false)
   const [wins,setWins]=useState<Win[]>([])
-  const [gift,setGift]=useState(false)
+  const [advance,setAdvance]=useState<{fromXp:number;toXp:number}>()
   const [scanCode,setCode]=useState('')
   const [recheck,setRecheck]=useState(false)
   const qr=(scanCode||code||'').toUpperCase()
@@ -185,9 +202,14 @@ function Journey() {
           xp+=quest.xp
         }
         setWins(queue)
-        setGift(p.level<5 && r.level===5 && !!won.length)
+        const fromXp = queue[0]?.fromXp
+        if(fromXp !== undefined && levelsCrossed(fromXp,r.xp).length) setAdvance({fromXp,toXp:r.xp})
         go('result',q.id)
-      } else go('home')
+      } else {
+        if(a.action==='activate' && !p.completed && r.completed && r.xp-p.xp===QUEST_XP.promenada
+          && levelsCrossed(p.xp,r.xp).length) setAdvance({fromXp:p.xp,toXp:r.xp})
+        go('home')
+      }
     } catch(e) {
       if(a.action==='proof'){
         refresh()
@@ -217,6 +239,7 @@ function Journey() {
     <header className={s.title}>
       {back && <button className={s.go} disabled={busy} onClick={()=>go(selected && view==='catalog'?'catalog':'home')} aria-label="Înapoi"><ArrowLeft size={19}/></button>}
       <h1>Quests</h1>
+      {p && <LevelButton xp={p.xp} className={s.levelButton}>{en?'Level':'Nivel'} {p.level}<ChevronRight size={14}/></LevelButton>}
       {active && !session.paused && <button className={v.pause} disabled={busy} onClick={()=>pause(!session.paused)}><Pause size={13}/>{session.paused?'Reia':'Pauză'}</button>}
     </header>
     <div className={v.stack}>
@@ -261,7 +284,7 @@ function Journey() {
     </>}
     {p?.room && !room && <button className={v.link} disabled={busy} onClick={()=>void run({action:'leave'})}>Ieși din sesiunea demo</button>}
     </div>
-    {gift && !wins.length && <Milestone apply={data=>{apply(data);syncProgress(data)}} onClose={()=>setGift(false)}/>}
-    {wins[0] && <Celebration win={wins[0]} hasNext={wins.length>1||gift} onNext={()=>{setWins(w=>w.slice(1));top()}}/>}
+    {advance && p && !wins.length && <Milestone {...advance} progress={p} apply={data=>{apply(data);syncProgress(data)}} onClose={()=>setAdvance(undefined)}/>}
+    {wins[0] && <Celebration win={wins[0]} hasNext={wins.length>1||!!advance} advance={wins.length===1 && !!advance} onNext={()=>{setWins(w=>w.slice(1));top()}}/>}
   </main>
 }

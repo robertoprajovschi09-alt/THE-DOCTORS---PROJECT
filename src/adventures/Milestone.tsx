@@ -1,111 +1,88 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
+import { ArrowRight, ChevronsUp, Gift } from 'lucide-react'
 import { sendAction, type Progress } from '../passport/progress'
+import { levelsCrossed, rankOf } from '../passport/rules'
 import { itemFor } from '../shop/catalog'
-import s from './Milestone.module.css'
-
-const COLORS = ['var(--yellow)', 'var(--pink)', 'var(--blue)', 'var(--purple)', '#fff']
-
-/** Artificii: câte un „buchet” de particule care pleacă radial din (x, y). */
-function burst(n: number, x: number, y: number, delay: number) {
-  return Array.from({ length: n }, (_, i) => ({
-    '--a': `${(360 / n) * i + Math.random() * 8}deg`,
-    '--r': `${90 + Math.random() * 90}px`,
-    '--x': `${x}%`,
-    '--y': `${y}%`,
-    '--d': `${delay + Math.random() * 0.08}s`,
-    background: COLORS[i % COLORS.length],
-  })) as CSSProperties[]
-}
+import { usePrefs } from '../ui/prefs'
+import { AwardDialog } from './AwardDialog'
+import { AwardScene, Star } from './AwardScene'
+import { LevelButton, PrizeArt, PrizeName } from './LevelMap'
+import s from './Celebration.module.css'
+import m from './Milestone.module.css'
 
 const gift = itemFor('vip5')!
-export function Milestone({ apply, onClose }: { apply: (progress: Progress) => void; onClose: () => void }) {
-  const level = gift.minLevel!
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [opened, setOpened] = useState('')
+type Props = { fromXp: number; toXp: number; onClose: () => void } & (
+  | {preview: true}
+  | {preview?: false; progress: Progress; apply: (progress: Progress) => void}
+)
+
+export function Milestone(props: Props) {
+  const { fromXp, toXp, onClose, preview } = props
+  const en = usePrefs().lang === 'en'
+  const { level, name, percent, target } = rankOf(toXp)
+  const unlocked = levelsCrossed(fromXp, toXp)
+  const [replay, setReplay] = useState(0)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
-  const [sparks] = useState(() => [...burst(28, 50, 34, 0.9), ...burst(22, 22, 20, 1.35), ...burst(22, 78, 24, 1.7)])
-  const [rain] = useState(() =>
-    Array.from({ length: 60 }, (_, i) => ({
-      left: `${Math.random() * 100}%`,
-      background: COLORS[i % COLORS.length],
-      '--d': `${Math.random() * 0.6}s`,
-      '--t': `${1.8 + Math.random() * 1.4}s`,
-      '--dx': `${(Math.random() - 0.5) * 120}px`,
-      '--rot': `${Math.random() * 720 - 360}deg`,
-    }) as CSSProperties),
-  )
+  const vip = !preview && level === gift.minLevel
+  const saved = vip && props.progress.purchases.find(p => p.id === gift.id)
+  const canClaim = vip && !saved
 
-  useEffect(() => {
-    const node = dialog.current!
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    node.showModal()
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.([60, 80, 60, 80, 160])
-    return () => { node.close(); document.body.style.overflow = overflow }
-  }, [])
-
-  async function open() {
-    if (pending || opened) return
+  async function claim() {
+    if (props.preview || pending || !canClaim) return
     setPending(true)
     setError('')
     try {
       const result = await sendAction({ action: 'buy', id: gift.id })
-      const purchase = result.purchases.find(p => p.id === gift.id)
-      if (!purchase) throw new Error('Verifică voucherul în Weekly Shop.')
-      apply(result)
-      setOpened(purchase.code)
+      if (!result.purchases.some(p => p.id === gift.id)) throw new Error('Verifică voucherul în Weekly Shop.')
+      props.apply(result)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Încearcă din nou în Weekly Shop.')
     } finally { setPending(false) }
   }
 
-  return createPortal(
-    <dialog ref={dialog} onCancel={e => { e.preventDefault(); if (!pending) onClose() }}
-      className={`${s.wrap} ${opened ? s.isOpen : ''}`} role="dialog" aria-modal="true" aria-label={`Nivelul ${level} atins`}>
-      <div className={s.rays} aria-hidden="true" />
-      <div className={s.waves} aria-hidden="true"><i /><i /><i /></div>
-      <div className={s.sparks} aria-hidden="true">{sparks.map((st, i) => <i key={i} style={st} />)}</div>
-      {opened && <div className={s.rain} aria-hidden="true">{rain.map((st, i) => <i key={i} style={st} />)}</div>}
-
-      <div className={s.content}>
-        <p className={s.kicker}>Legendă NIBIRU · Demo</p>
-        <h2 className={s.title} aria-label={`Nivelul ${level}`}>
-          {`NIVELUL ${level}`.split('').map((ch, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{ch === ' ' ? ' ' : ch}</span>)}
-        </h2>
-        <p className={s.sub}>Ai deblocat un cadou gratuit în Weekly Shop.</p>
-
-        <div className={s.giftZone}>
-          {!opened ? (
-            <button className={s.gift} onClick={open} disabled={pending} aria-label="Cutia cu surprize">
-              <span className={s.lid}><i /></span>
-              <span className={s.box}><i /></span>
-            </button>
-          ) : (
-            <div className={s.reward}>
-              <div className={s.beam} aria-hidden="true" />
-              <div className={s.card}>
-                <small>Recompensă gratuită · Demo</small>
-                <strong>{gift.name}</strong>
-                <span className={s.code}>{opened}</span>
-                <p>Salvat în Contul meu → Vouchere.</p>
-              </div>
-            </div>
-          )}
+  const title = (en ? 'Level ' : 'Nivelul ') + level
+  return <AwardDialog title={title+' · '+name} onClose={() => {if (!pending) onClose()}}
+    preview={preview} onReplay={()=>setReplay(i=>i+1)}>
+    <div key={replay} className={s.act}>
+      <AwardScene>
+        <div className={m.halo}/>
+        <div className={m.medal}>
+          <i/><strong>{level}</strong><i/>
         </div>
-
-        {!opened ? (
-          <>
-            {error && <span role="alert">{error}</span>}
-            <button className={s.cta} disabled={pending} onClick={open}>{pending ? 'Se salvează…' : 'Deschide cadoul'}</button>
-            <button className={s.later} disabled={pending} onClick={onClose}>Mai târziu</button>
-          </>
-        ) : (
-          <button className={s.cta} onClick={onClose}>Super, mergem mai departe</button>
-        )}
+      </AwardScene>
+      <div className={s.heading}>
+        <p className={s.kicker}><ChevronsUp size={19} strokeWidth={3.5}/>{en ? 'Level '+level+' unlocked' : 'Ai atins nivelul '+level}</p>
+        <h2 className={s.head}>{name}</h2>
       </div>
-    </dialog>,
-    document.body,
-  )
+      <div className={s.balance+' '+m.prizes}>
+        {unlocked.map(n=><div key={n} className={m.gift}>
+          <PrizeArt level={n}/>
+          <div>
+            <small>{en ? 'Reward unlocked' : 'Premiu deblocat'}{unlocked.length>1 && ' · '+n}</small>
+            <strong><PrizeName level={n}/></strong>
+          </div>
+        </div>)}
+        {saved && <p role="status">{en ? 'Saved in Vouchers' : 'Salvat în Vouchere'} · <b>{saved.code}</b></p>}
+        <div className={s.levelRow}>
+          <span className={m.points}><Star/>{toXp} XP</span>
+          <span>{target ? (en ? (target-toXp)+' XP to level '+(level+1) : 'Încă '+(target-toXp)+' XP până la nivelul '+(level+1))
+            : en ? 'Max level' : 'Nivel maxim'}</span>
+        </div>
+        <div className={s.bar}><i style={{transform: 'scaleX('+percent/100+')'}}/></div>
+      </div>
+    </div>
+    <div className={s.actions}>
+      {error && <span role="alert">{error}</span>}
+      {canClaim && <button className={s.next} disabled={pending} onClick={claim}>
+        {pending ? (en ? 'Saving…' : 'Se salvează…') : en ? 'Claim VIP access' : 'Activează accesul VIP'}<Gift size={20}/>
+      </button>}
+      <LevelButton xp={toXp} className={canClaim ? s.passport : s.next} preview={preview}>
+        {en ? 'View level map' : 'Vezi harta nivelurilor'}<ArrowRight size={20}/>
+      </LevelButton>
+      <button className={s.passport} onClick={onClose} disabled={pending}>
+        {canClaim ? (en ? 'Later' : 'Mai târziu') : (en ? 'Continue' : 'Continuă')}
+      </button>
+    </div>
+  </AwardDialog>
 }

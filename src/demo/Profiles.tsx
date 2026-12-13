@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronRight, Coins, Gift, Orbit, Route, Store, UsersRound } from 'lucide-react'
 import { usePrefs, useT } from '../ui/prefs'
+import { LevelButton } from '../adventures/LevelMap'
 import { byId } from '../adventures/quests'
 import { usePassport } from '../passport/progress'
 import { useSavedPlan } from '../planner/storage'
@@ -90,13 +91,13 @@ export function DemoSummary({ person }: { person: DemoPerson }) {
   const artists = readAnswers(person).artisti
   const mission = progress?.offer?.id ?? person.quests.find(id => !progress?.stamps.some(st => st.id === id))
   return <section className={s.summary}>
-    <Link className={s.card + ' ' + s[person.kind]} to="/demo">
+    <div className={s.card + ' ' + s[person.kind]}>
       <span className={s.caption}>Demo · {group[person.kind]}</span>
       <strong>{person.name}</strong>
-      <span className={s.interests}>{progress ? <>Nivel {progress.level} · {progress.xp} XP · <Coins size={13} /> {progress.coins}</> : 'Pașaport NIBIRU'}</span>
-      <span className={s.status}>Schimbă profilul <ChevronRight size={15}/></span>
+      <span className={s.interests}>{progress ? <><LevelButton xp={progress.xp} className={s.levelButton}>Nivel {progress.level}<ChevronRight size={13}/></LevelButton> · {progress.xp} XP · <Coins size={13} /> {progress.coins}</> : 'Pașaport NIBIRU'}</span>
+      <Link className={s.status} to="/demo">Schimbă profilul <ChevronRight size={15}/></Link>
       <Planet kind={person.kind} />
-    </Link>
+    </div>
     {error && <button className={s.restore} onClick={refresh}>{error} Reîncearcă</button>}
     <Link className={s.primary} to="/plan"><Route size={21}/>{plan ? 'Vezi planul' + (plan.variant ? ' · ' + plan.variant : '') : 'Fă-mi planul'}<ArrowUpRight size={20}/></Link>
     <nav className={s.shortcuts}>

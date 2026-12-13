@@ -1,3 +1,4 @@
+body:has(.wrap[open]) { overflow: hidden; }
 .wrap {
   --ease: cubic-bezier(.19,.87,.23,1);
   --light: color-mix(in srgb,var(--c) 55%,white);
@@ -199,6 +200,10 @@
 .stats > div:last-child div { min-width: 1.86em; }
 .balance[data-finished=true] .stats svg { animation: land .46s ease-out; }
 @keyframes land { 42% { transform: scale(1.13) rotate(-6deg); } }
+.inspect { width: 100%; padding: 0; display: block; border: 0; background: none; color: inherit; font: inherit; }
+.inspect > span:last-child { display: block; }
+.inspect:hover .levelPop { color: var(--pink); }
+.levelPop svg { vertical-align: middle; }
 .levelRow {
   border-top: 1px solid #ffffff1a; margin-top: 18px; padding-top: 15px;
   display: flex; justify-content: space-between; gap: 5px; font-size: 13px; font-weight: 750; text-align: left;
@@ -215,6 +220,7 @@
 }
 .reward small { color: var(--light); font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; }
 .reward strong { font-size: 15px; font-weight: 800; text-wrap: balance; }
+div.reward { grid-template-columns: 1fr; }
 .reward svg { grid-area: 1 / 2 / span 2; }
 .actions { display: grid; gap: 5px; margin-top: clamp(16px,3dvh,28px); animation-delay: .54s; }
 .next, .passport { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; font-family: inherit; }
@@ -226,7 +232,7 @@
 .next svg { position: absolute; right: 20px; }
 .next:hover { background: #ffb2da; }
 .next:active, .passport:active { transform: scale(.98); }
-.passport { color: #f5eef8; font-size: 14px; text-decoration: none; min-height: 44px; }
+.passport { border: none; background: none; color: #f5eef8; font-size: 14px; text-decoration: none; min-height: 44px; }
 .passport:hover { text-decoration: underline; }
 .act:has(.reward) .scene { height: clamp(125px,28dvh,310px); width: min(100%,46dvh); }
 @media (max-height: 725px), (max-width: 355px) {

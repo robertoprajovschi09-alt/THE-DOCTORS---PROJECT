@@ -5,11 +5,12 @@ import { usePrefs } from '../ui/prefs'
 import { usePassport } from '../passport/progress'
 import type { Progress } from '../passport/types'
 import { LEVELS, QUEST_XP, rankOf, type QuestId } from '../passport/rules'
+import { LevelButton } from './LevelMap'
 import s from './Rewards.module.css'
 
 const PurchaseList = lazy(() => import('../shop/Shop').then(module => ({ default: module.PurchaseList })))
 const legacy = new Set<QuestId>(['luno', 'roata', 'hype', 'parola', 'quiz'])
-const rewards = ['Limonadă gratis la Luno', 'Tură gratis cu roata panoramică', 'Intrare gratis la Hype Play', 'Shot de espresso la Berărie']
+const rewards = LEVELS.flatMap(l => l.voucher ? [l.voucher] : [])
 
 export function Rewards({ progress, fromVouchers = false }: { progress: Progress; fromVouchers?: boolean }) {
   const en = usePrefs().lang === 'en'
@@ -68,15 +69,15 @@ export function PassportBand({ progress, fromVouchers = false }: { progress: Pro
   const { xp, coins } = progress
   const { level, name, target, percent } = rankOf(xp)
   return (
-    <Link to="/pasaport" state={{ fromQuests: !fromVouchers, fromVouchers }} className={s.band}
-      aria-label={en
-        ? 'View passport, level ' + level + ', ' + xp + ' XP, ' + coins + ' coins, ' + name
-        : 'Vezi pașaportul, nivel ' + level + ', ' + xp + ' XP, ' + coins + ' monede, ' + name}>
-      <div className={s.level}>
+    <div className={s.band}>
+      <LevelButton xp={xp} className={s.level}>
         <small>{level === 5 ? <Gift size={14} aria-label={en ? 'Level reward' : 'Nivel cu premiu'} /> : (en ? 'Level' : 'Nivel')}</small>
         <strong>{level}</strong>
-      </div>
-      <div className={s.xp}>
+      </LevelButton>
+      <Link to="/pasaport" state={{ fromQuests: !fromVouchers, fromVouchers }} className={s.xp}
+        aria-label={en
+          ? 'View passport, level ' + level + ', ' + xp + ' XP, ' + coins + ' coins, ' + name
+          : 'Vezi pașaportul, nivel ' + level + ', ' + xp + ' XP, ' + coins + ' monede, ' + name}>
         <div className={s.top}>
           <strong>{name} <ArrowUpRight size={14} strokeWidth={3} /></strong>
           <span>{xp} XP</span>
@@ -88,7 +89,7 @@ export function PassportBand({ progress, fromVouchers = false }: { progress: Pro
           <span><b className={s.coin}>N</b>{coins} {en ? 'coins' : 'monede'}</span>
           <span>{en ? 'My passport' : 'Pașaportul meu'}</span>
         </div>
-      </div>
-    </Link>
+      </Link>
+    </div>
   )
 }

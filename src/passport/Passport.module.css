@@ -52,7 +52,8 @@
 .card div { display: grid; min-width: 0; gap: 8px; }
 .card small, .editor .header small { font-size: 10px; font-weight: 750; color: #b5b3b8; letter-spacing: .45px; text-transform: uppercase; }
 .card strong { font-size: clamp(23px,7vw,30px); letter-spacing: -.8px; line-height: 1.08; font-weight: 800; overflow-wrap: anywhere; }
-.card b { font-size: 15px; color: var(--pink); }
+.page .card .levelButton { width: fit-content; gap: 6px; font-weight: 820; min-height: 40px; margin-block: -3px; border-radius: 40px; background: #ff91ca17; padding: 4px 10px; }
+.card .levelButton svg:first-child { width: 35px; }
 .card span { font-size: 14px; font-weight: 730; color: var(--yellow); }
 .page :is(.row, .visit, .subrow, .vouchers) { width: 100%; text-align: left; }
 .page :is(.row, .subrow, .vouchers) { border-top: 1px solid #303033; }

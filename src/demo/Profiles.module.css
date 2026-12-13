@@ -32,3 +32,6 @@
   .interests { font-size: 11px; }
   .primary { font-size: 14px; }
 }
+.summary .card a { text-decoration: none; }
+.summary .card a::after { content: ''; position: absolute; inset: 0; }
+.levelButton { position: relative; z-index: 1; background: none; border: 0; color: inherit; font: inherit; font-weight: 850; padding: 6px 0; display: inline-flex; align-items: center; }

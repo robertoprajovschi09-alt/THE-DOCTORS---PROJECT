@@ -1,3 +1,4 @@
+import { LevelButton } from '../adventures/LevelMap'
 import { restaurantOffer } from '../visit/nowRules'
 import { useVisit, visitPerson } from '../visit/profile'
 import { useEffect, useRef, useState } from 'react'
@@ -243,7 +244,7 @@ export default function Shop() {
       <h1>Weekly Shop<span>.</span></h1>
       <Countdown/>
     </div>
-    <p>Schimbă monedele din quest-uri pe premii. Rămâi la nivelul {progress.level} cu {progress.xp} XP.</p>
+    <p>Schimbă monedele din quest-uri pe premii. Rămâi la <LevelButton xp={progress.xp} className={s.levelButton}>nivelul {progress.level}</LevelButton> cu {progress.xp} XP.</p>
     {ticket && <GoldenTicket progress={progress}/>}
     <div className={s.goods}>{weekly.map(card)}</div>
     <p className={s.note}>Poți lua fiecare voucher o dată. Stocul și cronometrul sunt ilustrative. Ofertele nu se resetează luni.</p>
