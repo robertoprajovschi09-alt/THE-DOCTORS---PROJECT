@@ -5,6 +5,7 @@ import { counts, matchedInterest, origins, profileStops, walk, type DispatchPick
 export type DispatchEnv = {
   N8N_URL?:string
   QUEST_DISPATCH_KEY?:string
+  QUEST_DEMO_HEAT_TOKEN?:string
   DISPATCH_LIMIT?:RateLimit
   AI?:Ai
 }

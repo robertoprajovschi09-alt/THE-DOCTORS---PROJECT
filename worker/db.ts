@@ -43,6 +43,10 @@ const schema = [
     last_offer INTEGER NOT NULL, rest INTEGER NOT NULL DEFAULT 0)`,
   'CREATE INDEX IF NOT EXISTS quest_day_count ON quest_offers(visitor,created)',
   'CREATE TABLE IF NOT EXISTS quest_heat (id INTEGER PRIMARY KEY,revision TEXT NOT NULL,observed INTEGER NOT NULL,enabled INTEGER NOT NULL)',
+  `CREATE TABLE IF NOT EXISTS quest_decisions (
+    offer_key TEXT PRIMARY KEY, selection TEXT NOT NULL, origin_load INTEGER NOT NULL,
+    destination_load INTEGER NOT NULL, matched INTEGER NOT NULL)`,
+  'CREATE TABLE IF NOT EXISTS quest_demo_clock (visitor TEXT PRIMARY KEY, skipped INTEGER NOT NULL)',
   ...shopSchema,
 ]
 
@@ -60,7 +64,7 @@ export class Problem extends Error {
     this.status = status
   }
 }
-export type Context = { feed?:boolean; account?: { xp: number; coins: number }; demo?: DemoPerson; db: D1Database; hash: string; now: number; room: string }
+export type Context = { rehearsal?:boolean; feed?:boolean; account?: { xp: number; coins: number }; demo?: DemoPerson; db: D1Database; hash: string; now: number; room: string }
 const localDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit',
 })

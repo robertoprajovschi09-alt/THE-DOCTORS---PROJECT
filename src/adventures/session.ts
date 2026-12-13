@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { activeDemo, example, identity, scopedKey, suffix } from '../demo/session'
+import { readLegacy } from '../passport/legacy'
 import { byStation } from './quests'
 import { getProgress, sendAction } from '../passport/progress'
 import type { Action, Progress } from '../passport/types'
@@ -43,6 +44,14 @@ function sizeToday() {
     example?.confirmedSize || currentPlan()?.evening?.input.size || currentPlan()?.answers?.size
 }
 const clock=new Intl.DateTimeFormat('ro-RO',{timeZone:'Europe/Bucharest',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+// Map the current passport to catalog IDs locally. Never send text answers or identifiers.
+function favorites() {
+  const {atractii,mancare}=readLegacy(suffix,activeDemo?.answers).answers
+  const options:Record<string,string>={wheel:'Roata panoramică',museum:'Muzeul Planetelor',basket:'Baschet',
+    sunset:'Zone foto',padel:'Padel',roller:'Patinaj pe role',gaming:'Gaming',zip:'Tiroliană',
+    burger:'Burgeri',pizza:'Pizza',chicken:'Crispy chicken'}
+  return Object.keys(options).filter(id=>atractii.includes(options[id])||mancare.includes(options[id]))
+}
 function signal(activation=false):Signal {
   const visit=getVisit(), today=readToday(suffix,visit)
   const prefs=readPreferences(suffix,identity?exampleAnswers[identity.id]:undefined)
@@ -69,7 +78,7 @@ function signal(activation=false):Signal {
   const budget=plan?.plan?.limit
   const rest=typeof budget==='number' ? Math.max(0,budget-(plan?.plan.total??0)) : 0
   // An unconfirmed group gets a single seat for this invitation only.
-  return {visible:!document.hidden,available,minutes:gap,next,priorities:preferred,
+  return {visible:!document.hidden,available,minutes:gap,next,priorities:preferred,likes:favorites(),
     size:sizeToday() || state.progress?.offer?.size || 1,family:group==='Familie cu copii',budget:rest,
     meal:!!plan?.evening?.input.meal || preferred.includes('taste')}
 }
@@ -137,6 +146,7 @@ export function useQuestClock() {
     return ()=>window.removeEventListener('storage',revoke)
   },[])
   const {enabled,paused,progress,zone,read}=useQuests()
+  const gps=!!activeDemo && window.location.hash.startsWith('#/map?gps=1')
   const offer=progress?.offer
   useEffect(()=>{
     if(!enabled || paused)return
@@ -144,6 +154,8 @@ export function useQuestClock() {
       if(!document.hidden && !state.zone)poll()
     }
     const interval=setInterval(poll,20000)
+    const due=progress?.gate?.crowdAt
+    const early=gps && !offer && due && due>Date.now() ? setTimeout(poll,due-Date.now()+150) : undefined
     const start=setTimeout(visible,50)
     document.addEventListener('visibilitychange',visible)
     const timer=offer && setTimeout(()=>{
@@ -152,8 +164,8 @@ export function useQuestClock() {
         void getProgress().then(syncProgress).catch(()=>{})
       }
     },Math.max(1,offer.expires-Date.now()+100))
-    return ()=>{clearInterval(interval);clearTimeout(start);clearTimeout(timer ?? undefined);document.removeEventListener('visibilitychange',visible)}
-  },[enabled,paused,offer?.key,offer?.expires])
+    return ()=>{clearInterval(interval);clearTimeout(early);clearTimeout(start);clearTimeout(timer ?? undefined);document.removeEventListener('visibilitychange',visible)}
+  },[enabled,paused,offer?.key,offer?.expires,gps,progress?.gate?.crowdAt])
   const active=enabled && !paused && !!zone && !!progress?.gate?.active
   return {active,offer:active?offer:null,unread:active && offer && !offer.accepted && read!==offer.key,
     point:offer && byStation(offer.station),progress}

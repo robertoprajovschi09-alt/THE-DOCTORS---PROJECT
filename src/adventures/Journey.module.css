@@ -47,3 +47,5 @@
 .card .body > small { font-size:13px; }
 .card .body > p { font-size:16px; }
 .card .main { font-size:16px; }
+.reason {display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;color:var(--text-2);font-size:12px;line-height:1.35}
+.reason b {border-radius:8px;background:var(--purple);color:#17131e;padding:5px 8px}

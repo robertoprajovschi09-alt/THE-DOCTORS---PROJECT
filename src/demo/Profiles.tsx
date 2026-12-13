@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronRight, Coins, Gift, Orbit, Route, Store, UsersRound } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronRight, Coins, Gift, MapPin, Orbit, Route, Store, UsersRound } from 'lucide-react'
 import { usePrefs, useT } from '../ui/prefs'
 import { LevelButton } from '../adventures/LevelMap'
 import { byId } from '../adventures/quests'
@@ -102,6 +102,7 @@ export function DemoSummary({ person }: { person: DemoPerson }) {
     <Link className={s.primary} to="/plan"><Route size={21}/>{plan ? 'Vezi planul' + (plan.variant ? ' · ' + plan.variant : '') : 'Fă-mi planul'}<ArrowUpRight size={20}/></Link>
     <nav className={s.shortcuts}>
       <Link to="/adventures"><Orbit size={21} /><span><b>Quests</b>{mission ? byId(mission)?.title : 'Misiunile tale'}</span><ChevronRight size={18}/></Link>
+      <Link to="/map?gps=1"><MapPin size={21}/><span><b>GPS demo</b>Mută profilul pe hartă</span><ChevronRight size={18}/></Link>
       <Link to="/shop"><Store size={21}/><span><b>Weekly Shop</b>Oferte {person.restaurant}</span><ChevronRight size={18}/></Link>
       <Link to="/profile/vouchers"><Gift size={21}/><span><b>Vouchere</b>{progress?.purchases.filter(p => !p.usedAt).length ?? 0} din shop nefolosite</span><ChevronRight size={18}/></Link>
       <Link to="/pasaport">

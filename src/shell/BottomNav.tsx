@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { scopedKey } from '../demo/session'
 import { play, useQuestClock } from '../adventures/session'
+import { selectionLabel } from '../adventures/venue'
 import { Planet } from '../adventures/Planet'
 import { byId } from '../adventures/quests'
 import { NavLink, useLocation } from 'react-router'
@@ -48,7 +49,7 @@ export function BottomNav() {
         <Planet size={36}/>
         <span><strong>{quest.title} · Invitație nouă</strong>
         <small>{point.name} · {point.walk} min · {point.cost}</small>
-        <b>Vezi invitația →</b></span>
+        <b>{offer.selection && selectionLabel(offer.selection)+' · '}Vezi invitația →</b></span>
       </Link>
       <button onClick={()=>{setToast('');void play({action:'release',offerId:offer.key}).catch(()=>setToast(id))}}>Nu acum</button>
     </aside>}

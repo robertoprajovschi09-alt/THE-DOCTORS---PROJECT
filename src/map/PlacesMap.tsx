@@ -1,4 +1,5 @@
-import { scopedKey } from '../demo/session.ts'
+import { DemoMap } from './DemoMap'
+import { activeDemo, scopedKey } from '../demo/session.ts'
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ArrowDownUp, ArrowLeft, ArrowUpRight, Bookmark, Check, ChevronRight, Compass, Footprints, List, Map as MapIcon, MapPin, QrCode, Search, X, type LucideIcon } from 'lucide-react'
@@ -149,6 +150,12 @@ const chips: { id:Filter; text:string; Icon?:LucideIcon }[] = [
   ...groupKeys.map(id=>({id,text:GROUPS[id].title,Icon:GROUPS[id].Icon})),
 ]
 export default function PlacesMap() {
+  const [params]=useSearchParams()
+  if(activeDemo && params.get('gps')==='1')return <DemoMap person={activeDemo}/>
+  return <DirectoryMap/>
+}
+
+function DirectoryMap() {
   const [params, setParams] = useSearchParams()
   const selected = findPlace(params.get('pin'))
   const start = findPlace(params.get('from'))
@@ -224,6 +231,7 @@ export default function PlacesMap() {
         onClick={()=>{changeFilter(filter==='saved' ? 'all':'saved');setSearch('')}}><Bookmark size={20} fill={filter==='saved' ? 'currentColor' : 'none'}/></button>
     </div>
     <div className={s.filters} role="group" aria-label="Filtre locații">
+      {activeDemo && <Link className={s.chip} style={{background:'#ff94cc'}} to="/map?gps=1"><MapPin size={15}/>GPS demo</Link>}
       {chips.map(({id,text,Icon})=><button key={id} className={s.chip} data-qr={id==='start'||id==='quest'?id:undefined} aria-pressed={filter===id} onClick={e=>{
         changeFilter(id===filter ? 'all':id)
         e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest'})

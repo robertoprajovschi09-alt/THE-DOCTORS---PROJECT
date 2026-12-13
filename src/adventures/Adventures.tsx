@@ -10,7 +10,8 @@ import { currentPlan } from '../planner/storage'
 import { usePrefs } from '../ui/prefs'
 import { IcCheck } from '../ui/icons'
 import { QUESTS, byId, byStation, completionDate, type Quest, type Win, type Station } from './quests'
-import { activationPattern, screens, screenLabel } from './venue'
+import { activeDemo } from '../demo/session'
+import { activationPattern, screens, screenLabel, selectionLabel } from './venue'
 import { leave, pause, markRead, play, useQuests, syncProgress } from './session'
 import { Celebration } from './Celebration'
 import { lastCheckpoint, scanFeedback, type Checkpoint } from './scanFeedback'
@@ -103,6 +104,10 @@ function Invite({p,q,point,onScan,run,busy,code}:{p:Progress;q:Quest;point:Stati
         <div><h2>{q.title}</h2><strong className={v.dest}>{point.name}</strong></div>
         {offer.accepted && <Link className={v.route} to={route}><Navigation size={17}/>Traseu</Link>}
       </div>
+      {offer.selection && <div className={v.reason}>
+        <b>{selectionLabel(offer.selection)}</b>
+        <span>{offer.matched?'În preferințele tale · ':''}{offer.originLoad}% la plecare → {offer.destinationLoad}% la destinație</span>
+      </div>}
       {(!offer.accepted || point.quest==='beat' || point.quest==='worlds') && <p>{invitation(point,offer.size)}</p>}
       {!offer.accepted && <div className={v.facts}><span><Footprints size={15}/>{arrived?'La destinație':point.walk+' min pe jos'}</span><span>{cost}</span><span>{offer.size===1?'1 persoană':offer.size+' persoane'}</span></div>}
       <small><Clock3 size={15}/>{offer.accepted?'Validează':'Răspunde'} până la {clock(offer.expires)}</small>
@@ -281,6 +286,7 @@ function Journey() {
         {count<5 && !cooling && <button className={v.main} disabled={busy} onClick={()=>void run({action:'request'})}>{busy?'Căutăm o misiune…':'Cere quest'}<ArrowRight size={19}/></button>}
       </div></section>}
     {active && !room && !session.paused && view==='home' && <>
+      {activeDemo && <Link className={v.row} to="/map?gps=1"><MapPin size={18}/> GPS demo · {activeDemo.name}<ChevronRight size={17}/></Link>}
       <button className={v.row} onClick={()=>go('catalog')}>Toate aventurile<ChevronRight size={17}/></button>
       <button className={v.row} onClick={()=>go('history')}>Istoricul meu<ChevronRight size={17}/></button>
       <button className={v.link} disabled={busy} onClick={()=>{go('home');void leave().catch(failed)}}>Oprește Quests</button>

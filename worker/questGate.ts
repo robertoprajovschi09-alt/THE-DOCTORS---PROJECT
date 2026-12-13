@@ -40,6 +40,35 @@ export async function daily({db,hash,now}:Context) {
     .bind(hash,start).first<{total:number;last:number}>()
   return {start,total:r?.total??0,last:r?.last??0}
 }
+export async function nextTime(c:Context,last:number,rest:number) {
+  const next=Math.max(last+900000,rest)
+  if(!c.demo || !last || next<=c.now)return next
+  const skipped=await c.db.prepare('SELECT skipped FROM quest_demo_clock WHERE visitor=?').bind(c.hash).first<number>('skipped')
+  return skipped===last ? 0 : next
+}
+
+// The simulator only changes the current presence of an activated fictional passport.
+// Advancing a rest period doesn't change the offer history, day, rewards or expiry.
+export async function demoMove(c:Context,zone:string,skipRest=false) {
+  if(!c.demo)throw new Problem('GPS demo este disponibil doar pentru profilurile demonstrative.',403)
+  if(!ZONES.some(z=>z.id===zone))throw new Problem('Alege o zonă de pe hartă.')
+  const old=await check(c)
+  const {db,hash,now}=c
+  if(skipRest) {
+    const {last}=await daily(c)
+    if(!last || old.zone!==zone)throw new Problem('Reverifică pauza în zona curentă.',409)
+    const result=await db.prepare(`INSERT OR REPLACE INTO quest_demo_clock(visitor,skipped)
+      SELECT ?1,?2 WHERE NOT EXISTS(SELECT 1 FROM quest_offers WHERE visitor=?1 AND closed IS NULL AND expires>?3)
+      AND EXISTS(SELECT 1 FROM quest_presence WHERE visitor=?1 AND day=?4 AND zone=?5)`)
+      .bind(hash,last,now,old.day,zone).run()
+    if(!result.meta.changes)throw new Problem('Ai deja o invitație. Verifică mai întâi Quests.',409)
+  }
+  const changed=old.zone!==zone
+  const moved=db.prepare(`UPDATE quest_presence SET zone=?,seen=?,hot=0,since=?,quiet=0,
+    rest=CASE WHEN ?=1 THEN 0 ELSE rest END WHERE visitor=? AND day=? AND seen=? AND zone=?`)
+    .bind(zone,now,now,Number(skipRest),hash,old.day,old.seen,old.zone)
+  if((changed||skipRest) && !(await moved.run()).meta.changes)throw new Problem('Poziția s-a schimbat. Încearcă din nou.',409)
+}
 export async function stop(c:Context) {
   await c.db.batch([
     c.db.prepare('DELETE FROM quest_presence WHERE visitor=?').bind(c.hash),
@@ -86,7 +115,6 @@ export async function observe(c:Context,s:Signal,p:Progress,requested=false):Pro
     !s.available || !Number.isFinite(s.minutes) || s.minutes<=0 || protectedAreas.includes(source) ||
     !origin?.open && source!=='promenada')return null
   const reason=day.total===0 || requested?'first':crowded && c.now-since>=15000?'crowd':quiet>=3600000?'hour':null
-  if(!reason || day.last && c.now-day.last<900000)return null
+  if(!reason || day.last && await nextTime(c,day.last,old.rest)>c.now)return null
   return {start:day.start,total:day.total,source,reason,signal:s}
 }
-export const sourceBaseline = (id:string) => ZONES.find(z=>z.id===id)?.occupancy ?? 0

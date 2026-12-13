@@ -5,7 +5,7 @@ import type { Action, Progress } from '../src/passport/types.ts'
 import { ensureTables, Problem, type Context } from './db.ts'
 import { offerFor, operator, zones, switchRoom, reserve, decide } from './zones.ts'
 import { readyForOffers } from './heat.ts'
-import { activate, daily, observe, presence, stop } from './questGate.ts'
+import { activate, daily, demoMove, nextTime, observe, presence, stop } from './questGate.ts'
 import { dayInRomania } from './db.ts'
 import { verifyProof } from './proof.ts'
 import { scan, welcome, visitsFor } from './visits.ts'
@@ -60,8 +60,10 @@ export async function snapshot(c: Context): Promise<Progress> {
   const earnedAt = rows.find(row=>row.id==='promenada')?.earnedAt ?? null
   const today=dayInRomania(c.now)
   const active=session?.day===today
-  const nextRequest=Math.max(day.last+900000,active?session.rest:0)
+  const nextRequest=await nextTime(c,day.last,active?session.rest:0)
   return { gate:{active,total:day.total,day:today,zone:active ? session.zone : undefined,
+    ...(c.rehearsal && !c.room && {scenario:true}),
+    ...(active && session.hot===1 && {crowdAt:session.since+15000}),
     ...(active && nextRequest>c.now && {nextRequest})},xp,coins,level:levelOf(xp),completed:!!earnedAt,earnedAt,
     stamps: rows.map(({id,earnedAt})=>({id,earnedAt})), ...visits, offer:active ? offer : null, purchases, room:c.room || null,
     zones:occupancy.map(({id,name,occupancy,capacity,free,open,reserved})=>({id,name,occupancy,capacity,free,open,reserved})) }
@@ -70,7 +72,7 @@ export async function snapshot(c: Context): Promise<Progress> {
 async function act(c: Context, a: Action, dispatch?: DispatchEnv) {
   let message: string
   switch (a.action) {
-    case 'activate': case 'pulse': case 'request': {
+    case 'demoMove': case 'activate': case 'pulse': case 'request': {
       if (a.signal?.visible!==true) throw new Problem('Revino în aplicație pentru a continua.',403)
       if(a.action==='activate') {
         await activate(c,a.code,a.signal)
@@ -78,10 +80,11 @@ async function act(c: Context, a: Action, dispatch?: DispatchEnv) {
         message='Locația demo a fost setată în NIBIRU.'
         break
       }
+      if(a.action==='demoMove')await demoMove(c,a.zone,a.skipRest===true)
       const progress=await snapshot(c)
       if(!progress.gate?.active)throw new Problem('Scanează QR-ul de pornire de pe un ecran NIBIRU.',403)
       // No automatic first invitation, including after reload or in another tab.
-      if(a.action==='pulse' && !progress.gate.total)return {message:'',awarded:[]}
+      if(a.action!=='request' && !progress.gate.total)return {message:'',awarded:[]}
       const ready=await readyForOffers(c)
       const window=ready ? await observe(c,a.signal,progress,a.action==='request') : null
       message=window ? await reserve(c,window,progress,dispatch) : !ready ? 'Se actualizează locurile disponibile. Încearcă din nou.' :
@@ -152,7 +155,10 @@ export async function passportApi(request: Request, db: D1Database, route: strin
     const hash = await passportHash(session + scope)
     await ensureTables(db)
     const room = await db.prepare('SELECT room FROM quest_guests WHERE visitor=?').bind(hash).first<string>('room') ?? ''
-    const context: Context = { db,hash,room,feed,now:Date.now(),account,demo:demo ?? undefined }
+    // The public rehearsal uses the Operator's opening frame, never the isolated Heat Sync example.
+    // Joined rooms and a configured pilot feed retain their own occupancy and capacity.
+    const rehearsal=!feed && !!dispatch?.QUEST_DEMO_HEAT_TOKEN
+    const context: Context = { db,hash,room,feed,rehearsal,now:Date.now(),account,demo:demo ?? undefined }
     if (route==='/api/operator') return ok(await operator(context, request.method==='POST' ? await parseBody(request) : undefined))
     if (route==='/api/passport') return ok(await snapshot(context))
     if (route==='/api/quests/promenada/claim') {
