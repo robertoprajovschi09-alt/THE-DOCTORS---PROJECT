@@ -57,8 +57,10 @@ export async function askDispatcher(env:DispatchEnv,request:Packet):Promise<Deci
   try {
     const url=new URL('/webhook/nibiru/d1/quest-dispatch',N8N_URL)
     if(url.protocol!=='https:')return null
+    // Workers rejects redirect:'error' under our compatibility settings.
+    // Never forward the key to a redirect target. The ok check rejects 3xx.
     const response=await fetch(url.toString(),{
-      method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Dispatch-Key':QUEST_DISPATCH_KEY},
+      method:'POST',redirect:'manual',headers:{'Content-Type':'application/json','X-Dispatch-Key':QUEST_DISPATCH_KEY},
       body:JSON.stringify(request),signal:AbortSignal.timeout(5000),
     })
     if(!response.ok)return null
