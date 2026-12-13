@@ -1,3 +1,4 @@
+import type { DispatchEnv } from './dispatch.ts'
 import { personFor, passportExample } from '../src/demo/people.ts'
 import { coinsFor, levelOf, QUEST_XP, type QuestId } from '../src/passport/rules.ts'
 import type { Action, Progress } from '../src/passport/types.ts'
@@ -60,7 +61,7 @@ export async function snapshot(c: Context): Promise<Progress> {
     zones:occupancy.map(({id,name,occupancy,capacity,free,open,reserved})=>({id,name,occupancy,capacity,free,open,reserved})) }
 }
 
-async function act(c: Context, a: Action) {
+async function act(c: Context, a: Action, dispatch?: DispatchEnv) {
   let message: string
   switch (a.action) {
     case 'activate': case 'pulse': {
@@ -71,7 +72,7 @@ async function act(c: Context, a: Action) {
       }
       const progress=await snapshot(c)
       const window=await readyForOffers(c) ? await observe(c,a.signal,progress) : null
-      message=window ? await reserve(c,window,progress) : ''
+      message=window ? await reserve(c,window,progress,dispatch) : ''
       break
     }
     case 'stop': await stop(c); message='Quests oprite.'; break
@@ -104,7 +105,7 @@ async function act(c: Context, a: Action) {
   return { message, awarded: [] }
 }
 
-export async function passportApi(request: Request, db: D1Database, route: string, feed=false) {
+export async function passportApi(request: Request, db: D1Database, route: string, feed=false, dispatch?:DispatchEnv) {
   const headers = new Headers({ 'Cache-Control':'private, no-store', Vary:'Cookie, X-Nibiru-Demo, X-Nibiru-Guest' })
   const fail = (status:number,error:string)=>Response.json({ok:false,error},{status,headers})
   const ok = (data:unknown)=>Response.json({ok:true,data},{headers})
@@ -142,7 +143,7 @@ export async function passportApi(request: Request, db: D1Database, route: strin
     if (route==='/api/quests/promenada/claim') {
       throw new Problem('Scanează QR-ul de activare de pe ecranul din NIBIRU.')
     }
-    const result = await act(context,await parseBody(request) as Action)
+    const result = await act(context,await parseBody(request) as Action,dispatch)
     return ok({ ...await snapshot(context), ...result })
   } catch (error) {
     if (error instanceof Problem) return fail(error.status,error.message)

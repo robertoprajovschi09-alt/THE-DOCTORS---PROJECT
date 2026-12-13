@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ArrowLeft, ArrowRight, BellRing, Check, ChevronRight, Clock3, Footprints, Landmark, MapPin, Music2, Pause, Play, QrCode, RotateCcw, Volleyball, Camera, X } from 'lucide-react'
 import { PEOPLE } from '../../demo/people'
 import { byId } from '../../adventures/quests'
@@ -13,14 +13,15 @@ import { journal, type Entry } from './journal'
 import { CrowdMap } from './CrowdMap'
 import { replayClock, duration } from '../../ui/romaniaTime'
 import { RomaniaClock } from '../../ui/RomaniaClock'
-import { counts, excess, format, matchedInterest, minute, partyFor, people, percent, places, simulate, snapshot, stations, walk, zoneName, type Scenario, type Trip, type Frame } from './model'
+import { counts, excess, format, matchedInterest, minute, origins, partyFor, people, percent, places, profileStops, simulate, snapshot, stations, walk, zoneName, type Scenario, type Trip, type Frame, type DispatchPick } from './model'
 import s from './Crowd.module.css'
 
 const profiles=()=>PEOPLE.map(p=>({...p,answers:readAnswers(p)}))
 const title=(t:Trip)=>byId(t.station.quest)!.title
 const rewardCode=(station:string)=>'H10-'+station.toUpperCase()
 const startCode=(id:string)=>'H10-START-'+id.toUpperCase()
-const visitPath=(id:string)=>'/operator?demo=10000&start='+encodeURIComponent(id)
+const visitPath=(id:string,sim:Scenario)=>'/operator?demo=10000&start='+encodeURIComponent(id)+
+  (sim.offers.some(o=>o.method)?'&stops='+sim.featured.map(t=>t.station.id).join(','):'')
 const icons={summer:Camera,secret:Landmark,beat:Volleyball}
 function usePlayback(end:number,speed=30){
   const [start,setStart]=useState(Date.now)
@@ -94,7 +95,7 @@ function Screens({sim,id,setId,close}:{sim:Scenario;id:string;setId:(id:string)=
   const [error,setError]=useState('')
   const navigate=useNavigate()
   const local=['localhost','127.0.0.1','[::1]',''].includes(window.location.hostname)
-  const link='#'+visitPath(id)
+  const link='#'+visitPath(id,sim)
   const options=stations.filter(st=>st.zone===id)
   const chosen=options.find(st=>st.id===mode)
   const value=chosen?rewardCode(chosen.id):local?startCode(id):new URL(link,location.href).href
@@ -105,7 +106,7 @@ function Screens({sim,id,setId,close}:{sim:Scenario;id:string;setId:(id:string)=
     <Scanner busy={false} onCode={code=>{
       const place=places.find(z=>startCode(z.id)===code.toUpperCase())
       if(!place)return setError('Folosește un cod de activare din simulare.')
-      navigate(visitPath(place.id))
+      navigate(visitPath(place.id,sim))
     }}/>
     {error&&<p role="alert">{error}</p>}
   </section>
@@ -187,12 +188,21 @@ function Visitor({sim,from}:{sim:Scenario;from:string}){
 }
 
 export default function Crowd({start}:{start:string|null}){
-  const sim=useMemo(()=>simulate(profiles()),[])
-  if(start && places.some(z=>z.id===start))return <Visitor key={start} from={start} sim={sim}/>
-  return <Rehearsal sim={sim}/>
+  const [params]=useSearchParams()
+  const stops=params.get('stops')
+  const sim=useMemo(()=>{
+    const ids=stops?.split(',')??[]
+    const valid=ids.length===origins.length && new Set(ids).size===ids.length && ids.every(id=>profileStops.includes(id))
+    return simulate(profiles(),valid?ids.map(stationId=>({stationId,source:'local'})):[])
+  },[stops])
+  if(start && places.some(z=>z.id===start))return <Visitor key={start+stops} from={start} sim={sim}/>
+  return <Rehearsal initial={sim}/>
 }
 
-function Rehearsal({sim}:{sim:Scenario}){
+function Rehearsal({initial}:{initial:Scenario}){
+  const [sim,setSim]=useState(initial)
+  const [busy,setBusy]=useState(false)
+  const [status,setStatus]=useState('Local')
   const log=useMemo(()=>journal(sim),[sim])
   const [entry,inspect]=useState<Entry>()
   const [runId,setRunId]=useState(0)
@@ -207,12 +217,34 @@ function Rehearsal({sim}:{sim:Scenario}){
   const label=done?'Reia simularea':p.playing?'Pauză':p.time?'Continuă':'Pornește simularea'
   const view=(i:number)=>{inspect(undefined);select(i);setQR('');setZone('')}
   const showQR=(id:string)=>{inspect(undefined);p.seek(p.time);setQR(id);setZone('');select(-1)}
+  async function analyze(){
+    if(p.time!==0||p.playing||busy)return
+    setBusy(true)
+    try{
+      const response=await fetch('/api/quests/dispatch/demo',{method:'POST',
+        headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(11500)})
+      if(!response.ok)throw Error()
+      const answer:{picks:DispatchPick[];hold?:boolean;reason?:string}=await response.json()
+      if(answer.hold){setStatus('n8n în așteptare · demo local');setSim(initial)}
+      else if(answer.picks?.length===3){
+        const next=simulate(PEOPLE,answer.picks)
+        const methods=next.offers.slice(0,3).map(o=>o.method)
+        const n=methods.filter(m=>m==='n8n-ai').length
+        setStatus(methods.includes('workers-ai')?'Workers AI':n?'n8n · '+n+'/3 AI':'n8n · local')
+        setSim(next)
+      }else{
+        setSim(initial)
+        setStatus(answer.reason==='LIMIT'?'Limită · local':'Fără AI · local')
+      }
+    }catch{setStatus('Fără AI · local');setSim(initial)}
+    finally{view(-1);setBusy(false);setRunId(n=>n+1)}
+  }
   const moved=frame.arrived+frame.transit
   const destinationCount=new Set(sim.trips.filter(t=>t.depart<=p.time).map(t=>t.station.zone)).size
   const reserved=Object.values(frame.reserved).reduce((sum,n)=>sum+n,0)
   return <>
     <OperatorHeader
-      summary={<>{format(people)} participanți · {frame.transit} pe traseu · {frame.arrived} sosiri</>}
+      summary={<>Demo · {format(people)} participanți · {frame.transit} pe traseu · {frame.arrived} sosiri</>}
       counts={[format(sim.offers.length),format(frame.sent),format(reserved)]}
     />
     <div className={host.grid}>
@@ -248,11 +280,14 @@ function Rehearsal({sim}:{sim:Scenario}){
             <p><MapPin size={15}/> {zoneName(trip.from)} · {percent(frame.present[trip.from])}</p>
             <TripInfo clock={p.clock} trip={trip} frame={frame} time={p.time}/>
             <div className={s.actions}>
-              <a href={'#'+visitPath(trip.from)} target="_blank" rel="noreferrer"><BellRing size={15}/> Invitație</a>
+              <a href={'#'+visitPath(trip.from,sim)} target="_blank" rel="noreferrer"><BellRing size={15}/> Invitație</a>
               <button onClick={()=>showQR(trip.from)}><QrCode size={16}/> QR de start</button>
               <button onClick={()=>view((selection+1)%3)}>Alt profil <ArrowRight size={16}/></button>
             </div>
-          </section>:<Decisions clock={p.clock} key={runId} log={log} selected={entry} inspect={e=>{inspect(e);setZone('')}} sim={sim} time={p.time} seek={p.seek} choose={view}>
+          </section>:<Decisions tools={<div className={s.analyze}>
+            <span role="status">{busy?'Analiză…':status}</span>
+            {p.time===0&&!p.playing&&<button onClick={analyze} disabled={busy} title="Analizează cele trei profiluri demo">Cere AI</button>}
+          </div>} clock={p.clock} key={runId} log={log} selected={entry} inspect={e=>{inspect(e);setZone('')}} sim={sim} time={p.time} seek={p.seek} choose={view}>
             <Visitors clock={p.clock} sim={sim} time={p.time} frame={frame} choose={view}/>
           </Decisions>}
         {!qr&&<div className={s.playback}>
@@ -261,11 +296,11 @@ function Rehearsal({sim}:{sim:Scenario}){
             <span>{done?'3 zone la 50% · '+destinationCount+' destinații':format(frame.invited)+' invitați · Țintă 50%'}</span>
           </div>
           <div className={s.controls}>
-            <button className={s.pink} onClick={()=>{inspect(undefined);if(done)setRunId(n=>n+1);p.toggle()}}>{p.playing?<Pause size={17}/>:<Play size={17} fill="currentColor"/>}{label}</button>
-            <input aria-label="Timp simulat" type="range" min="0" max={sim.end} aria-valuetext={p.clock(p.time)} value={Math.floor(p.time)} onChange={e=>{inspect(undefined);p.seek(+e.target.value)}}/>
+            <button className={s.pink} disabled={busy} onClick={()=>{inspect(undefined);if(done)setRunId(n=>n+1);p.toggle()}}>{p.playing?<Pause size={17}/>:<Play size={17} fill="currentColor"/>}{label}</button>
+            <input disabled={busy} aria-label="Timp simulat" type="range" min="0" max={sim.end} aria-valuetext={p.clock(p.time)} value={Math.floor(p.time)} onChange={e=>{inspect(undefined);p.seek(+e.target.value)}}/>
             <b title="Ora simulată în România">{p.clock(p.time)} <button className={s.speed} aria-label={'Viteză simulare ×'+speed}
               title="Schimbă viteza" onClick={()=>setSpeed(speed===30?1:speed===1?5:30)}>×{speed}</button></b>
-            <button aria-label="Resetează simularea" title="Resetează" onClick={()=>{p.reset();setSpeed(30);setRunId(n=>n+1);view(-1)}}><RotateCcw size={17}/></button>
+            <button disabled={busy} aria-label="Resetează simularea" title="Resetează" onClick={()=>{p.reset();setSpeed(30);setRunId(n=>n+1);view(-1)}}><RotateCcw size={17}/></button>
           </div>
         </div>}
       </aside>

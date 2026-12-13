@@ -6,6 +6,11 @@
   "ai": { "binding": "AI", "remote": true },
   "ratelimits": [
     {
+      "name": "DISPATCH_LIMIT",
+      "namespace_id": "271902",
+      "simple": { "limit": 12, "period": 60 }
+    },
+    {
       "name": "PLAN_LIMIT",
       "namespace_id": "271901",
       "simple": { "limit": 30, "period": 60 }

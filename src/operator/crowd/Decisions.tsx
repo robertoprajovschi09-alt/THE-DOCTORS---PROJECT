@@ -50,7 +50,7 @@ function ActivityRow({clock,entry,sim,time,seek,choose,isolate,selected,inspect}
   </div>
 }
 
-export function Decisions({clock,log,sim,time,seek,choose,children,selected,inspect}:Props){
+export function Decisions({clock,log,sim,time,seek,choose,children,selected,inspect,tools}:Props & {tools:ReactNode}){
   const [tab,changeTab]=useState<'live'|'all'|'profiles'>('live')
   const [kind,filter]=useState('')
   const [query,search]=useState('')
@@ -72,7 +72,7 @@ export function Decisions({clock,log,sim,time,seek,choose,children,selected,insp
     seek(time);setTab('all');filter('');search(id);setLimit(batch)
   }
   return <>
-    <div className={panel.heading}><h2><Sparkles size={24}/>Decizii AI</h2><small>Date simulate</small></div>
+    <div className={panel.heading}><h2><Sparkles size={24}/>Decizii AI</h2>{tools}</div>
     <div className={s.tabs} role="group" aria-label="Decizii AI">
       <button aria-pressed={tab==='live'} onClick={()=>setTab('live')}>Flux</button>
       <button aria-pressed={tab==='all'} onClick={()=>{seek(time);setTab('all')}}>Jurnal <span>{format(total)}</span></button>

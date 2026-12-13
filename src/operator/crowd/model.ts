@@ -81,8 +81,9 @@ const interests: Record<string,string> = {museum:'Muzeul Planetelor',wheel:'Roat
 export function matchedInterest(person:DemoPerson,station:Station) {
   return person.answers.atractii.find(answer=>answer===interests[station.id])
 }
+export const profileStops = Object.keys(interests)
 export function pick(person:DemoPerson,from:string,projected:Record<string,number>,used:Set<string>) {
-  const options=Object.keys(interests).map(id=>byStation(id)!).filter(s=>
+  const options=profileStops.map(id=>byStation(id)!).filter(s=>
     s.zone!==from && projected[s.zone]+person.size<target && !used.has(s.id))
   function score(s:Station){
     const rank=person.quests.indexOf(s.quest)
@@ -102,9 +103,10 @@ export function partyFor(trip:Trip) {
   return parties.find(p=>trip.path.some(([x,y])=>Math.hypot(x-p.point[0],y-p.point[1])<12))
 }
 
-export type Offer = {from:string;station:Station;index:number;size:number;sent:number;decision:number;trip?:Trip}
+export type DispatchPick = {stationId:string;source:'n8n-ai'|'n8n-local'|'workers-ai'|'local'}
+export type Offer = {method?:DispatchPick['source'];from:string;station:Station;index:number;size:number;sent:number;decision:number;trip?:Trip}
 export type Scenario = {offers:Offer[];trips:Trip[];featured:Trip[];end:number}
-export function simulate(profiles=PEOPLE):Scenario {
+export function simulate(profiles=PEOPLE,picks:DispatchPick[]=[]):Scenario {
   const offers:Offer[]=[], trips:Trip[]=[], featured:Trip[]=[]
   const projected={...counts}, actual={...counts}
   const traffic:Traffic=new Map()
@@ -143,12 +145,15 @@ export function simulate(profiles=PEOPLE):Scenario {
       }
     }
     const offset=(index*7+places.findIndex(z=>z.id===from)*11+Math.floor(sent/10))%stops.length
-    const station=person ? pick(person,from,reserved,starts)
+    const suggestion=person && picks[origins.indexOf(from)]
+    const candidate=suggestion && profileStops.includes(suggestion.stationId) && byStation(suggestion.stationId)
+    const preferred=candidate && !starts.has(candidate.id) && candidate.zone!==from && reserved[candidate.zone]+size<target ? candidate : undefined
+    const station=person ? preferred??pick(person,from,reserved,starts)
       : stops.slice(offset).concat(stops.slice(0,offset)).find(s=>s.zone!==from && reserved[s.zone]+size<target)
     if(!station)throw new Error('Nu există o oprire disponibilă în simulare.')
     reserved[station.zone]+=size
     const decision=sent+(person?8:3+index%6)
-    const offer:Offer={from,index,size,sent,decision,station}
+    const offer:Offer={from,index,size,sent,decision,station,method:preferred?suggestion?.source:undefined}
     offers.push(offer)
     if(!move)continue
     projected[station.zone]+=size

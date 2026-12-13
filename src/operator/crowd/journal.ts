@@ -44,7 +44,8 @@ function describe(action:Action, present:Record<string,number>, holds:Record<str
     holds[to]+=size
     const match=profile&&matchedInterest(profile,station)
     const basis=match?'Interes din pașaport · '+match:profile?'Preferințe de quest și distanță':'Rotație între opririle cu locuri libere'
-    detail=basis+'. '+zoneName(from)+' la '+percent(present[from])+'. Cu rezervarea, '+zoneName(to)+' trece de la '+
+    const source=offer.method?({'n8n-ai':'n8n · AI','n8n-local':'n8n · reguli locale','workers-ai':'Workers AI',local:'Reguli locale'})[offer.method]:'Simulare locală'
+    detail=source+' · '+basis+'. '+zoneName(from)+' la '+percent(present[from])+'. Cu rezervarea, '+zoneName(to)+' trece de la '+
       percent(before)+' la '+percent(before+size)+', sub pragul de '+percent(target)+'.'
   }else if(kind==='declined'){
     holds[to]-=size

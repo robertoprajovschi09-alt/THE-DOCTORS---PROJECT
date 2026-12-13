@@ -73,19 +73,19 @@ export async function observe(c:Context,s:Signal,p:Progress):Promise<Window|null
   const [old,day]=await Promise.all([check(c),daily(c)])
   const source=old.zone
   const origin=p.zones.find(z=>z.id===source)
-  const critical=!!origin?.open && origin.occupancy>=90
+  const crowded=!!origin?.open && origin.occupancy>50
   const gap=c.now-old.seen
   const linked=gap>=0 && gap<=60000
-  const since=critical && linked && old.hot ? old.since:c.now
+  const since=crowded && linked && old.hot ? old.since:c.now
   const elapsed=linked && old.last_offer!==day.last ? Math.max(0,c.now-Math.max(day.last,old.seen)) : 0
-  const quiet=critical || old.hot ? 0 : old.last_offer!==day.last ? elapsed : old.quiet+(linked?gap:0)
+  const quiet=crowded || old.hot ? 0 : old.last_offer!==day.last ? elapsed : old.quiet+(linked?gap:0)
   const result=await c.db.prepare(`UPDATE quest_presence SET seen=?,quiet=?,hot=?,since=?,last_offer=?
-    WHERE visitor=? AND day=? AND seen=? AND seen<=? AND zone=?`).bind(c.now,quiet,Number(critical),since,day.last,
+    WHERE visitor=? AND day=? AND seen=? AND seen<=? AND zone=?`).bind(c.now,quiet,Number(crowded),since,day.last,
       c.hash,old.day,old.seen,c.now,source).run()
   if(!result.meta.changes || p.offer || day.total>=5 || old.rest>c.now ||
     !s.available || !Number.isFinite(s.minutes) || s.minutes<=0 || protectedAreas.includes(source) ||
     !origin?.open && source!=='promenada')return null
-  const reason=day.total===0?'first':critical && c.now-since>=15000?'crowd':quiet>=3600000?'hour':null
+  const reason=day.total===0?'first':crowded && c.now-since>=15000?'crowd':quiet>=3600000?'hour':null
   if(!reason || day.last && c.now-day.last<900000)return null
   return {start:day.start,total:day.total,source,reason,signal:s}
 }

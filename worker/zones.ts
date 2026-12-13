@@ -1,3 +1,4 @@
+import { askDispatcher, batch, type DispatchEnv, type DispatchGroup } from './dispatch.ts'
 import { ZONES, byStation, byId, STATIONS, type Station } from '../src/adventures/quests.ts'
 import { baselineFree, recommend } from '../src/adventures/traffic.ts'
 import { check, sourceBaseline, type Window } from './questGate.ts'
@@ -95,7 +96,7 @@ function suitable(st:Station, signal:Signal, from:string, size:number) {
 }
 
 // Hard eligibility precedes ranking. A visitor cannot supply a preferred stop.
-export async function reserve(c:Context,w:Window,p:Progress) {
+export async function reserve(c:Context,w:Window,p:Progress,env?:DispatchEnv) {
   const {db,hash,room,now}=c
   const {source,signal}=w
   const {size,priorities}=signal
@@ -107,8 +108,43 @@ export async function reserve(c:Context,w:Window,p:Progress) {
   const zones=p.zones.filter(z=>z.open && z.id!==source &&
     z.occupancy*z.capacity+100*((z.reserved??0)+size)<50*z.capacity)
   const eligible=new Set(STATIONS.filter(st=>suitable(st,signal,source,size)).map(st=>st.id))
+  let ranked:Station|undefined
+  let heatRevision:string|null=null
+  let checkedAt=now
+  // Only for the opt-in aggregate feed. Initial QR offers, hourly reminders,
+  // as well as operator sessions, retain the current local selection.
+  if(w.reason==='crowd' && !room && c.feed && env?.QUEST_DISPATCH_KEY && env.N8N_URL){
+    const heat=await db.prepare('SELECT revision,observed FROM quest_heat WHERE id=1 AND enabled=1 AND observed>?')
+      .bind(now-60000).first<{revision:string;observed:number}>()
+    if(!heat)return ''
+    heatRevision=heat.revision
+    const outgoing=await db.prepare(`SELECT coalesce(sum(o.size),0) AS people FROM quest_offers o
+      JOIN quest_presence p ON o.visitor=p.visitor WHERE o.room='' AND o.closed IS NULL AND o.expires>? AND p.zone=?`)
+      .bind(now,source).first<number>('people')??0
+    const choices=STATIONS.filter(st=>eligible.has(st.id)&&st.zone!=='stage'&&
+      !skipped.results.some(r=>r.station===st.id) &&
+      recommend({...p,zones},{action:'offer',size,interest:'profile'},day,[],priorities,new Set([st.id])))
+    if(choices.length){
+      const group:DispatchGroup={key:'g1',from:source,size,eligible:true,priorities,
+        kind:signal.family?'familie':size===1?'singur':size===2?'cuplu':'grup',
+        likes:[],candidates:choices.map(st=>({id:st.id,etaSec:st.walk*60}))}
+      const request=batch(p.zones.map(({id,capacity,occupancy,reserved,open})=>({
+        id,capacity,occupancy,reserved:reserved??0,open,outbound:id===source?outgoing:0,
+      })),[group],heat.observed)
+      try{
+        if((await env.DISPATCH_LIMIT?.limit({key:'quest-crowd'}))?.success){
+          const advice=(await askDispatcher(env,request))?.[0]
+          if(advice && advice.action!=='PROPOSE')return ''
+          if(advice)ranked=choices.find(st=>st.id===advice.pick.stationId)
+        }
+      }catch{ /* The local recommender still checks every eligibility constraint. */ }
+    }
+    checkedAt=Date.now()
+    if(heat.observed<=checkedAt-60000 || dayInRomania(checkedAt)!==day)return ''
+  }
   while(zones.length) {
-    const point=recommend({...p,zones},{action:'offer',size,interest:'profile'},day,skipped.results.map(r=>r.station),priorities,eligible)
+    const point=ranked??recommend({...p,zones},{action:'offer',size,interest:'profile'},day,skipped.results.map(r=>r.station),priorities,eligible)
+    ranked=undefined
     if(!point) break
     const z=zones.find(z=>z.id===point.zone)!
     const id:Series=p.stamps.some(s=>s.id===point.quest)?'worlds':point.quest
@@ -121,13 +157,18 @@ export async function reserve(c:Context,w:Window,p:Progress) {
       AND (SELECT count(*) FROM quest_offers WHERE visitor=?2 AND created>=?11)=?12 AND ?12<5
       AND COALESCE((SELECT room FROM quest_guests WHERE visitor=?2),'')=?3
       AND NOT EXISTS(SELECT 1 FROM quest_closed WHERE room=?3 AND zone IN (?4,?10))
-      AND (?17=0 OR EXISTS (SELECT 1 FROM quest_heat WHERE enabled=1 AND observed>?8-60000))
-      AND (?13<> 'crowd' OR COALESCE((SELECT occupancy FROM quest_limits WHERE room=?3 AND zone=?10),?14)>=90)
+      AND (?17=0 OR EXISTS (SELECT 1 FROM quest_heat WHERE id=1 AND enabled=1 AND observed>?18-60000
+        AND (?19 IS NULL OR revision=?19)))
+      AND (?13<> 'crowd' OR COALESCE((SELECT occupancy FROM quest_limits WHERE room=?3 AND zone=?10),?14)>50)
+      AND (?19 IS NULL OR 100*(?7+(SELECT coalesce(sum(o.size),0) FROM quest_offers o
+        JOIN quest_presence p ON o.visitor=p.visitor WHERE o.room=?3 AND o.closed IS NULL AND o.expires>?18 AND p.zone=?10))
+        <= ?20*(COALESCE((SELECT occupancy FROM quest_limits WHERE room=?3 AND zone=?10),?14)-50))
       AND 100*(?7+(SELECT coalesce(sum(size),0) FROM quest_offers WHERE room=?3 AND zone=?4
         AND expires>?8 AND closed IS NULL)) < ?15*(50-COALESCE((SELECT occupancy FROM quest_limits
         WHERE room=?3 AND zone=?4),?16))`)
       .bind(crypto.randomUUID(),hash,room,z.id,id,point.id,size,now,now+120000,
-        source,w.start,w.total,w.reason,sourceBaseline(source),z.capacity,sourceBaseline(z.id),Number(!!c.feed && !room)).run()
+        source,w.start,w.total,w.reason,sourceBaseline(source),z.capacity,sourceBaseline(z.id),Number(!!c.feed && !room),
+          checkedAt,heatRevision,ZONES.find(area=>area.id===source)?.capacity??0).run()
     if(r.meta.changes)return 'Invitație nouă. Ai două minute să răspunzi.'
     zones.splice(zones.indexOf(z),1)
   }
@@ -153,7 +194,7 @@ export async function decide(c:Context,accept:boolean,key?:string,signal?:Signal
   if(signal.size!==current.size || !suitable(st,signal,source,current.size))throw new Problem('Oprirea nu se mai potrivește cu vizita ta.',409)
   const res=await db.prepare(`UPDATE quest_offers SET accepted=1,expires=?1 WHERE key=?2 AND visitor=?3 AND room=?4
     AND closed IS NULL AND accepted=0 AND expires>?5 AND EXISTS(SELECT 1 FROM quest_presence WHERE visitor=?3 AND day=?6)
-    AND (?10=0 OR EXISTS (SELECT 1 FROM quest_heat WHERE enabled=1 AND observed>?5-60000))
+    AND (?10=0 OR EXISTS (SELECT 1 FROM quest_heat WHERE id=1 AND enabled=1 AND observed>?5-60000))
     AND NOT EXISTS(SELECT 1 FROM quest_closed WHERE room=?4 AND zone=?7)
     AND (SELECT coalesce(sum(size),0)*100 FROM quest_offers WHERE room=?4 AND zone=?7 AND expires>?5 AND closed IS NULL)
       < ?8*(50-COALESCE((SELECT occupancy FROM quest_limits WHERE room=?4 AND zone=?7),?9))`)

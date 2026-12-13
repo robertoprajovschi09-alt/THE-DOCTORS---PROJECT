@@ -190,3 +190,11 @@
 .phoneMap .overlay .badge {background:linear-gradient(135deg,#9cddff 50%,#ff93ca 50%);border:1.5px solid #221726;border-radius:8px;color:#160c17;box-shadow:0 0 0 1.5px white;padding:4px;font-size:0;gap:0}
 .phoneMap .overlay .badge[aria-pressed=true]{box-shadow:0 0 0 2px white,0 0 0 5px #1769f5;z-index:2}
 @container(max-width:340px){.phoneMap .overlay .badge {padding:2px}.phoneMap .overlay .badge svg{width:14px;height:14px}}
+.analyze{display:flex;align-items:center;gap:8px;color:var(--text-2);font-size:12px;font-weight:650}
+.analyze button{font:inherit;min-height:31px;background:var(--blue);color:#101014;padding:6px 12px;white-space:nowrap}
+.analyze button:disabled,.controls :disabled{opacity:.6;cursor:wait}
+@container(max-width:350px){
+  .heading:has(.analyze) h2{font-size:20px;gap:5px}
+  .analyze{gap:5px;font-size:11px}
+  .analyze button{padding-inline:8px}
+}
