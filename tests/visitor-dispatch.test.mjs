@@ -92,7 +92,9 @@ test('GPS demo cere QR, acceptă 16 zone, păstrează pauza și emite o singură
   assert.equal((await send({action:'pulse'})).offer,null)
   await send(move('neon'))
   time+=12000
-  await send(move('solia'))
+  const arrival=await send(move('solia'))
+  assert.equal(arrival.message,'')
+  assert.equal(arrival.gate.crowdAt,time+15000)
   time+=14999
   assert.equal((await send({action:'pulse'})).offer,null)
   pick('wheel')

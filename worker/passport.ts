@@ -89,7 +89,7 @@ async function act(c: Context, a: Action, dispatch?: DispatchEnv) {
       const window=ready ? await observe(c,a.signal,progress,a.action==='request') : null
       message=window ? await reserve(c,window,progress,dispatch) : !ready ? 'Se actualizează locurile disponibile. Încearcă din nou.' :
         !a.signal.available || a.signal.minutes<=0 ? 'Programul tău este ocupat acum. Încearcă în următoarea pauză.' :
-        'Nu avem o oprire potrivită acum. Încearcă din nou mai târziu.'
+        a.action==='request' ? 'Nu avem o oprire potrivită acum. Încearcă din nou mai târziu.' : ''
       break
     }
     case 'stop': await stop(c); message='Quests oprite.'; break

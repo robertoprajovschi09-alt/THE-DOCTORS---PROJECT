@@ -53,7 +53,7 @@ export function DemoMap({person}:{person:DemoPerson}) {
   const status=busy?'Se verifică zona…':!p?'Verificăm pașaportul…':
     !active?'Scanează codul de pornire și confirmă locația demo.':
     paused?'Invitațiile sunt pe pauză.':
-    offer && point?(offer.accepted?'Misiune activă':'Invitație')+' · '+point.name+' · '+selectionLabel(offer.selection):
+    offer && point?[offer.accepted?'Misiune activă':'Invitație',point.name,selectionLabel(offer.selection)].filter(Boolean).join(' · '):
     limited?'Ai primit cele 5 invitații de azi.':
     protectedZone?'Concert în desfășurare. Aici nu primești invitații.':
     !zone.open?'Zonă închisă. Alege alt punct.':
@@ -78,7 +78,7 @@ export function DemoMap({person}:{person:DemoPerson}) {
           {p?.zones.map(z=><option key={z.id} value={z.id}>{z.name} · {z.occupancy}%{!z.open?' · închis':''}</option>)}
         </select><ChevronDown size={18}/>
       </label>:<h2>Activează Quests</h2>}
-      <p role="status">{notice||error||status}</p>
+      <p role="status">{offer?status:notice||error||status}</p>
       {!p && notice?<button onClick={()=>window.location.reload()}>Reîncearcă</button>
         :!active && p?<Link to="/afise?start=south">Deschide QR de pornire <ArrowRight size={16}/></Link>
         :paused||offer?<Link to="/adventures">{paused?'Reia din Quests':offer?.accepted?'Continuă misiunea':'Vezi invitația'} <ArrowRight size={16}/></Link>
